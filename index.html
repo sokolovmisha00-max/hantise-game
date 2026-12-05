@@ -1,0 +1,2628 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0a0f">
+  <meta name="description" content="Зачарованные — тайная игра для компании из 6–12 человек. QR-коды, секретные роли и 30 минут на игру.">
+  <title>Зачарованные — игра для компании</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg: #0a0a0f;
+      --bg-deep: #060609;
+      --surface: rgba(255, 255, 255, 0.045);
+      --surface-strong: rgba(255, 255, 255, 0.075);
+      --border: rgba(255, 255, 255, 0.11);
+      --border-strong: rgba(255, 255, 255, 0.19);
+      --text: #f4f0e9;
+      --muted: #96919e;
+      --muted-strong: #bbb5c1;
+      --red: #e63946;
+      --red-rgb: 230, 57, 70;
+      --blue: #a8dadc;
+      --blue-rgb: 168, 218, 220;
+      --gold: #c8a86b;
+      --gold-rgb: 200, 168, 107;
+      --green: #9ecf9b;
+      --accent: var(--gold);
+      --accent-rgb: var(--gold-rgb);
+      --display: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+      --sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --radius-xl: 30px;
+      --radius-lg: 22px;
+      --radius-md: 15px;
+      --shadow: 0 30px 90px rgba(0, 0, 0, 0.48);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html {
+      color-scheme: dark;
+      background: var(--bg);
+      -webkit-text-size-adjust: 100%;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      min-width: 280px;
+      min-height: 100svh;
+      background:
+        radial-gradient(circle at 16% 0%, rgba(var(--red-rgb), 0.09), transparent 30rem),
+        radial-gradient(circle at 88% 18%, rgba(var(--blue-rgb), 0.065), transparent 34rem),
+        linear-gradient(180deg, #0b0b11 0%, var(--bg) 45%, #07070b 100%);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 16px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      opacity: 0.11;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.7) 0.55px, transparent 0.55px);
+      background-size: 7px 7px;
+      mask-image: linear-gradient(to bottom, black, transparent 85%);
+    }
+
+    body.modal-open { overflow: hidden; }
+
+    button, input { font: inherit; }
+    button { color: inherit; }
+    button, a { -webkit-tap-highlight-color: transparent; }
+    button:focus-visible, a:focus-visible, input:focus-visible {
+      outline: 2px solid var(--gold);
+      outline-offset: 4px;
+    }
+    a { color: inherit; }
+    [hidden] { display: none !important; }
+
+    ::selection { background: rgba(var(--red-rgb), 0.4); color: #fff; }
+
+    .ambient {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .ambient::before,
+    .ambient::after {
+      content: "";
+      position: absolute;
+      width: 40rem;
+      height: 40rem;
+      border-radius: 50%;
+      filter: blur(70px);
+      opacity: 0.32;
+    }
+    .ambient::before {
+      top: -18rem;
+      left: -10rem;
+      background: radial-gradient(circle, rgba(var(--red-rgb), 0.32), transparent 66%);
+    }
+    .ambient::after {
+      top: 20%;
+      right: -20rem;
+      background: radial-gradient(circle, rgba(var(--blue-rgb), 0.22), transparent 66%);
+    }
+
+    .display { font-family: var(--display); }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      margin: 0;
+      color: var(--gold);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.24em;
+      line-height: 1.4;
+      text-transform: uppercase;
+    }
+    .eyebrow::before {
+      content: "";
+      width: 26px;
+      height: 1px;
+      background: currentColor;
+      opacity: 0.65;
+    }
+
+    .muted { color: var(--muted); }
+    .accent-red { color: var(--red); }
+    .accent-blue { color: var(--blue); }
+    .accent-gold { color: var(--gold); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      min-height: 48px;
+      padding: 13px 22px;
+      border: 1px solid transparent;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.085em;
+      line-height: 1.2;
+      text-transform: uppercase;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 160ms ease, border-color 160ms ease, background 160ms ease, opacity 160ms ease, box-shadow 160ms ease;
+    }
+    .btn:hover:not(:disabled) { transform: translateY(-1px); }
+    .btn:active:not(:disabled) { transform: translateY(0) scale(0.985); }
+    .btn:disabled { opacity: 0.34; cursor: not-allowed; }
+    .btn--primary {
+      background: var(--red);
+      color: #fff;
+      box-shadow: 0 14px 38px rgba(var(--red-rgb), 0.27);
+    }
+    .btn--primary:hover:not(:disabled) {
+      background: #f04754;
+      box-shadow: 0 18px 44px rgba(var(--red-rgb), 0.35);
+    }
+    .btn--event {
+      border-color: rgba(var(--blue-rgb), 0.3);
+      background: rgba(var(--blue-rgb), 0.07);
+      color: var(--blue);
+    }
+    .btn--event:hover:not(:disabled) { background: rgba(var(--blue-rgb), 0.12); }
+    .btn--ghost {
+      border-color: var(--border);
+      background: rgba(255, 255, 255, 0.025);
+      color: var(--muted-strong);
+    }
+    .btn--ghost:hover:not(:disabled) { border-color: var(--border-strong); color: var(--text); }
+    .btn--danger { border-color: rgba(var(--red-rgb), 0.34); color: #ff8f97; background: rgba(var(--red-rgb), 0.06); }
+    .btn--wide { width: 100%; }
+    .btn--small { min-height: 38px; padding: 9px 15px; font-size: 10px; }
+    .btn--icon { width: 48px; min-width: 48px; padding: 0; }
+
+    .host-view { min-height: 100svh; }
+    .host-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: min(1240px, calc(100% - 48px));
+      margin: 0 auto;
+      padding: 25px 0 10px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 13px;
+      color: var(--text);
+      text-decoration: none;
+    }
+    .brand-mark {
+      position: relative;
+      width: 30px;
+      height: 30px;
+      border: 1px solid rgba(var(--gold-rgb), 0.58);
+      transform: rotate(45deg);
+      flex: 0 0 auto;
+    }
+    .brand-mark::before,
+    .brand-mark::after {
+      content: "";
+      position: absolute;
+      inset: 5px;
+      border: 1px solid rgba(var(--gold-rgb), 0.35);
+    }
+    .brand-mark::after {
+      inset: 12px;
+      background: var(--gold);
+      border: 0;
+      border-radius: 50%;
+    }
+    .brand-copy { display: grid; gap: 1px; }
+    .brand-name {
+      font-family: var(--display);
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      line-height: 1.1;
+      text-transform: uppercase;
+    }
+    .brand-note { color: var(--muted); font-size: 9px; letter-spacing: 0.16em; text-transform: uppercase; }
+    .host-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      color: var(--muted);
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+    .host-badge::before {
+      content: "";
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 10px rgba(158, 207, 155, 0.8);
+    }
+
+    .setup-screen {
+      display: grid;
+      grid-template-columns: minmax(0, 1.12fr) minmax(330px, 0.88fr);
+      gap: clamp(32px, 6vw, 92px);
+      align-items: center;
+      width: min(1120px, calc(100% - 48px));
+      min-height: calc(100svh - 100px);
+      margin: 0 auto;
+      padding: 54px 0 72px;
+    }
+    .hero-block { max-width: 660px; }
+    .hero-title {
+      margin: 20px 0 0;
+      font-family: var(--display);
+      font-size: clamp(55px, 8vw, 104px);
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      line-height: 0.88;
+      text-transform: uppercase;
+      text-wrap: balance;
+    }
+    .hero-title span { display: block; color: var(--red); }
+    .hero-lead {
+      max-width: 510px;
+      margin: 28px 0 0;
+      color: var(--muted-strong);
+      font-size: clamp(15px, 1.6vw, 18px);
+      line-height: 1.65;
+    }
+    .hero-lead strong { color: var(--text); font-weight: 600; }
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 22px;
+      margin-top: 30px;
+    }
+    .hero-meta span {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+    .hero-meta span::before { content: "✦"; color: var(--gold); font-size: 10px; }
+
+    .lore {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-top: 48px;
+      padding-top: 25px;
+      border-top: 1px solid var(--border);
+    }
+    .lore-item { min-width: 0; }
+    .lore-num {
+      display: block;
+      margin-bottom: 7px;
+      color: rgba(var(--gold-rgb), 0.8);
+      font-family: var(--display);
+      font-size: 12px;
+      letter-spacing: 0.18em;
+    }
+    .lore-title {
+      margin: 0 0 3px;
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    .lore-text { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
+
+    .setup-side { display: grid; gap: 14px; }
+    .setup-card {
+      position: relative;
+      overflow: hidden;
+      padding: clamp(24px, 3.5vw, 36px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      background:
+        linear-gradient(145deg, rgba(255, 255, 255, 0.065), rgba(255, 255, 255, 0.018) 58%, rgba(var(--red-rgb), 0.035)),
+        rgba(12, 12, 18, 0.72);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(18px);
+    }
+    .setup-card::before {
+      content: "";
+      position: absolute;
+      top: -80px;
+      right: -80px;
+      width: 180px;
+      height: 180px;
+      border: 1px solid rgba(var(--red-rgb), 0.16);
+      border-radius: 50%;
+      box-shadow: 0 0 0 26px rgba(var(--red-rgb), 0.035), 0 0 0 54px rgba(var(--red-rgb), 0.018);
+      pointer-events: none;
+    }
+    .setup-kicker {
+      margin: 0 0 22px;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+    }
+    .count-label {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 5px;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .count-label span:last-child { color: var(--muted); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; }
+    .stepper {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin: 2px 0 15px;
+    }
+    .stepper-btn {
+      display: grid;
+      place-items: center;
+      width: 52px;
+      height: 52px;
+      padding: 0;
+      border: 1px solid var(--border);
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.035);
+      color: var(--muted-strong);
+      font-size: 24px;
+      font-weight: 300;
+      cursor: pointer;
+      transition: background 150ms ease, border-color 150ms ease, color 150ms ease, transform 150ms ease;
+    }
+    .stepper-btn:hover { border-color: var(--border-strong); background: rgba(255, 255, 255, 0.07); color: var(--text); }
+    .stepper-btn:active { transform: scale(0.95); }
+    .count-field { display: flex; align-items: baseline; justify-content: center; gap: 8px; min-width: 0; }
+    #playerCount {
+      width: 112px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--text);
+      font-family: var(--display);
+      font-size: clamp(72px, 8vw, 96px);
+      font-weight: 500;
+      line-height: 0.9;
+      text-align: center;
+      appearance: textfield;
+      -moz-appearance: textfield;
+    }
+    #playerCount::-webkit-outer-spin-button,
+    #playerCount::-webkit-inner-spin-button { margin: 0; appearance: none; -webkit-appearance: none; }
+    .count-suffix { color: var(--muted); font-size: 11px; line-height: 1.3; text-transform: uppercase; letter-spacing: 0.08em; }
+    .split-preview {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 0 0 25px;
+      padding: 12px 13px;
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      background: rgba(0, 0, 0, 0.14);
+    }
+    .split-preview span {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--muted-strong);
+      font-size: 10px;
+      line-height: 1.35;
+    }
+    .split-preview span + span::before { content: ""; width: 1px; height: 13px; margin-right: 8px; background: var(--border); }
+    .split-dot { width: 6px; height: 6px; border-radius: 50%; flex: 0 0 auto; }
+    .split-dot--red { background: var(--red); box-shadow: 0 0 10px rgba(var(--red-rgb), 0.7); }
+    .split-dot--blue { background: var(--blue); box-shadow: 0 0 10px rgba(var(--blue-rgb), 0.6); }
+    .setup-hint {
+      margin: 14px 0 0;
+      color: var(--muted);
+      font-size: 10px;
+      line-height: 1.55;
+      text-align: center;
+    }
+    .hosting-warning {
+      display: flex;
+      gap: 12px;
+      padding: 14px 16px;
+      border: 1px solid rgba(var(--gold-rgb), 0.25);
+      border-radius: 14px;
+      background: rgba(var(--gold-rgb), 0.055);
+      color: #c7b58f;
+      font-size: 11px;
+      line-height: 1.55;
+    }
+    .hosting-warning::before { content: "!"; display: grid; place-items: center; width: 18px; height: 18px; flex: 0 0 auto; border: 1px solid currentColor; border-radius: 50%; font-weight: 800; font-size: 10px; }
+    .hosting-warning strong { color: #e4d4b0; }
+    .hosting-warning a { text-decoration-color: rgba(var(--gold-rgb), 0.5); text-underline-offset: 3px; }
+    .hosting-warning code { padding: 1px 4px; border-radius: 4px; background: rgba(0, 0, 0, 0.25); font-size: 10px; }
+
+    /* HOST GAME */
+    .game-screen {
+      width: min(1240px, calc(100% - 48px));
+      margin: 0 auto;
+      padding: 18px 0 64px;
+    }
+    .game-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      margin-bottom: 22px;
+    }
+    .room-line { display: flex; align-items: center; gap: 13px; flex-wrap: wrap; }
+    .room-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 13px;
+      border: 1px solid rgba(var(--gold-rgb), 0.25);
+      border-radius: 999px;
+      background: rgba(var(--gold-rgb), 0.055);
+      color: #d8c396;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+    }
+    .room-chip b { color: var(--gold); font-size: 13px; letter-spacing: 0.18em; }
+    .room-note { color: var(--muted); font-size: 11px; }
+    .topbar-actions { display: flex; gap: 8px; }
+
+    .control-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(330px, 0.55fr);
+      gap: 18px;
+      margin-bottom: 30px;
+    }
+    .panel {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.048), rgba(255, 255, 255, 0.014));
+      box-shadow: 0 22px 70px rgba(0, 0, 0, 0.22);
+      backdrop-filter: blur(14px);
+    }
+    .timer-panel {
+      position: relative;
+      overflow: hidden;
+      padding: clamp(24px, 3.3vw, 38px);
+    }
+    .timer-panel::before {
+      content: "";
+      position: absolute;
+      top: -130px;
+      left: 38%;
+      width: 330px;
+      height: 330px;
+      border: 1px solid rgba(var(--red-rgb), 0.11);
+      border-radius: 50%;
+      box-shadow: 0 0 0 36px rgba(var(--red-rgb), 0.025), 0 0 0 72px rgba(var(--red-rgb), 0.012);
+      pointer-events: none;
+    }
+    .timer-head {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+    }
+    .timer-label { color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; }
+    .timer-state {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 10px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      color: var(--muted);
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+    }
+    .timer-state::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+    .timer-state.is-running { border-color: rgba(var(--blue-rgb), 0.28); background: rgba(var(--blue-rgb), 0.07); color: var(--blue); }
+    .timer-state.is-over { border-color: rgba(var(--red-rgb), 0.28); background: rgba(var(--red-rgb), 0.07); color: #ff8f97; }
+    .timer-display {
+      position: relative;
+      margin: 13px 0 8px;
+      color: var(--text);
+      font-family: var(--display);
+      font-size: clamp(82px, 10.5vw, 138px);
+      font-variant-numeric: tabular-nums;
+      font-weight: 400;
+      letter-spacing: 0.035em;
+      line-height: 0.92;
+      text-shadow: 0 0 60px rgba(var(--red-rgb), 0.08);
+    }
+    .timer-progress {
+      height: 4px;
+      overflow: hidden;
+      margin: 18px 0 24px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.07);
+    }
+    .timer-progress span {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--red), #ef6c76);
+      box-shadow: 0 0 18px rgba(var(--red-rgb), 0.5);
+      transition: width 300ms linear, background 300ms ease;
+    }
+    .timer-progress span.is-low { background: linear-gradient(90deg, #c22c39, var(--red)); }
+    .timer-actions { position: relative; display: flex; flex-wrap: wrap; gap: 9px; }
+    .timer-actions .btn--primary { min-width: 166px; }
+    .timer-actions .btn--danger { margin-left: auto; }
+
+    .players-panel { display: flex; flex-direction: column; padding: 22px 22px 14px; min-width: 0; }
+    .panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+    .panel-title { margin: 0; font-family: var(--display); font-size: 20px; font-weight: 500; letter-spacing: 0.04em; }
+    .panel-count { color: var(--gold); font-size: 10px; font-weight: 700; letter-spacing: 0.12em; }
+    .players-meter { height: 3px; overflow: hidden; margin: -4px 0 12px; border-radius: 3px; background: rgba(255, 255, 255, 0.065); }
+    .players-meter span { display: block; width: 0; height: 100%; border-radius: inherit; background: var(--gold); transition: width 300ms ease; }
+    .player-list {
+      display: grid;
+      gap: 0;
+      margin: 0;
+      padding: 0;
+      overflow-y: auto;
+      list-style: none;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
+    }
+    .player-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 42px;
+      padding: 7px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.055);
+    }
+    .player-row:last-child { border-bottom: 0; }
+    .player-index {
+      display: grid;
+      place-items: center;
+      width: 24px;
+      height: 24px;
+      flex: 0 0 auto;
+      border: 1px solid var(--border);
+      border-radius: 50%;
+      color: var(--muted);
+      font-family: var(--display);
+      font-size: 10px;
+      font-variant-numeric: tabular-nums;
+    }
+    .player-name { min-width: 0; font-size: 12px; font-weight: 600; }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 27px;
+      margin-left: auto;
+      padding: 4px 9px;
+      border: 1px solid transparent;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.025);
+      color: var(--muted);
+      font-size: 9px;
+      font-weight: 600;
+      letter-spacing: 0.035em;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
+    }
+    .status-pill:hover { border-color: var(--border); background: rgba(255, 255, 255, 0.055); color: var(--muted-strong); }
+    .status-dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; flex: 0 0 auto; }
+    .status-pill[data-status="playing"] { border-color: rgba(var(--blue-rgb), 0.2); background: rgba(var(--blue-rgb), 0.06); color: var(--blue); }
+    .status-pill[data-status="done"] { border-color: rgba(var(--gold-rgb), 0.26); background: rgba(var(--gold-rgb), 0.075); color: var(--gold); }
+    .players-hint { margin: auto 0 0; padding-top: 12px; color: #6f6976; font-size: 9px; line-height: 1.5; text-align: right; }
+
+    .qr-section { position: relative; }
+    .section-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 18px;
+      margin-bottom: 17px;
+    }
+    .section-title { margin: 4px 0 0; font-family: var(--display); font-size: clamp(27px, 3.5vw, 39px); font-weight: 500; letter-spacing: 0.035em; line-height: 1.05; }
+    .section-copy { max-width: 370px; margin: 0; color: var(--muted); font-size: 11px; line-height: 1.55; text-align: right; }
+    .qr-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 13px;
+    }
+    .qr-card {
+      min-width: 0;
+      padding: 10px 10px 11px;
+      border-radius: 16px;
+      background: #f3efe6;
+      color: #121117;
+      box-shadow: 0 15px 40px rgba(0, 0, 0, 0.22);
+      transition: transform 180ms ease;
+    }
+    .qr-card:hover { transform: translateY(-2px); }
+    .qr-box {
+      display: grid;
+      place-items: center;
+      aspect-ratio: 1;
+      overflow: hidden;
+      border-radius: 8px;
+      background: #fff;
+    }
+    .qr-box img, .qr-box canvas, .qr-box svg { display: block; width: 100% !important; height: auto !important; }
+    .qr-box canvas { height: 100% !important; object-fit: contain; }
+    .qr-player { margin-top: 8px; font-family: var(--sans); font-size: 11px; font-weight: 800; letter-spacing: 0.04em; text-align: center; text-transform: uppercase; }
+    .qr-sub { margin-top: 1px; color: #77717a; font-size: 8px; letter-spacing: 0.06em; text-align: center; text-transform: uppercase; }
+    .qr-fallback {
+      padding: 12px;
+      color: #5c5660;
+      font-size: 10px;
+      line-height: 1.45;
+      text-align: center;
+      overflow-wrap: anywhere;
+    }
+    .qr-fallback a { color: #a52b36; }
+    .qr-warning {
+      display: flex;
+      gap: 10px;
+      margin-top: 17px;
+      padding: 12px 14px;
+      border: 1px solid rgba(var(--gold-rgb), 0.22);
+      border-radius: 12px;
+      background: rgba(var(--gold-rgb), 0.045);
+      color: #bca982;
+      font-size: 10px;
+      line-height: 1.55;
+    }
+    .qr-warning strong { color: #decba3; }
+    .game-footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 34px; padding-top: 17px; border-top: 1px solid var(--border); color: #6e6875; font-size: 9px; letter-spacing: 0.03em; }
+    .game-footer span:last-child { color: var(--gold); letter-spacing: 0.13em; text-transform: uppercase; }
+
+    /* PLAYER */
+    .player-view {
+      --accent: var(--gold);
+      --accent-rgb: var(--gold-rgb);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      width: min(100%, 540px);
+      min-height: 100svh;
+      margin: 0 auto;
+      padding: 0 18px;
+    }
+    .player-view[data-role="enchanted"] { --accent: var(--red); --accent-rgb: var(--red-rgb); }
+    .player-view[data-role="disperser"] { --accent: var(--blue); --accent-rgb: var(--blue-rgb); }
+    .player-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: calc(17px + env(safe-area-inset-top)) 2px 12px;
+    }
+    .player-room {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--muted);
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+    .player-room b { color: var(--accent); font-size: 11px; letter-spacing: 0.16em; }
+    .player-top-player { color: var(--muted-strong); font-size: 10px; font-weight: 600; letter-spacing: 0.08em; }
+    .player-main {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: center;
+      padding: 10px 0 34px;
+    }
+    .player-screen {
+      width: 100%;
+      margin: auto 0;
+      animation: screen-in 380ms cubic-bezier(0.22, 0.8, 0.3, 1) both;
+    }
+    @keyframes screen-in {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .player-screen--welcome { text-align: center; }
+    .player-sigil {
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: 148px;
+      height: 148px;
+      margin: 0 auto 28px;
+      border: 1px solid rgba(var(--accent-rgb), 0.25);
+      border-radius: 50%;
+      color: var(--accent);
+      font-family: var(--display);
+      font-size: 48px;
+      line-height: 1;
+      box-shadow: inset 0 0 50px rgba(var(--accent-rgb), 0.05), 0 0 70px rgba(var(--accent-rgb), 0.05);
+    }
+    .player-sigil::before,
+    .player-sigil::after {
+      content: "";
+      position: absolute;
+      border: 1px solid rgba(var(--accent-rgb), 0.14);
+      border-radius: 50%;
+      transform: rotate(45deg);
+    }
+    .player-sigil::before { inset: 16px; }
+    .player-sigil::after { inset: 42px; border-radius: 3px; }
+    .player-sigil span { position: relative; z-index: 1; }
+    .player-title {
+      margin: 0;
+      font-family: var(--display);
+      font-size: clamp(37px, 10vw, 49px);
+      font-weight: 500;
+      letter-spacing: 0.015em;
+      line-height: 1.04;
+    }
+    .player-lead { max-width: 390px; margin: 16px auto 0; color: var(--muted-strong); font-size: 15px; line-height: 1.6; }
+    .player-number {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 19px;
+      padding: 7px 13px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      color: var(--accent);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+    .player-number::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; box-shadow: 0 0 10px currentColor; }
+    .player-actions { display: grid; gap: 10px; width: min(100%, 370px); margin: 34px auto 0; }
+    .player-fineprint { margin: 19px 0 0; color: #6f6976; font-size: 10px; line-height: 1.5; text-align: center; }
+    .player-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      min-height: 58px;
+      padding: 15px 20px;
+      border: 1px solid rgba(var(--accent-rgb), 0.24);
+      border-radius: 17px;
+      background: rgba(var(--accent-rgb), 0.08);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: transform 160ms ease, background 160ms ease, opacity 160ms ease;
+    }
+    .player-btn:hover { background: rgba(var(--accent-rgb), 0.13); }
+    .player-btn:active { transform: scale(0.99); }
+    .player-btn:disabled { opacity: 0.36; cursor: not-allowed; }
+    .player-btn--solid { border-color: var(--accent); background: var(--accent); color: #0a0a0f; }
+    .player-btn--solid:hover { background: var(--accent); filter: brightness(1.06); }
+    .player-btn--quiet { min-height: 50px; border-color: var(--border); background: rgba(255, 255, 255, 0.025); color: var(--muted-strong); }
+    .player-btn--quiet:hover { background: rgba(255, 255, 255, 0.055); }
+
+    .role-screen { text-align: center; }
+    .role-kicker {
+      margin: 0 0 14px;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.23em;
+      text-transform: uppercase;
+    }
+    .role-glyph {
+      display: grid;
+      place-items: center;
+      width: 62px;
+      height: 62px;
+      margin: 0 auto 15px;
+      border: 1px solid rgba(var(--accent-rgb), 0.25);
+      border-radius: 50%;
+      color: var(--accent);
+      font-family: var(--display);
+      font-size: 29px;
+      box-shadow: 0 0 40px rgba(var(--accent-rgb), 0.08);
+    }
+    .role-title {
+      margin: 0;
+      color: var(--accent);
+      font-family: var(--display);
+      font-size: clamp(33px, 9vw, 56px);
+      font-weight: 500;
+      letter-spacing: 0.015em;
+      line-height: 0.98;
+      text-transform: uppercase;
+      text-wrap: balance;
+    }
+    .role-name { margin: 17px 0 0; color: var(--text); font-family: var(--display); font-size: 22px; line-height: 1.25; }
+    .role-warning {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      width: min(100%, 370px);
+      margin: 27px auto 0;
+      padding: 13px 15px;
+      border: 1px solid rgba(var(--accent-rgb), 0.13);
+      border-radius: 13px;
+      background: rgba(var(--accent-rgb), 0.045);
+      color: var(--muted-strong);
+      font-size: 11px;
+      line-height: 1.55;
+      text-align: left;
+    }
+    .role-warning::before { content: "✦"; color: var(--accent); }
+
+    .task-screen { padding-top: 9px; }
+    .task-head { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+    .task-head .role-glyph { width: 48px; height: 48px; margin: 0; font-size: 22px; }
+    .task-kicker { margin: 0; color: var(--accent); font-size: 9px; font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; }
+    .task-name { margin: 2px 0 0; font-family: var(--display); font-size: 23px; font-weight: 500; line-height: 1.1; }
+    .task-card {
+      overflow: hidden;
+      border: 1px solid rgba(var(--accent-rgb), 0.22);
+      border-radius: 22px;
+      background: linear-gradient(155deg, rgba(var(--accent-rgb), 0.08), rgba(255, 255, 255, 0.025) 38%, rgba(0, 0, 0, 0.12));
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
+    }
+    .task-card-top { padding: 19px 20px 17px; border-bottom: 1px solid rgba(var(--accent-rgb), 0.16); }
+    .task-role { margin: 0 0 5px; color: var(--accent); font-size: 9px; font-weight: 800; letter-spacing: 0.17em; text-transform: uppercase; }
+    .task-card-title { margin: 0; font-family: var(--display); font-size: 30px; font-weight: 500; line-height: 1.1; }
+    .task-section { padding: 15px 20px; border-bottom: 1px solid rgba(255, 255, 255, 0.07); }
+    .task-section:last-child { border-bottom: 0; }
+    .task-section-label { display: flex; align-items: center; gap: 7px; margin: 0 0 5px; color: var(--accent); font-size: 9px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; }
+    .task-section-label::before { content: ""; width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
+    .task-section--trap .task-section-label { color: var(--gold); }
+    .task-text { margin: 0; color: #d8d3dc; font-size: 14px; line-height: 1.55; }
+    .task-foot { padding: 14px 20px 18px; color: #79727f; font-size: 10px; line-height: 1.5; }
+    .task-screen .player-actions { margin-top: 16px; }
+
+    .game-player-screen { text-align: center; padding-top: 4px; }
+    .game-live {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 20px;
+      color: var(--accent);
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+    .game-live::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; box-shadow: 0 0 10px currentColor; animation: pulse 2s ease-in-out infinite; }
+    @keyframes pulse { 50% { opacity: 0.35; } }
+    .player-timer-ring {
+      --progress: 1;
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: min(72vw, 288px);
+      aspect-ratio: 1;
+      margin: 0 auto;
+      border-radius: 50%;
+      background: conic-gradient(var(--accent) calc(var(--progress) * 360deg), rgba(255, 255, 255, 0.065) 0);
+      box-shadow: 0 0 80px rgba(var(--accent-rgb), 0.06);
+    }
+    .player-timer-ring::before {
+      content: "";
+      position: absolute;
+      inset: 5px;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 50% 35%, rgba(var(--accent-rgb), 0.07), transparent 60%),
+        #0b0b10;
+      border: 1px solid rgba(255, 255, 255, 0.045);
+    }
+    .player-timer-inner { position: relative; z-index: 1; text-align: center; }
+    .player-timer-label { margin: 0 0 2px; color: var(--muted); font-size: 9px; font-weight: 700; letter-spacing: 0.17em; text-transform: uppercase; }
+    .player-timer-value { margin: 0; font-family: var(--display); font-size: clamp(54px, 16vw, 72px); font-variant-numeric: tabular-nums; font-weight: 400; letter-spacing: 0.015em; line-height: 1; }
+    .player-timer-note { margin: 6px 0 0; color: #7e7785; font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase; }
+    .player-game-title { margin: 23px 0 0; font-family: var(--display); font-size: 30px; font-weight: 500; line-height: 1.1; }
+    .player-game-sub { margin: 7px auto 0; max-width: 330px; color: var(--muted); font-size: 11px; line-height: 1.55; }
+    .player-game-actions { display: grid; gap: 9px; width: min(100%, 370px); margin: 25px auto 0; }
+    .player-game-actions .player-btn { min-height: 54px; }
+    .player-status-line {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 26px;
+      margin-top: 12px;
+      color: var(--gold);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .player-status-line::before { content: "✓"; display: grid; place-items: center; width: 16px; height: 16px; border: 1px solid currentColor; border-radius: 50%; font-size: 9px; }
+    .undo-btn { display: inline; padding: 0; border: 0; background: none; color: #77717e; font-size: 10px; line-height: 1.5; text-decoration: underline; text-decoration-color: rgba(255, 255, 255, 0.18); text-underline-offset: 3px; cursor: pointer; }
+    .undo-btn:hover { color: var(--muted-strong); }
+    .player-complete { display: none; }
+    .game-player-screen.is-complete .player-status-line { display: flex; }
+    .game-player-screen.is-complete .complete-btn { display: none; }
+    .game-player-screen.is-complete .player-complete { display: block; }
+
+    .end-screen { text-align: center; }
+    .end-mark {
+      display: grid;
+      place-items: center;
+      width: 100px;
+      height: 100px;
+      margin: 0 auto 27px;
+      border: 1px solid var(--border-strong);
+      border-radius: 50%;
+      color: var(--gold);
+      font-family: var(--display);
+      font-size: 34px;
+      box-shadow: 0 0 60px rgba(var(--gold-rgb), 0.07);
+    }
+    .end-title { margin: 0; font-family: var(--display); font-size: clamp(41px, 11vw, 53px); font-weight: 500; line-height: 1.02; }
+    .end-text { margin: 17px auto 0; max-width: 350px; color: var(--muted-strong); font-size: 15px; line-height: 1.6; }
+    .end-card {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 17px;
+      width: min(100%, 340px);
+      margin: 28px auto 0;
+      padding: 15px;
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      background: rgba(255, 255, 255, 0.025);
+      color: var(--muted);
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+    .end-card b { color: var(--gold); font-size: 13px; letter-spacing: 0.16em; }
+    .player-footer { padding: 10px 0 calc(16px + env(safe-area-inset-bottom)); color: #5f5966; font-size: 9px; letter-spacing: 0.08em; text-align: center; text-transform: uppercase; }
+
+    .fatal-view { display: grid; place-items: center; min-height: 100svh; padding: 24px; }
+    .fatal-card { width: min(100%, 440px); padding: 31px; border: 1px solid var(--border); border-radius: var(--radius-xl); background: rgba(255, 255, 255, 0.045); text-align: center; box-shadow: var(--shadow); }
+    .fatal-card .brand-mark { margin: 0 auto 25px; }
+    .fatal-card h1 { margin: 0; font-family: var(--display); font-size: 34px; font-weight: 500; line-height: 1.1; }
+    .fatal-card p { margin: 14px 0 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
+    .fatal-card a { display: inline-flex; margin-top: 24px; color: var(--gold); font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; text-underline-offset: 4px; }
+
+    /* MODAL + TOAST */
+    .modal-root {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: grid;
+      place-items: center;
+      padding: 18px;
+    }
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(4, 4, 8, 0.82);
+      backdrop-filter: blur(11px);
+      animation: fade-in 220ms ease both;
+    }
+    @keyframes fade-in { from { opacity: 0; } }
+    .modal-card {
+      position: relative;
+      z-index: 1;
+      width: min(100%, 440px);
+      max-height: calc(100svh - 36px);
+      overflow-y: auto;
+      padding: clamp(24px, 6vw, 34px);
+      border: 1px solid var(--border-strong);
+      border-radius: 26px;
+      background:
+        radial-gradient(circle at 100% 0%, rgba(var(--accent-rgb), 0.12), transparent 15rem),
+        linear-gradient(150deg, #16151c, #0d0d12 72%);
+      box-shadow: 0 35px 100px rgba(0, 0, 0, 0.7);
+      animation: modal-in 280ms cubic-bezier(0.22, 0.8, 0.3, 1) both;
+    }
+    @keyframes modal-in {
+      from { opacity: 0; transform: translateY(13px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .modal-card[data-accent="enchanted"] { --accent: var(--red); --accent-rgb: var(--red-rgb); }
+    .modal-card[data-accent="disperser"] { --accent: var(--blue); --accent-rgb: var(--blue-rgb); }
+    .modal-card[data-accent="gold"] { --accent: var(--gold); --accent-rgb: var(--gold-rgb); }
+    .modal-icon {
+      display: grid;
+      place-items: center;
+      width: 51px;
+      height: 51px;
+      margin-bottom: 19px;
+      border: 1px solid rgba(var(--accent-rgb), 0.3);
+      border-radius: 50%;
+      background: rgba(var(--accent-rgb), 0.07);
+      color: var(--accent);
+      font-family: var(--display);
+      font-size: 24px;
+      box-shadow: 0 0 37px rgba(var(--accent-rgb), 0.08);
+    }
+    .modal-kicker { margin: 0 0 7px; color: var(--accent); font-size: 9px; font-weight: 800; letter-spacing: 0.2em; text-transform: uppercase; }
+    .modal-title { margin: 0; font-family: var(--display); font-size: clamp(29px, 7vw, 37px); font-weight: 500; line-height: 1.08; }
+    .modal-text { margin: 13px 0 0; color: var(--muted-strong); font-size: 14px; line-height: 1.6; }
+    .modal-extra { margin-top: 17px; }
+    .modal-extra .task-section:first-child { padding-top: 0; }
+    .modal-extra .task-section:last-child { padding-bottom: 0; }
+    .modal-actions { display: grid; gap: 8px; margin-top: 25px; }
+    .modal-actions .btn, .modal-actions .player-btn { width: 100%; }
+    .modal-task-name { margin: -2px 0 9px; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+    .event-ornament { color: var(--accent); font-size: 15px; letter-spacing: 0.35em; opacity: 0.55; }
+    .toast {
+      position: fixed;
+      bottom: calc(20px + env(safe-area-inset-bottom));
+      left: 50%;
+      z-index: 200;
+      max-width: calc(100% - 36px);
+      padding: 11px 17px;
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      background: #1a1921;
+      color: var(--text);
+      box-shadow: 0 15px 45px rgba(0, 0, 0, 0.5);
+      font-size: 11px;
+      line-height: 1.4;
+      text-align: center;
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%, 10px);
+      transition: opacity 180ms ease, transform 180ms ease;
+    }
+    .toast.is-visible { opacity: 1; transform: translate(-50%, 0); }
+
+    @media (max-width: 980px) {
+      .setup-screen { grid-template-columns: 1fr; min-height: auto; width: min(720px, calc(100% - 40px)); padding: 46px 0 66px; }
+      .hero-block { max-width: none; text-align: center; }
+      .hero-lead { margin-left: auto; margin-right: auto; }
+      .hero-meta { justify-content: center; }
+      .lore { max-width: 620px; margin-left: auto; margin-right: auto; text-align: left; }
+      .setup-side { width: min(440px, 100%); margin: 0 auto; }
+      .control-grid { grid-template-columns: 1fr; }
+      .qr-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .players-panel { max-height: 350px; }
+    }
+
+    @media (max-width: 720px) {
+      .host-header { width: calc(100% - 32px); padding-top: 17px; }
+      .host-badge { display: none; }
+      .setup-screen { width: calc(100% - 32px); padding-top: 34px; }
+      .game-screen { width: calc(100% - 28px); padding-top: 10px; }
+      .game-topbar { align-items: flex-start; }
+      .room-line { gap: 7px; }
+      .room-note { width: 100%; }
+      .timer-display { font-size: clamp(74px, 19vw, 112px); }
+      .timer-actions .btn--danger { margin-left: 0; }
+      .qr-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .section-head { align-items: flex-start; flex-direction: column; gap: 8px; }
+      .section-copy { max-width: none; text-align: left; }
+      .game-footer { align-items: flex-start; flex-direction: column; gap: 7px; }
+      .lore { grid-template-columns: 1fr; gap: 17px; }
+      .player-view { padding-left: 16px; padding-right: 16px; }
+    }
+
+    @media (max-width: 390px) {
+      .hero-title { font-size: 51px; }
+      .hero-meta { gap: 8px 14px; }
+      .setup-card { padding-left: 22px; padding-right: 22px; }
+      .stepper { gap: 8px; }
+      .stepper-btn { width: 44px; height: 44px; flex: 0 0 44px; font-size: 20px; }
+      .count-field { gap: 5px; }
+      #playerCount { width: 84px; font-size: 64px; }
+      .count-suffix { max-width: 30px; font-size: 8px; line-height: 1.2; }
+      .timer-actions .btn { flex: 1 1 100%; }
+      .qr-card { padding: 7px 7px 9px; }
+      .qr-player { margin-top: 6px; font-size: 9px; }
+      .qr-sub { font-size: 7px; }
+      .player-sigil { width: 125px; height: 125px; }
+      .task-card-title { font-size: 26px; }
+      .modal-card { padding: 23px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient" aria-hidden="true"></div>
+
+  <div class="host-view" id="hostView" hidden>
+    <header class="host-header">
+      <a class="brand" href="./" aria-label="Зачарованные — на главную">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-copy">
+          <span class="brand-name">Зачарованные</span>
+          <span class="brand-note">Тайная игра</span>
+        </span>
+      </a>
+      <span class="host-badge">Экран ведущего</span>
+    </header>
+
+    <main>
+      <section class="setup-screen" id="setupScreen">
+        <div class="hero-block">
+          <p class="eyebrow">Игра для компании · 6–12 человек</p>
+          <h1 class="hero-title">Зачаро<span>ванные</span></h1>
+          <p class="hero-lead">
+            Тридцать минут. Секретные роли. <strong>Зачарованные</strong> скрываются среди нас,
+            а <strong>рассеиватели</strong> пытаются снять чары — пока не заразились сами.
+          </p>
+          <div class="hero-meta" aria-label="Параметры игры">
+            <span>30 минут</span>
+            <span>QR-вход</span>
+            <span>6–12 игроков</span>
+          </div>
+
+          <div class="lore" aria-label="Как играть">
+            <article class="lore-item">
+              <span class="lore-num">01</span>
+              <h2 class="lore-title">Соберите компанию</h2>
+              <p class="lore-text">Выберите число игроков и покажите каждому его QR-код.</p>
+            </article>
+            <article class="lore-item">
+              <span class="lore-num">02</span>
+              <h2 class="lore-title">Храните тайну</h2>
+              <p class="lore-text">Роль и задание откроются только на телефоне игрока.</p>
+            </article>
+            <article class="lore-item">
+              <span class="lore-num">03</span>
+              <h2 class="lore-title">Начните ритуал</h2>
+              <p class="lore-text">Запустите таймер и следите за событиями в игре.</p>
+            </article>
+          </div>
+        </div>
+
+        <div class="setup-side">
+          <form class="setup-card" id="setupForm" novalidate>
+            <p class="setup-kicker">Новая сессия</p>
+            <label class="count-label" for="playerCount">
+              <span>Количество игроков</span>
+              <span>от 6 до 12</span>
+            </label>
+            <div class="stepper">
+              <button class="stepper-btn" type="button" data-count-change="-1" aria-label="Уменьшить количество игроков">−</button>
+              <div class="count-field">
+                <input id="playerCount" name="playerCount" type="number" min="6" max="12" step="1" value="8" inputmode="numeric" aria-label="Количество игроков от 6 до 12">
+                <span class="count-suffix">игроков</span>
+              </div>
+              <button class="stepper-btn" type="button" data-count-change="1" aria-label="Увеличить количество игроков">+</button>
+            </div>
+            <div class="split-preview" id="splitPreview" aria-live="polite"></div>
+            <button class="btn btn--primary btn--wide" type="submit" id="generateBtn">
+              Сгенерировать QR-коды
+            </button>
+            <p class="setup-hint">Роли распределятся случайно: около 60% зачарованных и 40% рассеивателей.</p>
+          </form>
+          <div class="hosting-warning" id="hostingWarning" hidden></div>
+        </div>
+      </section>
+
+      <section class="game-screen" id="gameScreen" hidden>
+        <div class="game-topbar">
+          <div class="room-line">
+            <span class="room-chip">Комната <b id="roomCode">—</b></span>
+            <span class="room-note">Покажите каждому игроку его QR-код</span>
+          </div>
+          <div class="topbar-actions">
+            <button class="btn btn--ghost btn--small" type="button" id="newGameBtn">Новая игра</button>
+          </div>
+        </div>
+
+        <div class="control-grid">
+          <section class="panel timer-panel" aria-label="Таймер игры">
+            <div class="timer-head">
+              <span class="timer-label">До конца игры</span>
+              <span class="timer-state" id="timerState">Ожидание</span>
+            </div>
+            <div class="timer-display" id="timerDisplay" role="timer" aria-label="Оставшееся время">30:00</div>
+            <div class="timer-progress" aria-hidden="true"><span id="timerBar"></span></div>
+            <div class="timer-actions">
+              <button class="btn btn--primary" type="button" id="startBtn">Старт игры</button>
+              <button class="btn btn--event" type="button" id="eventBtn">Событие</button>
+              <button class="btn btn--danger" type="button" id="endBtn" hidden>Завершить игру</button>
+            </div>
+          </section>
+
+          <aside class="panel players-panel" aria-label="Игроки">
+            <div class="panel-head">
+              <h2 class="panel-title">Игроки</h2>
+              <span class="panel-count" id="playersCount">0 / 0</span>
+            </div>
+            <div class="players-meter" aria-hidden="true"><span id="playersMeter"></span></div>
+            <ul class="player-list" id="playerList"></ul>
+            <p class="players-hint">Нажмите на статус, чтобы отметить игрока вручную.</p>
+          </aside>
+        </div>
+
+        <section class="qr-section" aria-labelledby="qrTitle">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">Вход в игру</p>
+              <h2 class="section-title" id="qrTitle">Коды игроков</h2>
+            </div>
+            <p class="section-copy">Каждый QR-код привязан к своему игроку. Роль закрепится за ним даже после перезагрузки страницы.</p>
+          </div>
+          <div class="qr-grid" id="qrGrid"></div>
+          <div class="qr-warning" id="qrWarning" hidden></div>
+        </section>
+
+        <footer class="game-footer">
+          <span>«Зачарованные» · прототип без сервера</span>
+          <span id="footerRoom">Комната —</span>
+        </footer>
+      </section>
+    </main>
+  </div>
+
+  <div class="player-view" id="playerView" hidden>
+    <header class="player-topbar">
+      <span class="player-room">Комната <b id="playerRoom">—</b></span>
+      <span class="player-top-player" id="playerTopPlayer">Игрок —</span>
+    </header>
+
+    <main class="player-main">
+      <section class="player-screen player-screen--welcome" data-player-screen="welcome">
+        <div class="player-sigil" aria-hidden="true"><span>✦</span></div>
+        <p class="eyebrow" style="justify-content:center">Секретная роль ждёт</p>
+        <h1 class="player-title">Ты в игре.</h1>
+        <p class="player-lead">Твоя роль уже выбрана. Открой её, когда будешь готов — и никому не показывай экран.</p>
+        <span class="player-number" id="welcomePlayerNumber">Игрок —</span>
+        <div class="player-actions">
+          <button class="player-btn player-btn--solid" type="button" id="getRoleBtn">Получить роль</button>
+        </div>
+        <p class="player-fineprint">Телефон можно перезагрузить: ссылка сохранит твою роль.</p>
+      </section>
+
+      <section class="player-screen role-screen" data-player-screen="role" hidden>
+        <div class="role-glyph" id="roleGlyph" aria-hidden="true">✦</div>
+        <p class="role-kicker" id="roleKicker">Твоя роль</p>
+        <h1 class="role-title" id="roleTitle">ТЫ — ЗАЧАРОВАННЫЙ</h1>
+        <p class="role-name" id="roleName">—</p>
+        <div class="role-warning">Никому не показывай этот экран. Твоя задача станет понятна только тебе.</div>
+        <div class="player-actions">
+          <button class="player-btn player-btn--solid" type="button" id="showTaskFromRoleBtn">Показать задание</button>
+        </div>
+      </section>
+
+      <section class="player-screen task-screen" data-player-screen="task" hidden>
+        <div class="task-head">
+          <div class="role-glyph" id="taskGlyph" aria-hidden="true">✦</div>
+          <div>
+            <p class="task-kicker" id="taskKicker">Секретное задание</p>
+            <h1 class="task-name" id="taskHeadName">—</h1>
+          </div>
+        </div>
+        <article class="task-card">
+          <div class="task-card-top">
+            <p class="task-role" id="taskRole">—</p>
+            <h2 class="task-card-title" id="taskName">—</h2>
+          </div>
+          <div id="taskSections"></div>
+          <p class="task-foot" id="taskFoot">Помни: окружающие видят только твои действия, но не этот экран.</p>
+        </article>
+        <div class="player-actions">
+          <button class="player-btn player-btn--solid" type="button" id="hideTaskBtn">Понятно, скрыть</button>
+        </div>
+      </section>
+
+      <section class="player-screen game-player-screen" data-player-screen="game" id="gamePlayerScreen" hidden>
+        <p class="game-live">Игра идёт</p>
+        <div class="player-timer-ring" id="playerTimerRing">
+          <div class="player-timer-inner">
+            <p class="player-timer-label">До конца игры</p>
+            <p class="player-timer-value" id="playerTimer" role="timer">30:00</p>
+            <p class="player-timer-note" id="playerTimerNote">30 минут</p>
+          </div>
+        </div>
+        <h1 class="player-game-title">Не выдай себя.</h1>
+        <p class="player-game-sub">Выполняй задание и наблюдай. Когда решишь, что справился, отметь это.</p>
+        <div class="player-game-actions">
+          <button class="player-btn" type="button" id="showTaskBtn">Показать задание</button>
+          <button class="player-btn player-btn--solid complete-btn" type="button" id="completeBtn">Я выполнил(а)</button>
+          <div class="player-complete">
+            <div class="player-status-line">Отмечено. Ждём остальных</div>
+            <button class="undo-btn" type="button" id="undoCompleteBtn">Отменить отметку</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="player-screen end-screen" data-player-screen="end" hidden>
+        <div class="end-mark" aria-hidden="true">✦</div>
+        <p class="eyebrow" style="justify-content:center">Ритуал завершён</p>
+        <h1 class="end-title">Игра окончена.</h1>
+        <p class="end-text">Соберитесь у ведущего. Самое время раскрыть карты и узнать, кто был рядом.</p>
+        <div class="end-card">
+          <span>Комната <b id="endRoom">—</b></span>
+          <span>Игрок <b id="endPlayer">—</b></span>
+        </div>
+      </section>
+    </main>
+
+    <footer class="player-footer">Зачарованные · храни тайну</footer>
+  </div>
+
+  <div class="fatal-view" id="fatalView" hidden>
+    <div class="fatal-card">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <h1 id="fatalTitle">Ссылка повреждена</h1>
+      <p id="fatalText">Похоже, этот QR-код неполный. Попросите ведущего показать код ещё раз.</p>
+      <a href="./">Открыть экран ведущего</a>
+    </div>
+  </div>
+
+  <div class="modal-root" id="modalRoot" hidden>
+    <div class="modal-backdrop" data-modal-close></div>
+    <section class="modal-card" id="modalCard" role="dialog" aria-modal="true" aria-labelledby="modalTitle" tabindex="-1">
+      <div class="modal-icon" id="modalIcon" aria-hidden="true">✦</div>
+      <p class="modal-kicker" id="modalKicker">Событие</p>
+      <h2 class="modal-title" id="modalTitle">—</h2>
+      <p class="modal-text" id="modalText"></p>
+      <div class="modal-extra" id="modalExtra"></div>
+      <div class="modal-actions" id="modalActions">
+        <button class="btn btn--primary" type="button" id="modalPrimary">Понял</button>
+        <button class="btn btn--ghost" type="button" id="modalSecondary" hidden>Отмена</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    "use strict";
+
+    const DURATION_MS = 30 * 60 * 1000;
+    const MIN_PLAYERS = 6;
+    const MAX_PLAYERS = 12;
+    const ROOM_KEY_PREFIX = "zacharovannye.room.";
+    const PLAYER_KEY_PREFIX = "zacharovannye.player.";
+    const LAST_COUNT_KEY = "zacharovannye.lastCount";
+    const ROOM_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+    const enchantedCards = [
+      {
+        name: "Шепчущий из Бездны",
+        glyph: "◌",
+        do: "Бормочи тарабарщину, повторяй имя своего персонажа шёпотом.",
+        cure: "Рассеиватель называет твоё настоящее имя и говорит «Я знаю, кто ты».",
+        trap: "Ложное имя — рассеиватель заражается."
+      },
+      {
+        name: "Проклятый Рыцарь",
+        glyph: "♜",
+        do: "Двигайся только прямыми линиями (как ладья). Не поворачивай на месте.",
+        cure: "Рассеиватель встаёт на твой путь и говорит «Твой путь окончен».",
+        trap: "Обход по дуге — рассеиватель заражается."
+      },
+      {
+        name: "Голодный Мимик",
+        glyph: "▣",
+        do: "Прячься у мебели, замирай. При приближении издавай чавкающий звук.",
+        cure: "Рассеиватель предлагает тебе «еду» (предмет) и говорит «Я знаю, что ты не мебель».",
+        trap: "Если рассеиватель сядет рядом — он сливается с мимиком."
+      },
+      {
+        name: "Тень из Подземелья",
+        glyph: "◐",
+        do: "Следуй за любым игроком на расстоянии 2–3 шагов, повторяй его движения с задержкой 3 секунды.",
+        cure: "Рассеиватель резко оборачивается, светит фонариком и говорит «Тень, исчезни».",
+        trap: "Если рассеиватель сам идёт за тобой — он становится тенью."
+      },
+      {
+        name: "Проклятие Кубика",
+        glyph: "⬡",
+        do: "Перед каждым действием тряси кулаком и называй число 1–6. Если 1–3 — замри на 5 секунд.",
+        cure: "Рассеиватель угадывает число и говорит «Кубик замолк».",
+        trap: "Неверное число — рассеиватель получает проклятие."
+      },
+      {
+        name: "Страж Алтаря",
+        glyph: "▲",
+        do: "Охраняй любой предмет. Если кто-то подходит — шипи и преграждай путь.",
+        cure: "Рассеиватель кладёт к предмету «подношение» и говорит «Алтарь принят».",
+        trap: "Попытка забрать предмет силой — рассеиватель становится стражем."
+      }
+    ];
+
+    const disperserCards = [
+      {
+        name: "Искатель Имён",
+        glyph: "◎",
+        do: "Найди зачарованного и назови его настоящее имя.",
+        fail: "Ложное имя — ты заражаешься."
+      },
+      {
+        name: "Разрыватель Путей",
+        glyph: "⤢",
+        do: "Встань на путь зачарованного и скажи «Твой путь окончен».",
+        fail: "Обход по дуге — ты заражаешься."
+      },
+      {
+        name: "Ловец Теней",
+        glyph: "✧",
+        do: "Резко обернись, посвети фонариком на зачарованного и скажи «Тень, исчезни».",
+        fail: "Если пойдёшь за тенью — станешь тенью."
+      },
+      {
+        name: "Мастер Подношений",
+        glyph: "◈",
+        do: "Найди стража, положи к его предмету подношение и скажи «Алтарь принят».",
+        fail: "Попытка забрать предмет силой — ты становишься стражем."
+      }
+    ];
+
+    const events = [
+      {
+        title: "Свет мигает",
+        text: "Свет мигает. Зачарованные активизируются.",
+        icon: "✦"
+      },
+      {
+        title: "Тишина сгущается",
+        text: "Следующие две минуты говорите только шёпотом. Нарушивший молчание привлекает внимание.",
+        icon: "◌"
+      },
+      {
+        title: "Полночь",
+        text: "Часы бьют полночь. Все рассеиватели меняют позицию и не остаются на месте.",
+        icon: "☾"
+      },
+      {
+        title: "Свеча гаснет",
+        text: "Свеча гаснет. Все игроки замирают на двадцать секунд. Не двигайтесь и не говорите.",
+        icon: "✧"
+      },
+      {
+        title: "Шёпот из Бездны",
+        text: "Бездна называет имя. Ведущий выбирает игрока — он должен громко назвать своё имя.",
+        icon: "◉"
+      },
+      {
+        title: "Зеркала треснули",
+        text: "Тридцать секунд никто не может оставаться на месте. Двигайтесь медленно и молча.",
+        icon: "◇"
+      },
+      {
+        title: "Печать ослаблена",
+        text: "Рассеиватели чувствуют слабое место. Зачарованные должны на десять секунд замереть на месте.",
+        icon: "△"
+      },
+      {
+        title: "Дрожь в стенах",
+        text: "Стены дрожат. Все игроки поворачиваются спиной к центру комнаты и считают до десяти.",
+        icon: "≋"
+      }
+    ];
+
+    const STATUS_LABELS = {
+      not_joined: "не подключился",
+      playing: "в игре",
+      done: "выполнил"
+    };
+
+    let syncChannel = null;
+    let toastTimer = null;
+    let modalState = null;
+    let lastFocusedElement = null;
+    let playerContext = null;
+    let hostState = null;
+    let hostExpiredNotified = false;
+    let hostLastPoll = 0;
+
+    const $ = (selector, root = document) => root.querySelector(selector);
+    const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+
+    function clamp(value, min, max) {
+      return Math.min(max, Math.max(min, value));
+    }
+
+    function shuffle(items) {
+      const result = items.slice();
+      for (let i = result.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [result[i], result[j]] = [result[j], result[i]];
+      }
+      return result;
+    }
+
+    function drawCardIndexes(cardCount, needed) {
+      const result = [];
+      while (result.length < needed) {
+        result.push(...shuffle(Array.from({ length: cardCount }, (_, index) => index)));
+      }
+      return result.slice(0, needed);
+    }
+
+    function splitRoles(playerCount) {
+      const enchanted = clamp(Math.round(playerCount * 0.6), 1, playerCount - 1);
+      return { enchanted, dispersers: playerCount - enchanted };
+    }
+
+    function buildAssignments(playerCount) {
+      const split = splitRoles(playerCount);
+      const roleDeck = shuffle([
+        ...Array(split.enchanted).fill("enchanted"),
+        ...Array(split.dispersers).fill("disperser")
+      ]);
+      const enchantedDeck = drawCardIndexes(enchantedCards.length, split.enchanted);
+      const disperserDeck = drawCardIndexes(disperserCards.length, split.dispersers);
+      let enchantedIndex = 0;
+      let disperserIndex = 0;
+
+      return roleDeck.map((role, index) => {
+        const card = role === "enchanted"
+          ? enchantedDeck[enchantedIndex++]
+          : disperserDeck[disperserIndex++];
+        return { player: index + 1, role, card };
+      });
+    }
+
+    function generateRoomCode() {
+      for (let attempt = 0; attempt < 20; attempt += 1) {
+        let code = "";
+        for (let i = 0; i < 4; i += 1) {
+          code += ROOM_ALPHABET[Math.floor(Math.random() * ROOM_ALPHABET.length)];
+        }
+        try {
+          if (!localStorage.getItem(ROOM_KEY_PREFIX + code)) return code;
+        } catch (error) {
+          return code;
+        }
+      }
+      return Date.now().toString(36).slice(-4).toUpperCase();
+    }
+
+    function normalizeRoom(value) {
+      return String(value || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
+    }
+
+    function formatTime(milliseconds) {
+      const totalSeconds = Math.max(0, Math.ceil(milliseconds / 1000));
+      const minutes = Math.floor(totalSeconds / 60);
+      const seconds = totalSeconds % 60;
+      return String(minutes).padStart(2, "0") + ":" + String(seconds).padStart(2, "0");
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function vibrate(pattern) {
+      if (!("vibrate" in navigator)) return;
+      if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
+      try { navigator.vibrate(pattern); } catch (error) { /* vibration is optional */ }
+    }
+
+    function readJson(key) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : null;
+      } catch (error) {
+        return null;
+      }
+    }
+
+    function loadRoom(room) {
+      return readJson(ROOM_KEY_PREFIX + room);
+    }
+
+    function saveRoom(state) {
+      if (!state) return false;
+      state.updatedAt = Date.now();
+      try {
+        localStorage.setItem(ROOM_KEY_PREFIX + state.room, JSON.stringify(state));
+      } catch (error) {
+        showToast("Не удалось сохранить данные в браузере");
+        return false;
+      }
+      if (syncChannel) {
+        try {
+          syncChannel.postMessage({ type: "room-updated", room: state.room, updatedAt: state.updatedAt });
+        } catch (error) { /* optional */ }
+      }
+      return true;
+    }
+
+    function loadPlayerRuntime(room, player) {
+      const stored = readJson(PLAYER_KEY_PREFIX + room + "." + player);
+      const fallback = { phase: "welcome", localEndsAt: null, completed: false, lastEventId: null };
+      if (!stored || typeof stored !== "object") return fallback;
+      return {
+        phase: ["welcome", "role", "task", "game"].includes(stored.phase) ? stored.phase : "welcome",
+        localEndsAt: Number.isFinite(stored.localEndsAt) ? stored.localEndsAt : null,
+        completed: Boolean(stored.completed),
+        lastEventId: stored.lastEventId || null
+      };
+    }
+
+    function savePlayerRuntime(runtime) {
+      if (!playerContext) return;
+      try {
+        localStorage.setItem(
+          PLAYER_KEY_PREFIX + playerContext.room + "." + playerContext.player,
+          JSON.stringify(runtime)
+        );
+      } catch (error) { /* optional */ }
+    }
+
+    function showToast(message, duration = 2300) {
+      const toast = $("#toast");
+      if (!toast) return;
+      window.clearTimeout(toastTimer);
+      toast.textContent = message;
+      toast.classList.add("is-visible");
+      toastTimer = window.setTimeout(() => toast.classList.remove("is-visible"), duration);
+    }
+
+    function openModal(options) {
+      const root = $("#modalRoot");
+      const card = $("#modalCard");
+      const primary = $("#modalPrimary");
+      const secondary = $("#modalSecondary");
+      const text = $("#modalText");
+      const extra = $("#modalExtra");
+      const wasOpen = !root.hidden;
+
+      if (!wasOpen) lastFocusedElement = document.activeElement;
+      card.dataset.accent = options.accent || "gold";
+      $("#modalIcon").textContent = options.icon || "✦";
+      $("#modalKicker").textContent = options.kicker || "Событие";
+      $("#modalTitle").textContent = options.title || "";
+      text.textContent = options.text || "";
+      text.hidden = !options.text;
+      extra.innerHTML = options.extra || "";
+      extra.hidden = !options.extra;
+
+      primary.textContent = options.primaryLabel || "Понял";
+      primary.className = "btn " + (options.primaryClass || "btn--primary");
+      secondary.textContent = options.secondaryLabel || "Отмена";
+      secondary.className = "btn " + (options.secondaryClass || "btn--ghost");
+      secondary.hidden = !options.secondaryLabel;
+
+      modalState = {
+        dismissible: options.dismissible !== false,
+        onPrimary: options.onPrimary || null,
+        onSecondary: options.onSecondary || null,
+        onClose: options.onClose || null
+      };
+
+      root.hidden = false;
+      document.body.classList.add("modal-open");
+      window.requestAnimationFrame(() => {
+        primary.focus({ preventScroll: true });
+      });
+      vibrate(options.vibrate === false ? 0 : 14);
+    }
+
+    function closeModal(silent = false) {
+      const root = $("#modalRoot");
+      if (root.hidden) return;
+      root.hidden = true;
+      document.body.classList.remove("modal-open");
+      const state = modalState;
+      modalState = null;
+      if (!silent && state && typeof state.onClose === "function") state.onClose();
+      if (lastFocusedElement && typeof lastFocusedElement.focus === "function") {
+        try { lastFocusedElement.focus({ preventScroll: true }); } catch (error) { /* optional */ }
+      }
+      lastFocusedElement = null;
+    }
+
+    function setWorkingMode(mode) {
+      $("#hostView").hidden = mode !== "host";
+      $("#playerView").hidden = mode !== "player";
+      $("#fatalView").hidden = mode !== "fatal";
+    }
+
+    function showFatal(title, message) {
+      setWorkingMode("fatal");
+      $("#fatalTitle").textContent = title;
+      $("#fatalText").textContent = message;
+      document.title = "Ссылка повреждена — Зачарованные";
+    }
+
+    function isLocalOnlyAddress() {
+      return location.protocol === "file:"
+        || ["localhost", "127.0.0.1", "::1"].includes(location.hostname);
+    }
+
+    function getPlayerUrl(room, assignment) {
+      const url = new URL(location.href);
+      url.hash = "";
+      url.search = "";
+      url.searchParams.set("room", room);
+      url.searchParams.set("player", String(assignment.player));
+      url.searchParams.set("role", assignment.role);
+      url.searchParams.set("card", String(assignment.card));
+      return url.toString();
+    }
+
+    function putRoomInUrl(room) {
+      try {
+        const url = new URL(location.href);
+        const keys = Array.from(url.searchParams.keys());
+        keys.forEach((key) => url.searchParams.delete(key));
+        url.searchParams.set("room", room);
+        history.replaceState(null, "", url.toString());
+      } catch (error) { /* file:// may restrict history updates */ }
+    }
+
+    function clearRoomFromUrl() {
+      try {
+        const url = new URL(location.href);
+        const keys = Array.from(url.searchParams.keys());
+        keys.forEach((key) => url.searchParams.delete(key));
+        history.replaceState(null, "", url.toString());
+      } catch (error) { /* optional */ }
+    }
+
+    function setRoomMeta(room) {
+      $("#roomCode").textContent = room;
+      $("#footerRoom").textContent = "Комната " + room;
+    }
+
+    function syncGlobalListeners() {
+      window.addEventListener("storage", (event) => {
+        if (!event.key || !event.key.startsWith(ROOM_KEY_PREFIX)) return;
+        const room = event.key.slice(ROOM_KEY_PREFIX.length);
+        if (hostState && hostState.room === room) refreshHostFromStorage();
+        if (playerContext && playerContext.room === room) syncPlayerRoom(true);
+      });
+
+      window.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && !$("#modalRoot").hidden && modalState && modalState.dismissible) {
+          closeModal();
+        }
+        if (event.key === "Tab" && !$("#modalRoot").hidden) {
+          const focusable = $$("#modalCard button:not([hidden]), #modalCard a[href]");
+          if (focusable.length < 2) return;
+          const first = focusable[0];
+          const last = focusable[focusable.length - 1];
+          if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last.focus();
+          } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
+          }
+        }
+      });
+
+      $(".modal-backdrop").addEventListener("click", () => {
+        if (modalState && modalState.dismissible) closeModal();
+      });
+      $("#modalPrimary").addEventListener("click", () => {
+        const callback = modalState && modalState.onPrimary;
+        closeModal(true);
+        if (callback) callback();
+      });
+      $("#modalSecondary").addEventListener("click", () => {
+        const callback = modalState && modalState.onSecondary;
+        closeModal(true);
+        if (callback) callback();
+      });
+
+      if ("BroadcastChannel" in window) {
+        try {
+          syncChannel = new BroadcastChannel("zacharovannye-sync");
+          syncChannel.addEventListener("message", (event) => {
+            const data = event.data;
+            if (!data || data.type !== "room-updated") return;
+            if (hostState && hostState.room === data.room) refreshHostFromStorage();
+            if (playerContext && playerContext.room === data.room) syncPlayerRoom(true);
+          });
+        } catch (error) {
+          syncChannel = null;
+        }
+      }
+    }
+
+    function hostWarningHtml() {
+      if (location.protocol === "file:") {
+        return "<div><strong>QR-коды не откроются на телефонах с адреса file://.</strong> " +
+          "Разместите этот файл на любом статическом хостинге или откройте его через локальный веб-сервер " +
+          "и зайдите на страницу по http(s)-адресу. Тогда ссылки в QR будут работать.</div>";
+      }
+      if (["localhost", "127.0.0.1"].includes(location.hostname)) {
+        return "<div><strong>Адрес localhost доступен только на этом компьютере.</strong> " +
+          "Для игры на телефонах откройте страницу по сетевому адресу компьютера или разместите файл в интернете.</div>";
+      }
+      return "";
+    }
+
+    function initHost(params) {
+      setWorkingMode("host");
+      document.title = "Зачарованные — экран ведущего";
+
+      const countInput = $("#playerCount");
+      const setupForm = $("#setupForm");
+      const setupScreen = $("#setupScreen");
+      const gameScreen = $("#gameScreen");
+      const warning = hostWarningHtml();
+      if (warning) {
+        const setupWarning = $("#hostingWarning");
+        setupWarning.innerHTML = warning;
+        setupWarning.hidden = false;
+        const gameWarning = $("#qrWarning");
+        gameWarning.innerHTML = warning;
+        gameWarning.hidden = false;
+      }
+
+      const lastCountStored = (() => {
+        try {
+          const value = Number(localStorage.getItem(LAST_COUNT_KEY));
+          return Number.isFinite(value) ? value : 8;
+        } catch (error) {
+          return 8;
+        }
+      })();
+      countInput.value = String(lastCountStored >= MIN_PLAYERS && lastCountStored <= MAX_PLAYERS ? lastCountStored : 8);
+
+      function normalizeCount() {
+        const parsed = Number.parseInt(countInput.value, 10);
+        const value = Number.isFinite(parsed) ? clamp(parsed, MIN_PLAYERS, MAX_PLAYERS) : 8;
+        countInput.value = String(value);
+        return value;
+      }
+
+      function renderPreview() {
+        const value = clamp(Number.parseInt(countInput.value, 10) || 8, MIN_PLAYERS, MAX_PLAYERS);
+        const split = splitRoles(value);
+        $("#splitPreview").innerHTML =
+          '<span><i class="split-dot split-dot--red"></i>' + split.enchanted + " зачарованных</span>" +
+          '<span><i class="split-dot split-dot--blue"></i>' + split.dispersers + " рассеивателей</span>";
+      }
+
+      $$("[data-count-change]").forEach((button) => {
+        button.addEventListener("click", () => {
+          const current = clamp(Number.parseInt(countInput.value, 10) || 8, MIN_PLAYERS, MAX_PLAYERS);
+          const next = clamp(current + Number(button.dataset.countChange), MIN_PLAYERS, MAX_PLAYERS);
+          countInput.value = String(next);
+          renderPreview();
+          vibrate(8);
+        });
+      });
+
+      countInput.addEventListener("input", renderPreview);
+      countInput.addEventListener("blur", normalizeCount);
+      renderPreview();
+
+      setupForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const count = normalizeCount();
+        createHostSession(count);
+      });
+
+      $("#playerList").addEventListener("click", (event) => {
+        const button = event.target.closest(".status-pill");
+        if (!button || !hostState) return;
+        cyclePlayerStatus(Number(button.dataset.player));
+      });
+
+      $("#startBtn").addEventListener("click", startHostGame);
+      $("#eventBtn").addEventListener("click", publishEvent);
+      $("#endBtn").addEventListener("click", confirmEndGame);
+      $("#newGameBtn").addEventListener("click", confirmNewGame);
+
+      const queryRoom = normalizeRoom(params.get("room"));
+      if (queryRoom) {
+        const stored = loadRoom(queryRoom);
+        if (stored && Array.isArray(stored.assignments) && stored.assignments.length) {
+          hostState = stored;
+          hostState.statuses = hostState.statuses || {};
+          hostState.assignments.forEach((assignment) => {
+            if (!STATUS_LABELS[hostState.statuses[assignment.player]]) {
+              hostState.statuses[assignment.player] = "not_joined";
+            }
+          });
+          setupScreen.hidden = true;
+          gameScreen.hidden = false;
+          renderHostGame();
+        } else {
+          showToast("Сохранённая сессия не найдена — создайте новую");
+        }
+      }
+
+      hostTick();
+      window.setInterval(() => {
+        hostTick();
+        if (hostState && Date.now() - hostLastPoll > 950) {
+          hostLastPoll = Date.now();
+          const fresh = loadRoom(hostState.room);
+          if (fresh && Number(fresh.updatedAt || 0) > Number(hostState.updatedAt || 0)) {
+            hostState = fresh;
+            renderPlayers();
+            renderHostControls();
+          }
+        }
+      }, 250);
+    }
+
+    function createHostSession(playerCount) {
+      const room = generateRoomCode();
+      const assignments = buildAssignments(playerCount);
+      const statuses = {};
+      assignments.forEach((assignment) => { statuses[assignment.player] = "not_joined"; });
+      hostState = {
+        version: 1,
+        room,
+        playerCount,
+        assignments,
+        statuses,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+        startedAt: null,
+        endsAt: null,
+        endedAt: null,
+        event: null,
+        lastEventIndex: null
+      };
+
+      try { localStorage.setItem(LAST_COUNT_KEY, String(playerCount)); } catch (error) { /* optional */ }
+      saveRoom(hostState);
+      putRoomInUrl(room);
+      hostExpiredNotified = false;
+      hostLastPoll = Date.now();
+      $("#setupScreen").hidden = true;
+      $("#gameScreen").hidden = false;
+      renderHostGame();
+      showToast("Комната " + room + " создана");
+      vibrate([18, 35, 18]);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function renderHostGame() {
+      if (!hostState) return;
+      setRoomMeta(hostState.room);
+      renderQRGrid();
+      renderPlayers();
+      renderHostControls();
+      updateHostTimer();
+    }
+
+    function renderQRGrid() {
+      const grid = $("#qrGrid");
+      grid.innerHTML = "";
+      const qrAvailable = typeof window.QRCode === "function";
+
+      hostState.assignments.forEach((assignment) => {
+        const card = document.createElement("article");
+        card.className = "qr-card";
+        const box = document.createElement("div");
+        box.className = "qr-box";
+        const label = document.createElement("div");
+        label.className = "qr-player";
+        label.textContent = "Игрок " + assignment.player;
+        const sub = document.createElement("div");
+        sub.className = "qr-sub";
+        sub.textContent = "отсканируйте камерой";
+        card.append(box, label, sub);
+        grid.appendChild(card);
+
+        const playerUrl = getPlayerUrl(hostState.room, assignment);
+        if (qrAvailable) {
+          try {
+            new window.QRCode(box, {
+              text: playerUrl,
+              width: 280,
+              height: 280,
+              colorDark: "#0d0d12",
+              colorLight: "#ffffff",
+              correctLevel: window.QRCode.CorrectLevel.M,
+              alt: "QR-код игрока " + assignment.player
+            });
+          } catch (error) {
+            renderQrFallback(box, playerUrl);
+          }
+        } else {
+          renderQrFallback(box, playerUrl);
+        }
+      });
+    }
+
+    function renderQrFallback(box, link) {
+      const wrap = document.createElement("div");
+      wrap.className = "qr-fallback";
+      wrap.textContent = "QR-библиотека не загрузилась. ";
+      const anchor = document.createElement("a");
+      anchor.href = link;
+      anchor.target = "_blank";
+      anchor.rel = "noopener";
+      anchor.textContent = "Открыть ссылку игрока";
+      wrap.appendChild(anchor);
+      box.appendChild(wrap);
+    }
+
+    function renderPlayers() {
+      if (!hostState) return;
+      const list = $("#playerList");
+      const doneCount = hostState.assignments.filter((assignment) => hostState.statuses[assignment.player] === "done").length;
+      const total = hostState.assignments.length;
+      $("#playersCount").textContent = doneCount + " / " + total + " выполнили";
+      $("#playersMeter").style.width = (total ? (doneCount / total) * 100 : 0) + "%";
+      list.innerHTML = hostState.assignments.map((assignment) => {
+        const status = hostState.statuses[assignment.player] || "not_joined";
+        return '<li class="player-row">' +
+          '<span class="player-index">' + String(assignment.player).padStart(2, "0") + "</span>" +
+          '<span class="player-name">Игрок ' + assignment.player + "</span>" +
+          '<button class="status-pill" type="button" data-status="' + status + '" data-player="' + assignment.player + '" ' +
+          'aria-label="Игрок ' + assignment.player + ', статус: ' + STATUS_LABELS[status] + '. Нажмите, чтобы изменить">' +
+          '<span class="status-dot"></span>' + STATUS_LABELS[status] + "</button></li>";
+      }).join("");
+    }
+
+    function cyclePlayerStatus(playerNumber) {
+      if (!hostState) return;
+      const current = hostState.statuses[playerNumber] || "not_joined";
+      const order = ["not_joined", "playing", "done"];
+      const next = order[(order.indexOf(current) + 1) % order.length];
+      hostState.statuses[playerNumber] = next;
+      saveRoom(hostState);
+      renderPlayers();
+      showToast("Игрок " + playerNumber + " — " + STATUS_LABELS[next]);
+      vibrate(8);
+    }
+
+    function renderHostControls() {
+      if (!hostState) return;
+      const startButton = $("#startBtn");
+      const eventButton = $("#eventBtn");
+      const endButton = $("#endBtn");
+      const hasStarted = Boolean(hostState.startedAt);
+      const hasEnded = Boolean(hostState.endedAt);
+      startButton.disabled = hasStarted || hasEnded;
+      startButton.textContent = hasStarted ? "Игра идёт" : "Старт игры";
+      eventButton.disabled = hasEnded;
+      endButton.hidden = !hasStarted || hasEnded;
+    }
+
+    function startHostGame() {
+      if (!hostState || hostState.startedAt || hostState.endedAt) return;
+      hostState.startedAt = Date.now();
+      hostState.endsAt = hostState.startedAt + DURATION_MS;
+      hostState.timeUpNotified = false;
+      hostExpiredNotified = false;
+      saveRoom(hostState);
+      renderHostControls();
+      updateHostTimer();
+      showToast("Игра началась. У вас 30 минут");
+      vibrate([30, 45, 30]);
+    }
+
+    function hostTick() {
+      if (!hostState) return;
+      updateHostTimer();
+    }
+
+    function updateHostTimer() {
+      if (!hostState) return;
+      const display = $("#timerDisplay");
+      const bar = $("#timerBar");
+      const stateLabel = $("#timerState");
+      const now = Date.now();
+      let remaining = DURATION_MS;
+      let fraction = 1;
+      let stateText = "Ожидание";
+      let stateClass = "";
+      let displayText = "30:00";
+
+      if (hostState.endedAt) {
+        remaining = 0;
+        fraction = 0;
+        stateText = "Завершено";
+        stateClass = "is-over";
+        displayText = "00:00";
+      } else if (hostState.startedAt && hostState.endsAt) {
+        remaining = Math.max(0, hostState.endsAt - now);
+        fraction = clamp(remaining / DURATION_MS, 0, 1);
+        displayText = formatTime(remaining);
+        stateText = remaining > 0 ? "Игра идёт" : "Время вышло";
+        stateClass = remaining > 0 ? "is-running" : "is-over";
+        if (remaining <= 0 && !hostExpiredNotified) {
+          hostExpiredNotified = true;
+          showToast("Время игры вышло");
+          vibrate([90, 55, 90, 55, 180]);
+        }
+      }
+
+      display.textContent = displayText;
+      display.setAttribute("aria-label", "Оставшееся время: " + displayText);
+      bar.style.width = (fraction * 100) + "%";
+      bar.classList.toggle("is-low", fraction <= 0.2);
+      stateLabel.textContent = stateText;
+      stateLabel.className = "timer-state " + stateClass;
+      if (stateText === "Время вышло" || stateText === "Завершено") {
+        $("#startBtn").disabled = true;
+        $("#eventBtn").disabled = stateText === "Завершено";
+        $("#endBtn").hidden = stateText === "Завершено";
+      }
+    }
+
+    function publishEvent() {
+      if (!hostState || hostState.endedAt) return;
+      let index = Math.floor(Math.random() * events.length);
+      if (events.length > 1 && index === hostState.lastEventIndex) {
+        index = (index + 1 + Math.floor(Math.random() * (events.length - 1))) % events.length;
+      }
+      hostState.lastEventIndex = index;
+      const chosen = events[index];
+      const event = {
+        id: Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7),
+        title: chosen.title,
+        text: chosen.text,
+        icon: chosen.icon,
+        at: Date.now()
+      };
+      hostState.event = event;
+      saveRoom(hostState);
+      showHostEvent(event);
+      vibrate([35, 50, 35]);
+    }
+
+    function showHostEvent(event) {
+      openModal({
+        accent: "gold",
+        icon: event.icon || "✦",
+        kicker: "Событие в игре",
+        title: event.title,
+        text: event.text,
+        extra: '<div class="event-ornament" aria-hidden="true">✦ ✦ ✦</div>' +
+          '<p class="modal-text" style="margin-top:15px;font-size:12px">Объявите событие игрокам. Оно появится на их экранах в этом браузере автоматически.</p>',
+        primaryLabel: "Продолжаем",
+        secondaryLabel: "Другое событие",
+        onSecondary: publishEvent
+      });
+    }
+
+    function confirmEndGame() {
+      if (!hostState || hostState.endedAt) return;
+      openModal({
+        accent: "gold",
+        icon: "✦",
+        kicker: "Завершение игры",
+        title: "Остановить ритуал?",
+        text: "Таймер остановится, а у всех игроков появится финальный экран.",
+        primaryLabel: "Завершить игру",
+        primaryClass: "btn--danger",
+        secondaryLabel: "Продолжить",
+        onPrimary: () => {
+          if (!hostState) return;
+          hostState.endedAt = Date.now();
+          saveRoom(hostState);
+          renderHostControls();
+          updateHostTimer();
+          showToast("Игра завершена");
+          vibrate([80, 55, 80]);
+        }
+      });
+    }
+
+    function confirmNewGame() {
+      openModal({
+        accent: "gold",
+        icon: "✦",
+        kicker: "Новая сессия",
+        title: "Начать новую игру?",
+        text: "Текущие QR-коды перестанут быть частью активной сессии. Старая комната сохранится только в памяти браузера.",
+        primaryLabel: "Новая игра",
+        primaryClass: "btn--primary",
+        secondaryLabel: "Отмена",
+        onPrimary: () => {
+          if (hostState) {
+            try { localStorage.setItem(LAST_COUNT_KEY, String(hostState.playerCount)); } catch (error) { /* optional */ }
+          }
+          hostState = null;
+          hostExpiredNotified = false;
+          clearRoomFromUrl();
+          $("#gameScreen").hidden = true;
+          $("#setupScreen").hidden = false;
+          document.title = "Зачарованные — экран ведущего";
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+      });
+    }
+
+    function refreshHostFromStorage() {
+      if (!hostState) return;
+      const fresh = loadRoom(hostState.room);
+      if (!fresh) return;
+      hostState = fresh;
+      hostState.statuses = hostState.statuses || {};
+      renderPlayers();
+      renderHostControls();
+    }
+
+    function initPlayer(params) {
+      setWorkingMode("player");
+      const room = normalizeRoom(params.get("room"));
+      const rawPlayer = params.get("player");
+      const rawCard = params.get("card");
+      const role = params.get("role");
+      const playerNumber = /^\d+$/.test(rawPlayer || "") ? Number(rawPlayer) : NaN;
+      const cardIndex = /^\d+$/.test(rawCard || "") ? Number(rawCard) : NaN;
+      const validRole = role === "enchanted" || role === "disperser";
+      const cards = role === "enchanted" ? enchantedCards : disperserCards;
+
+      if (room.length < 2) {
+        showFatal("Нет комнаты", "В ссылке не указана комната. Попросите ведущего показать QR-код ещё раз.");
+        return;
+      }
+      if (!Number.isInteger(playerNumber) || playerNumber < 1 || playerNumber > 99) {
+        showFatal("Нет игрока", "В ссылке не указан номер игрока. Отсканируйте QR-код заново.");
+        return;
+      }
+      if (!validRole || !Number.isInteger(cardIndex) || cardIndex < 0 || cardIndex >= cards.length) {
+        showFatal("Неизвестная роль", "Ссылка не содержит корректную роль или карточку. Попросите ведущего показать QR-код ещё раз.");
+        return;
+      }
+
+      playerContext = {
+        room,
+        player: playerNumber,
+        role,
+        cardIndex,
+        card: cards[cardIndex],
+        runtime: loadPlayerRuntime(room, playerNumber),
+        roomState: loadRoom(room),
+        ended: false,
+        lastSync: 0
+      };
+
+      document.title = "Игрок " + playerNumber + " — Зачарованные";
+      const view = $("#playerView");
+      view.dataset.role = role;
+      $("#playerRoom").textContent = room;
+      $("#playerTopPlayer").textContent = "Игрок " + playerNumber;
+      $("#welcomePlayerNumber").textContent = "Игрок " + playerNumber;
+      $("#endRoom").textContent = room;
+      $("#endPlayer").textContent = String(playerNumber);
+
+      fillPlayerRole();
+      fillPlayerTask();
+      bindPlayerActions();
+
+      if (playerContext.roomState && !playerContext.roomState.endedAt) {
+        const status = playerContext.runtime.completed ? "done" : "playing";
+        updatePlayerStatus(status);
+      }
+
+      if (checkPlayerEnding()) return;
+
+      const startScreen = playerContext.runtime.phase === "game" && !playerContext.runtime.localEndsAt
+        ? "game"
+        : playerContext.runtime.phase;
+      showPlayerScreen(startScreen, false);
+      updatePlayerTimer();
+      syncPlayerRoom(true);
+
+      window.setInterval(playerTick, 250);
+    }
+
+    function fillPlayerRole() {
+      const ctx = playerContext;
+      const isEnchanted = ctx.role === "enchanted";
+      const roleTitle = $("#roleTitle");
+      roleTitle.textContent = isEnchanted ? "ТЫ — ЗАЧАРОВАННЫЙ" : "ТЫ — РАССЕИВАТЕЛЬ";
+      roleTitle.style.color = isEnchanted ? "var(--red)" : "var(--blue)";
+      $("#roleKicker").textContent = isEnchanted ? "Твоя тайная роль" : "Твоя тайная роль";
+      $("#roleName").textContent = ctx.card.name;
+      $("#roleGlyph").textContent = ctx.card.glyph;
+      $("#taskGlyph").textContent = ctx.card.glyph;
+      $("#taskHeadName").textContent = ctx.card.name;
+      $("#taskName").textContent = ctx.card.name;
+      $("#taskRole").textContent = isEnchanted ? "Зачарованный" : "Рассеиватель";
+      $("#taskKicker").textContent = isEnchanted ? "Секретное задание" : "Секретная миссия";
+    }
+
+    function getTaskSectionsHtml() {
+      const ctx = playerContext;
+      const isEnchanted = ctx.role === "enchanted";
+      const sections = isEnchanted
+        ? [
+            { label: "Что делать", text: ctx.card.do, extraClass: "" },
+            { label: "Как раскрыть", text: ctx.card.cure, extraClass: "" },
+            { label: "Ловушка", text: ctx.card.trap, extraClass: " task-section--trap" }
+          ]
+        : [
+            { label: "Что делать", text: ctx.card.do, extraClass: "" },
+            { label: "Провал", text: ctx.card.fail, extraClass: " task-section--trap" }
+          ];
+      return sections.map((section) => (
+        '<div class="task-section' + section.extraClass + '">' +
+          '<p class="task-section-label">' + escapeHtml(section.label) + "</p>" +
+          '<p class="task-text">' + escapeHtml(section.text) + "</p>" +
+        "</div>"
+      )).join("");
+    }
+
+    function fillPlayerTask() {
+      $("#taskSections").innerHTML = getTaskSectionsHtml();
+      $("#taskFoot").textContent = playerContext.role === "enchanted"
+        ? "Помни: окружающие видят только твои действия, но не этот экран."
+        : "Твоя цель — раскрыть зачарованного. Ошибка может стоить тебе роли.";
+    }
+
+    function bindPlayerActions() {
+      $("#getRoleBtn").addEventListener("click", () => {
+        if (!playerContext || playerContext.ended) return;
+        playerContext.runtime.phase = "role";
+        savePlayerRuntime(playerContext.runtime);
+        showPlayerScreen("role");
+        vibrate([18, 30, 18]);
+      });
+
+      $("#showTaskFromRoleBtn").addEventListener("click", () => {
+        if (!playerContext || playerContext.ended) return;
+        playerContext.runtime.phase = "task";
+        savePlayerRuntime(playerContext.runtime);
+        showPlayerScreen("task");
+        vibrate(15);
+      });
+
+      $("#hideTaskBtn").addEventListener("click", () => {
+        if (!playerContext || playerContext.ended) return;
+        playerContext.runtime.phase = "game";
+        if (!playerContext.runtime.localEndsAt) {
+          playerContext.runtime.localEndsAt = Date.now() + DURATION_MS;
+        }
+        savePlayerRuntime(playerContext.runtime);
+        showPlayerScreen("game");
+        vibrate([20, 35, 20]);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+
+      $("#showTaskBtn").addEventListener("click", () => {
+        if (!playerContext || playerContext.ended) return;
+        openPlayerTaskModal();
+      });
+
+      $("#completeBtn").addEventListener("click", () => {
+        if (!playerContext || playerContext.ended) return;
+        playerContext.runtime.completed = true;
+        savePlayerRuntime(playerContext.runtime);
+        updatePlayerStatus("done");
+        updateGameCompletionUi();
+        showToast("Отмечено. Ждём остальных");
+        vibrate([30, 40, 30]);
+      });
+
+      $("#undoCompleteBtn").addEventListener("click", () => {
+        if (!playerContext || playerContext.ended) return;
+        playerContext.runtime.completed = false;
+        savePlayerRuntime(playerContext.runtime);
+        updatePlayerStatus("playing", true);
+        updateGameCompletionUi();
+        showToast("Отметка снята");
+        vibrate(10);
+      });
+    }
+
+    function showPlayerScreen(name, persist = true) {
+      if (!playerContext) return;
+      $$("[data-player-screen]").forEach((screen) => {
+        screen.hidden = screen.dataset.playerScreen !== name;
+      });
+      if (persist && name !== "end") {
+        playerContext.runtime.phase = name;
+        savePlayerRuntime(playerContext.runtime);
+      }
+      if (name === "game") {
+        updateGameCompletionUi();
+        updatePlayerTimer();
+      }
+      window.scrollTo({ top: 0, behavior: "auto" });
+    }
+
+    function updateGameCompletionUi() {
+      if (!playerContext) return;
+      $("#gamePlayerScreen").classList.toggle("is-complete", Boolean(playerContext.runtime.completed));
+      $("#completeBtn").disabled = Boolean(playerContext.runtime.completed);
+    }
+
+    function updatePlayerStatus(status, force = false) {
+      if (!playerContext) return;
+      const state = loadRoom(playerContext.room);
+      if (!state || state.endedAt) return;
+      state.statuses = state.statuses || {};
+      const current = state.statuses[playerContext.player];
+      if (!force && status === "playing" && current === "done") return;
+      state.statuses[playerContext.player] = status;
+      saveRoom(state);
+      playerContext.roomState = state;
+    }
+
+    function getPlayerEndsAt() {
+      if (!playerContext) return null;
+      const state = playerContext.roomState;
+      if (state && state.endedAt) return 0;
+      if (state && state.startedAt) return state.endsAt || playerContext.runtime.localEndsAt || null;
+      if (state && !state.startedAt) return null;
+      return playerContext.runtime.localEndsAt || null;
+    }
+
+    function updatePlayerTimer() {
+      if (!playerContext) return;
+      const cleanup = playerContext.runtime.phase === "game" && !playerContext.runtime.localEndsAt;
+      if (cleanup) {
+        playerContext.runtime.localEndsAt = Date.now() + DURATION_MS;
+        savePlayerRuntime(playerContext.runtime);
+      }
+
+      const now = Date.now();
+      const state = playerContext.roomState;
+      const waitingForHost = Boolean(state && !state.startedAt && !state.endedAt);
+      const endsAt = getPlayerEndsAt();
+      let remaining = DURATION_MS;
+      let fraction = 1;
+      let note = "30 минут";
+
+      if (state && state.endedAt) {
+        remaining = 0;
+        note = "Игра завершена";
+      } else if (waitingForHost) {
+        note = "Ожидаем старта";
+      } else if (endsAt !== null) {
+        remaining = Math.max(0, endsAt - now);
+        if (remaining <= 0) note = "Время вышло";
+        else if (remaining <= 5 * 60 * 1000) note = "Осталось мало времени";
+      }
+
+      fraction = clamp(remaining / DURATION_MS, 0, 1);
+      $("#playerTimer").textContent = formatTime(remaining);
+      $("#playerTimer").setAttribute("aria-label", "Оставшееся время: " + formatTime(remaining));
+      $("#playerTimerNote").textContent = note;
+      $("#playerTimerRing").style.setProperty("--progress", String(fraction));
+    }
+
+    function playerTick() {
+      if (!playerContext || playerContext.ended) return;
+      updatePlayerTimer();
+      const endsAt = getPlayerEndsAt();
+      if (endsAt !== null && Date.now() >= endsAt) {
+        endPlayerGame();
+        return;
+      }
+      if (Date.now() - playerContext.lastSync > 950) {
+        syncPlayerRoom(false);
+      }
+    }
+
+    function syncPlayerRoom(force) {
+      if (!playerContext || playerContext.ended) return;
+      const now = Date.now();
+      if (!force && now - playerContext.lastSync < 900) return;
+      playerContext.lastSync = now;
+      const fresh = loadRoom(playerContext.room);
+      if (!fresh) return;
+      playerContext.roomState = fresh;
+      updatePlayerTimer();
+
+      if (fresh.endedAt || (fresh.endsAt && now >= fresh.endsAt)) {
+        endPlayerGame();
+        return;
+      }
+
+      if (fresh.event && fresh.event.id !== playerContext.runtime.lastEventId) {
+        playerContext.runtime.lastEventId = fresh.event.id;
+        savePlayerRuntime(playerContext.runtime);
+        showPlayerEvent(fresh.event);
+      }
+    }
+
+    function checkPlayerEnding() {
+      if (!playerContext) return false;
+      const state = playerContext.roomState;
+      const endsAt = getPlayerEndsAt();
+      if ((state && state.endedAt) || (endsAt !== null && endsAt > 0 && Date.now() >= endsAt)) {
+        endPlayerGame();
+        return true;
+      }
+      return false;
+    }
+
+    function endPlayerGame() {
+      if (!playerContext || playerContext.ended) return;
+      playerContext.ended = true;
+      if (!$("#modalRoot").hidden) closeModal(true);
+      showPlayerScreen("end", false);
+      updatePlayerTimer();
+      document.title = "Игра окончена — Зачарованные";
+      vibrate([100, 65, 100, 65, 220]);
+    }
+
+    function openPlayerTaskModal() {
+      const ctx = playerContext;
+      const isEnchanted = ctx.role === "enchanted";
+      openModal({
+        accent: ctx.role,
+        icon: ctx.card.glyph,
+        kicker: isEnchanted ? "Секретное задание" : "Секретная миссия",
+        title: ctx.card.name,
+        extra: '<p class="modal-task-name">' + (isEnchanted ? "Зачарованный" : "Рассеиватель") + "</p>" +
+          '<div class="task-sections-modal">' + getTaskSectionsHtml() + "</div>",
+        primaryLabel: "Скрыть"
+      });
+      vibrate(14);
+    }
+
+    function showPlayerEvent(event) {
+      openModal({
+        accent: "gold",
+        icon: event.icon || "✦",
+        kicker: "Событие в игре",
+        title: event.title,
+        text: event.text,
+        extra: '<div class="event-ornament" aria-hidden="true">✦ ✦ ✦</div>',
+        primaryLabel: "Понял",
+        dismissible: true
+      });
+      vibrate([40, 55, 40]);
+    }
+
+    function boot() {
+      syncGlobalListeners();
+      const params = new URLSearchParams(location.search);
+      const isPlayerLink = params.has("player") || params.has("role") || params.has("card");
+      if (isPlayerLink) {
+        initPlayer(params);
+      } else {
+        initHost(params);
+      }
+    }
+
+    try {
+      boot();
+    } catch (error) {
+      console.error(error);
+      showFatal("Не удалось запустить игру", "Обновите страницу. Если ошибка повторится, откройте QR-код заново или обратитесь к ведущему.");
+    }
+  </script>
+</body>
+</html>
+
+
