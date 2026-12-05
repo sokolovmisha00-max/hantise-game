@@ -1,0 +1,283 @@
+"""Shared, process-wide room store for the Zacharovannye game.
+
+Streamlit's ``st.session_state`` is private to one browser session, so it cannot
+be used to synchronise players. This module keeps the room state in a single
+in-memory dictionary guarded by a lock, which every Streamlit session in the
+same process can read and update.
+
+The store intentionally keeps the rules of authority simple:
+
+* the host owns the game lifecycle (assignments, timer, events, mode);
+* a player may only change their own status;
+* the host can override a status explicitly through ``statusOverrides``.
+
+All reads return deep copies so a caller can never mutate the stored object.
+"""
+
+from __future__ import annotations
+
+import copy
+import threading
+import time
+from typing import Any
+
+_LOCK = threading.RLock()
+_ROOMS: dict[str, dict[str, Any]] = {}
+
+VALID_STATUSES = ("not_joined", "playing", "done")
+VALID_ROLES = ("enchanted", "disperser")
+VALID_MODES = ("classic", "blitz", "hardcore")
+
+MODE_CONFIG: dict[str, dict[str, Any]] = {
+    "classic": {"label": "Классика", "minutes": 30, "duration_ms": 30 * 60 * 1000},
+    "blitz": {"label": "Блиц", "minutes": 15, "duration_ms": 15 * 60 * 1000},
+    "hardcore": {"label": "Хардкор", "minutes": 45, "duration_ms": 45 * 60 * 1000},
+}
+
+_LIFECYCLE_FIELDS = (
+    "version",
+    "playerCount",
+    "assignments",
+    "mode",
+    "durationMs",
+    "createdAt",
+    "startedAt",
+    "endsAt",
+    "endedAt",
+    "event",
+    "lastEventIndex",
+)
+
+
+def _now_ms() -> int:
+    return int(time.time() * 1000)
+
+
+def normalize_room(value: Any) -> str:
+    return "".join(ch for ch in str(value or "").upper() if ch.isalnum())[:8]
+
+
+def normalize_mode(value: Any) -> str:
+    mode = str(value or "").strip().lower()
+    return mode if mode in VALID_MODES else "classic"
+
+
+def _blank_room(room: str) -> dict[str, Any]:
+    now = _now_ms()
+    return {
+        "version": 1,
+        "room": room,
+        "playerCount": 0,
+        "assignments": [],
+        "statuses": {},
+        "playerMeta": {},
+        "mode": "classic",
+        "durationMs": MODE_CONFIG["classic"]["duration_ms"],
+        "createdAt": now,
+        "updatedAt": now,
+        "startedAt": None,
+        "endsAt": None,
+        "endedAt": None,
+        "event": None,
+        "lastEventIndex": None,
+        "rev": 0,
+    }
+
+
+def get_room(room: Any) -> dict[str, Any] | None:
+    """Return a deep copy of the room, or ``None`` if it does not exist."""
+    key = normalize_room(room)
+    if not key:
+        return None
+    with _LOCK:
+        stored = _ROOMS.get(key)
+        return copy.deepcopy(stored) if stored is not None else None
+
+
+def list_rooms() -> list[dict[str, Any]]:
+    with _LOCK:
+        return [
+            {
+                "room": key,
+                "players": len(state.get("assignments") or []),
+                "statuses": copy.deepcopy(state.get("statuses") or {}),
+                "mode": state.get("mode"),
+                "rev": state.get("rev", 0),
+                "updatedAt": state.get("updatedAt"),
+            }
+            for key, state in _ROOMS.items()
+        ]
+
+
+def register_player(
+    room: Any,
+    player: Any,
+    role: Any = None,
+    card: Any = None,
+    mode: Any = None,
+) -> dict[str, Any] | None:
+    """Mark a player as connected without touching the rest of the room."""
+    key = normalize_room(room)
+    if not key:
+        return None
+    try:
+        player_number = int(player)
+    except (TypeError, ValueError):
+        return None
+    if player_number < 1:
+        return None
+
+    with _LOCK:
+        state = _ROOMS.get(key)
+        if state is None:
+            state = _blank_room(key)
+            _ROOMS[key] = state
+
+        changed = False
+        player_key = str(player_number)
+        statuses = state.setdefault("statuses", {})
+        if statuses.get(player_key) not in ("playing", "done"):
+            statuses[player_key] = "playing"
+            changed = True
+
+        now = _now_ms()
+        meta = state.setdefault("playerMeta", {})
+        entry = meta.get(player_key) or {}
+        role_value = role if role in VALID_ROLES else entry.get("role")
+        card_value = card if isinstance(card, int) else entry.get("card")
+        if role_value != entry.get("role") or card_value != entry.get("card"):
+            changed = True
+        meta[player_key] = {
+            "role": role_value,
+            "card": card_value,
+            "joinedAt": entry.get("joinedAt") or now,
+            "lastSeenAt": now,
+        }
+
+        # The host decides the mode. Only adopt the player hint while the room
+        # has no host-created configuration yet.
+        if mode and not state.get("assignments"):
+            normalized = normalize_mode(mode)
+            if state.get("mode") != normalized:
+                state["mode"] = normalized
+                state["durationMs"] = MODE_CONFIG[normalized]["duration_ms"]
+                changed = True
+
+        if changed:
+            state["updatedAt"] = now
+            state["rev"] = int(state.get("rev") or 0) + 1
+        return copy.deepcopy(state)
+
+
+def save_room(
+    room: Any,
+    incoming: Any,
+    sender_role: str = "host",
+    player: Any = None,
+) -> dict[str, Any] | None:
+    """Merge a state pushed by the game into the shared store."""
+    key = normalize_room(room)
+    if not key or not isinstance(incoming, dict):
+        return None
+
+    with _LOCK:
+        state = _ROOMS.get(key)
+        if state is None:
+            state = _blank_room(key)
+            _ROOMS[key] = state
+
+        changed = False
+
+        if sender_role == "host":
+            for field in _LIFECYCLE_FIELDS:
+                if field not in incoming:
+                    continue
+                value = incoming[field]
+                if field == "mode":
+                    value = normalize_mode(value)
+                if state.get(field) != value:
+                    state[field] = value
+                    changed = True
+
+            if not state.get("statuses") and isinstance(incoming.get("statuses"), dict):
+                state["statuses"] = {
+                    str(k): v
+                    for k, v in incoming["statuses"].items()
+                    if v in VALID_STATUSES
+                }
+                changed = True
+
+            # Keep the status map aligned with the current roster. This removes
+            # statuses from players who are no longer part of the room and adds
+            # a default for new assignments.
+            assignments = state.get("assignments")
+            if isinstance(assignments, list) and assignments:
+                roster = {
+                    str(assignment.get("player"))
+                    for assignment in assignments
+                    if isinstance(assignment, dict) and assignment.get("player") is not None
+                }
+                if roster:
+                    statuses = state.setdefault("statuses", {})
+                    for stale_key in [key for key in statuses if key not in roster]:
+                        del statuses[stale_key]
+                        changed = True
+                    for roster_key in roster:
+                        if roster_key not in statuses:
+                            statuses[roster_key] = "not_joined"
+                            changed = True
+
+            overrides = incoming.get("statusOverrides")
+            if isinstance(overrides, dict):
+                statuses = state.setdefault("statuses", {})
+                for k, v in overrides.items():
+                    if v in VALID_STATUSES:
+                        statuses[str(k)] = v
+                        changed = True
+
+        elif sender_role == "player":
+            try:
+                player_number = int(player)
+            except (TypeError, ValueError):
+                return copy.deepcopy(state)
+            player_key = str(player_number)
+            incoming_statuses = incoming.get("statuses")
+            if isinstance(incoming_statuses, dict):
+                incoming_status = incoming_statuses.get(player_key)
+                if incoming_status in VALID_STATUSES:
+                    statuses = state.setdefault("statuses", {})
+                    if statuses.get(player_key) != incoming_status:
+                        statuses[player_key] = incoming_status
+                        changed = True
+
+            incoming_meta = incoming.get("playerMeta")
+            if isinstance(incoming_meta, dict):
+                entry = incoming_meta.get(player_key)
+                if isinstance(entry, dict):
+                    meta = state.setdefault("playerMeta", {})
+                    current = meta.get(player_key) or {}
+                    role_value = entry.get("role") if entry.get("role") in VALID_ROLES else current.get("role")
+                    card_value = entry.get("card") if isinstance(entry.get("card"), int) else current.get("card")
+                    if role_value != current.get("role") or card_value != current.get("card"):
+                        meta[player_key] = {
+                            "role": role_value,
+                            "card": card_value,
+                            "joinedAt": current.get("joinedAt") or _now_ms(),
+                            "lastSeenAt": _now_ms(),
+                        }
+                        changed = True
+
+        if changed:
+            state["updatedAt"] = _now_ms()
+            state["rev"] = int(state.get("rev") or 0) + 1
+
+        return copy.deepcopy(state)
+
+
+def reset_room(room: Any) -> None:
+    """Drop a room. Used by tests and by the host's "new game" action."""
+    key = normalize_room(room)
+    if not key:
+        return
+    with _LOCK:
+        _ROOMS.pop(key, None)

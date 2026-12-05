@@ -450,6 +450,79 @@
       line-height: 1.55;
       text-align: center;
     }
+    .count-label--mode { margin-top: 18px; }
+    .mode-select {
+      width: 100%;
+      margin-top: 7px;
+      padding: 13px 40px 13px 14px;
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      background:
+        linear-gradient(45deg, transparent 50%, var(--muted) 50%) calc(100% - 18px) calc(50% - 2px) / 6px 6px no-repeat,
+        linear-gradient(135deg, var(--muted) 50%, transparent 50%) calc(100% - 12px) calc(50% - 2px) / 6px 6px no-repeat,
+        rgba(0, 0, 0, 0.22);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      appearance: none;
+      -webkit-appearance: none;
+    }
+    .mode-select:focus-visible { border-color: var(--border-strong); outline: none; }
+    .mode-select option { background: #14141c; color: var(--text); }
+    .mode-hint {
+      margin: 10px 0 20px;
+      padding: 10px 12px;
+      border: 1px solid rgba(var(--gold-rgb), 0.22);
+      border-radius: 11px;
+      background: rgba(var(--gold-rgb), 0.05);
+      color: #c7b58f;
+      font-size: 10px;
+      line-height: 1.5;
+    }
+    .mode-note {
+      margin: -10px 0 20px;
+      color: #8b8494;
+      font-size: 10px;
+      line-height: 1.5;
+    }
+    .task-mode {
+      margin: 0;
+      padding: 12px 20px;
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+      color: var(--gold);
+      font-size: 10px;
+      line-height: 1.5;
+    }
+    .server-panel {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 18px;
+      margin: 0 0 12px;
+      padding: 12px 16px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: rgba(0, 0, 0, 0.2);
+      color: var(--muted-strong);
+      font-size: 12px;
+      line-height: 1.4;
+    }
+    .server-panel strong { color: var(--text); }
+    .server-panel .server-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    .server-panel .server-tag.is-done { border-color: rgba(var(--blue-rgb), 0.3); color: var(--blue); }
+    .server-panel .server-tag.is-waiting { border-color: rgba(var(--gold-rgb), 0.3); color: var(--gold); }
     .hosting-warning {
       display: flex;
       gap: 12px;
@@ -1229,6 +1302,16 @@
               <button class="stepper-btn" type="button" data-count-change="1" aria-label="Увеличить количество игроков">+</button>
             </div>
             <div class="split-preview" id="splitPreview" aria-live="polite"></div>
+            <label class="count-label count-label--mode" for="gameMode">
+              <span>Режим игры</span>
+              <span id="modeDuration">30 минут</span>
+            </label>
+            <select class="mode-select" id="gameMode" name="gameMode">
+              <option value="classic">Классика — 30 минут</option>
+              <option value="blitz">Блиц — 15 минут</option>
+              <option value="hardcore">Хардкор — 45 минут</option>
+            </select>
+            <p class="mode-hint" id="modeHint">Спасите 60% зачарованных за 30 минут. Рассеиватели могут ошибаться сколько угодно раз.</p>
             <button class="btn btn--primary btn--wide" type="submit" id="generateBtn">
               Сгенерировать QR-коды
             </button>
@@ -1252,11 +1335,12 @@
         <div class="control-grid">
           <section class="panel timer-panel" aria-label="Таймер игры">
             <div class="timer-head">
-              <span class="timer-label">До конца игры</span>
+              <span class="timer-label" id="timerLabel">До конца игры</span>
               <span class="timer-state" id="timerState">Ожидание</span>
             </div>
             <div class="timer-display" id="timerDisplay" role="timer" aria-label="Оставшееся время">30:00</div>
             <div class="timer-progress" aria-hidden="true"><span id="timerBar"></span></div>
+            <p class="mode-note" id="hostModeNote">Классика: спасите 60% зачарованных.</p>
             <div class="timer-actions">
               <button class="btn btn--primary" type="button" id="startBtn">Старт игры</button>
               <button class="btn btn--event" type="button" id="eventBtn">Событие</button>
@@ -1288,7 +1372,7 @@
         </section>
 
         <footer class="game-footer">
-          <span>«Зачарованные» · прототип без сервера</span>
+          <span>«Зачарованные» · синхронизация через сервер</span>
           <span id="footerRoom">Комната —</span>
         </footer>
       </section>
@@ -1339,6 +1423,7 @@
             <h2 class="task-card-title" id="taskName">—</h2>
           </div>
           <div id="taskSections"></div>
+          <p class="task-mode" id="taskMode"></p>
           <p class="task-foot" id="taskFoot">Помни: окружающие видят только твои действия, но не этот экран.</p>
         </article>
         <div class="player-actions">
@@ -1350,7 +1435,7 @@
         <p class="game-live">Игра идёт</p>
         <div class="player-timer-ring" id="playerTimerRing">
           <div class="player-timer-inner">
-            <p class="player-timer-label">До конца игры</p>
+            <p class="player-timer-label" id="playerTimerLabel">До конца игры</p>
             <p class="player-timer-value" id="playerTimer" role="timer">30:00</p>
             <p class="player-timer-note" id="playerTimerNote">30 минут</p>
           </div>
@@ -1411,7 +1496,35 @@
   <script>
     "use strict";
 
-    const DURATION_MS = 30 * 60 * 1000;
+    const GAME_MODES = {
+      classic: {
+        label: "Классика",
+        short: "Классика",
+        minutes: 30,
+        durationMs: 30 * 60 * 1000,
+        hint: "Спасите 60% зачарованных за 30 минут. Рассеиватели могут ошибаться сколько угодно раз.",
+        rules: "Цель — спасти 60% зачарованных. Ошибка рассеивателя не заражает его навсегда."
+      },
+      blitz: {
+        label: "Блиц",
+        short: "Блиц",
+        minutes: 15,
+        durationMs: 15 * 60 * 1000,
+        hint: "15 минут. У каждого рассеивателя только одна попытка спасения.",
+        rules: "Цель — спасти 60% зачарованных. У рассеивателя одна попытка: ошибся — заразился."
+      },
+      hardcore: {
+        label: "Хардкор",
+        short: "Хардкор",
+        minutes: 45,
+        durationMs: 45 * 60 * 1000,
+        hint: "45 минут. Каждая ловушка срабатывает мгновенно.",
+        rules: "Цель — спасти 60% зачарованных. Ловушки срабатывают мгновенно, без второго шанса."
+      }
+    };
+    const DEFAULT_MODE = "classic";
+    const LAST_MODE_KEY = "zacharovannye.lastMode";
+    const DURATION_MS = GAME_MODES.classic.durationMs;
     const MIN_PLAYERS = 6;
     const MAX_PLAYERS = 12;
     const ROOM_KEY_PREFIX = "zacharovannye.room.";
@@ -1461,6 +1574,34 @@
         do: "Охраняй любой предмет. Если кто-то подходит — шипи и преграждай путь.",
         cure: "Рассеиватель кладёт к предмету «подношение» и говорит «Алтарь принят».",
         trap: "Попытка забрать предмет силой — рассеиватель становится стражем."
+      },
+      {
+        name: "Эхо из Глубин",
+        glyph: "≈",
+        do: "Повторяй последние три слова любого игрока, который заговорит рядом с тобой.",
+        cure: "Рассеиватель говорит «Тишина» и касается твоего плеча.",
+        trap: "Если перебьёшь рассеивателя — он заражается."
+      },
+      {
+        name: "Кровавый Голем",
+        glyph: "⬢",
+        do: "Ходи медленно, не сгибая колени. Не бегай и не поднимай предметы с пола.",
+        cure: "Рассеиватель рисует на полу круг и говорит «Замри», вставая рядом.",
+        trap: "Если рассеиватель толкнёт тебя — он заражается."
+      },
+      {
+        name: "Призрачный Вор",
+        glyph: "⌁",
+        do: "Незаметно забирай у игроков мелкие предметы и прячь их в карман.",
+        cure: "Верни предмет владельцу и скажи «Дар возвращён».",
+        trap: "Если тебя поймают за руку — рассеиватель получает проклятие."
+      },
+      {
+        name: "Одержимый Шут",
+        glyph: "✶",
+        do: "Смейся над любым действием рассеивателей и повторяй их движения с насмешкой.",
+        cure: "Заставь рассеивателя искренне улыбнуться или рассмеяться.",
+        trap: "Если рассеиватель рассмеётся — он заражается."
       }
     ];
 
@@ -1488,6 +1629,18 @@
         glyph: "◈",
         do: "Найди стража, положи к его предмету подношение и скажи «Алтарь принят».",
         fail: "Попытка забрать предмет силой — ты становишься стражем."
+      },
+      {
+        name: "Охотник за Эхом",
+        glyph: "◉",
+        do: "Найди зачарованного с карточкой «Эхо» и скажи ему «Тишина».",
+        fail: "Перебьёшь его или не коснёшься плеча — заражаешься."
+      },
+      {
+        name: "Круг Очищения",
+        glyph: "○",
+        do: "Нарисуй круг вокруг Голема и скажи «Замри», не касаясь его.",
+        fail: "Толкнёшь Голема или войдёшь в круг — заражаешься."
       }
     ];
 
@@ -1548,6 +1701,7 @@
     let hostState = null;
     let hostExpiredNotified = false;
     let hostLastPoll = 0;
+    let hostClosedRoom = false;
 
     const $ = (selector, root = document) => root.querySelector(selector);
     const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
@@ -1616,6 +1770,19 @@
       return String(value || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
     }
 
+    function normalizeMode(value) {
+      const key = String(value || "").trim().toLowerCase();
+      return GAME_MODES[key] ? key : DEFAULT_MODE;
+    }
+
+    function modeConfig(value) {
+      return GAME_MODES[normalizeMode(value)];
+    }
+
+    function durationForMode(value) {
+      return modeConfig(value).durationMs;
+    }
+
     function formatTime(milliseconds) {
       const totalSeconds = Math.max(0, Math.ceil(milliseconds / 1000));
       const minutes = Math.floor(totalSeconds / 60);
@@ -1647,19 +1814,54 @@
       }
     }
 
+    const serverCache = (function () {
+      const initial = window.__serverState;
+      if (initial && initial.room) {
+        return {
+          room: initial.room,
+          state: initial,
+          rev: Number(window.__serverRev) || Number(initial.rev) || 0
+        };
+      }
+      return { room: null, state: null, rev: 0 };
+    })();
+
+    function cloneJson(value) {
+      try {
+        return JSON.parse(JSON.stringify(value));
+      } catch (error) {
+        return null;
+      }
+    }
+
     function loadRoom(room) {
+      if (serverCache.state && serverCache.room === room) {
+        return cloneJson(serverCache.state);
+      }
       return readJson(ROOM_KEY_PREFIX + room);
     }
 
-    function saveRoom(state) {
+    function saveRoom(state, options) {
       if (!state) return false;
       state.updatedAt = Date.now();
       try {
         localStorage.setItem(ROOM_KEY_PREFIX + state.room, JSON.stringify(state));
-      } catch (error) {
-        showToast("Не удалось сохранить данные в браузере");
-        return false;
+      } catch (error) { /* offline cache is optional */ }
+
+      if (window.__componentMode) {
+        const message = {
+          type: "room-save",
+          room: state.room,
+          state: cloneJson(state),
+          role: window.__senderRole === "player" ? "player" : "host",
+          player: Number.isInteger(window.__senderPlayer) ? window.__senderPlayer : null
+        };
+        if (options && options.statusOverrides) message.statusOverrides = options.statusOverrides;
+        try {
+          window.parent.postMessage(message, "*");
+        } catch (error) { /* optional */ }
       }
+
       if (syncChannel) {
         try {
           syncChannel.postMessage({ type: "room-updated", room: state.room, updatedAt: state.updatedAt });
@@ -1667,6 +1869,55 @@
       }
       return true;
     }
+
+    function applyServerState(room, state, rev) {
+      if (!room || !state) return;
+      const incomingRev = Number(rev) || Number(state.rev) || 0;
+      if (serverCache.room === room && incomingRev && incomingRev < serverCache.rev) return;
+      serverCache.room = room;
+      serverCache.state = state;
+      serverCache.rev = incomingRev;
+
+      if (playerContext && playerContext.room === room) {
+        playerContext.roomState = cloneJson(state);
+        if (state.mode) playerContext.mode = normalizeMode(state.mode);
+        updatePlayerTimer();
+        const endsAt = state.endedAt ? 0 : (state.endsAt || null);
+        if (state.endedAt || (endsAt && Date.now() >= endsAt)) {
+          endPlayerGame();
+          return;
+        }
+        if (state.event && state.event.id !== playerContext.runtime.lastEventId) {
+          playerContext.runtime.lastEventId = state.event.id;
+          savePlayerRuntime(playerContext.runtime);
+          showPlayerEvent(state.event);
+        }
+      }
+
+      if (hostState && hostState.room === room) {
+        // The host owns the game lifecycle. Only merge data that players produce.
+        hostState.statuses = cloneJson(state.statuses) || {};
+        hostState.playerMeta = cloneJson(state.playerMeta) || {};
+        hostState.rev = incomingRev;
+        hostState.updatedAt = Math.max(Number(hostState.updatedAt) || 0, Number(state.updatedAt) || 0);
+        renderPlayers();
+        renderHostControls();
+        updateHostTimer();
+        renderHostModeNote();
+      } else if (!hostState && !playerContext && !hostClosedRoom) {
+        const hostView = $("#hostView");
+        if (hostView && !hostView.hidden && Array.isArray(state.assignments) && state.assignments.length) {
+          hostState = cloneJson(state);
+          hostState.statuses = hostState.statuses || {};
+          $("#setupScreen").hidden = true;
+          $("#gameScreen").hidden = false;
+          renderHostGame();
+          showToast("Сессия восстановлена с сервера");
+        }
+      }
+    }
+
+    window.__applyServerState = applyServerState;
 
     function loadPlayerRuntime(room, player) {
       const stored = readJson(PLAYER_KEY_PREFIX + room + "." + player);
@@ -1772,32 +2023,41 @@
     }
 
     function getPlayerUrl(room, assignment) {
-      const url = new URL(location.href);
+      const url = new URL(window.__gameBaseUrl || location.href);
       url.hash = "";
       url.search = "";
       url.searchParams.set("room", room);
       url.searchParams.set("player", String(assignment.player));
       url.searchParams.set("role", assignment.role);
       url.searchParams.set("card", String(assignment.card));
+      url.searchParams.set("mode", normalizeMode(hostState && hostState.mode));
       return url.toString();
     }
 
     function putRoomInUrl(room) {
       try {
-        const url = new URL(location.href);
+        const url = new URL(window.__gameBaseUrl || location.href);
         const keys = Array.from(url.searchParams.keys());
         keys.forEach((key) => url.searchParams.delete(key));
         url.searchParams.set("room", room);
-        history.replaceState(null, "", url.toString());
+        if (window.__componentMode) {
+          window.parent.postMessage({ type: "url-update", url: url.toString() }, "*");
+        } else {
+          history.replaceState(null, "", url.toString());
+        }
       } catch (error) { /* file:// may restrict history updates */ }
     }
 
     function clearRoomFromUrl() {
       try {
-        const url = new URL(location.href);
+        const url = new URL(window.__gameBaseUrl || location.href);
         const keys = Array.from(url.searchParams.keys());
         keys.forEach((key) => url.searchParams.delete(key));
-        history.replaceState(null, "", url.toString());
+        if (window.__componentMode) {
+          window.parent.postMessage({ type: "url-update", url: url.toString() }, "*");
+        } else {
+          history.replaceState(null, "", url.toString());
+        }
       } catch (error) { /* optional */ }
     }
 
@@ -1932,6 +2192,34 @@
       countInput.addEventListener("blur", normalizeCount);
       renderPreview();
 
+      const modeSelect = $("#gameMode");
+      const modeDuration = $("#modeDuration");
+      const modeHint = $("#modeHint");
+
+      const storedMode = (() => {
+        try {
+          return normalizeMode(localStorage.getItem(LAST_MODE_KEY));
+        } catch (error) {
+          return DEFAULT_MODE;
+        }
+      })();
+      modeSelect.value = params.get("mode") ? normalizeMode(params.get("mode")) : storedMode;
+
+      function renderModePreview() {
+        const mode = normalizeMode(modeSelect.value);
+        const config = modeConfig(mode);
+        modeSelect.value = mode;
+        modeDuration.textContent = config.minutes + " минут";
+        modeHint.textContent = config.hint;
+      }
+
+      modeSelect.addEventListener("change", () => {
+        renderModePreview();
+        try { localStorage.setItem(LAST_MODE_KEY, normalizeMode(modeSelect.value)); } catch (error) { /* optional */ }
+        vibrate(6);
+      });
+      renderModePreview();
+
       setupForm.addEventListener("submit", (event) => {
         event.preventDefault();
         const count = normalizeCount();
@@ -1963,6 +2251,10 @@
           setupScreen.hidden = true;
           gameScreen.hidden = false;
           renderHostGame();
+          const serverHasRoom = Boolean(
+            window.__serverState && normalizeRoom(window.__serverState.room) === queryRoom
+          );
+          if (!serverHasRoom) saveRoom(hostState);
         } else {
           showToast("Сохранённая сессия не найдена — создайте новую");
         }
@@ -1974,10 +2266,8 @@
         if (hostState && Date.now() - hostLastPoll > 950) {
           hostLastPoll = Date.now();
           const fresh = loadRoom(hostState.room);
-          if (fresh && Number(fresh.updatedAt || 0) > Number(hostState.updatedAt || 0)) {
-            hostState = fresh;
-            renderPlayers();
-            renderHostControls();
+          if (fresh && Number(fresh.rev || 0) > Number(hostState.rev || 0)) {
+            applyServerState(hostState.room, fresh, fresh.rev);
           }
         }
       }, 250);
@@ -1986,6 +2276,7 @@
     function createHostSession(playerCount) {
       const room = generateRoomCode();
       const assignments = buildAssignments(playerCount);
+      const mode = normalizeMode($("#gameMode").value);
       const statuses = {};
       assignments.forEach((assignment) => { statuses[assignment.player] = "not_joined"; });
       hostState = {
@@ -1994,6 +2285,8 @@
         playerCount,
         assignments,
         statuses,
+        mode,
+        durationMs: durationForMode(mode),
         createdAt: Date.now(),
         updatedAt: Date.now(),
         startedAt: null,
@@ -2003,7 +2296,10 @@
         lastEventIndex: null
       };
 
-      try { localStorage.setItem(LAST_COUNT_KEY, String(playerCount)); } catch (error) { /* optional */ }
+      try {
+        localStorage.setItem(LAST_COUNT_KEY, String(playerCount));
+        localStorage.setItem(LAST_MODE_KEY, mode);
+      } catch (error) { /* optional */ }
       saveRoom(hostState);
       putRoomInUrl(room);
       hostExpiredNotified = false;
@@ -2011,7 +2307,7 @@
       $("#setupScreen").hidden = true;
       $("#gameScreen").hidden = false;
       renderHostGame();
-      showToast("Комната " + room + " создана");
+      showToast("Комната " + room + " создана · " + modeConfig(mode).label);
       vibrate([18, 35, 18]);
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
@@ -2022,7 +2318,21 @@
       renderQRGrid();
       renderPlayers();
       renderHostControls();
+      renderHostModeNote();
       updateHostTimer();
+    }
+
+    function renderHostModeNote() {
+      if (!hostState) return;
+      const config = modeConfig(hostState.mode);
+      const label = $("#timerLabel");
+      const note = $("#hostModeNote");
+      if (label) label.textContent = "До конца игры · " + config.short;
+      if (note) note.textContent = config.label + ": " + config.rules;
+      const select = $("#gameMode");
+      if (select) select.value = normalizeMode(hostState.mode);
+      const duration = $("#modeDuration");
+      if (duration) duration.textContent = config.minutes + " минут";
     }
 
     function renderQRGrid() {
@@ -2102,7 +2412,7 @@
       const order = ["not_joined", "playing", "done"];
       const next = order[(order.indexOf(current) + 1) % order.length];
       hostState.statuses[playerNumber] = next;
-      saveRoom(hostState);
+      saveRoom(hostState, { statusOverrides: { [playerNumber]: next } });
       renderPlayers();
       showToast("Игрок " + playerNumber + " — " + STATUS_LABELS[next]);
       vibrate(8);
@@ -2123,14 +2433,18 @@
 
     function startHostGame() {
       if (!hostState || hostState.startedAt || hostState.endedAt) return;
+      hostState.mode = normalizeMode(hostState.mode);
+      hostState.durationMs = durationForMode(hostState.mode);
       hostState.startedAt = Date.now();
-      hostState.endsAt = hostState.startedAt + DURATION_MS;
+      hostState.endsAt = hostState.startedAt + hostState.durationMs;
       hostState.timeUpNotified = false;
       hostExpiredNotified = false;
       saveRoom(hostState);
       renderHostControls();
+      renderHostModeNote();
       updateHostTimer();
-      showToast("Игра началась. У вас 30 минут");
+      const config = modeConfig(hostState.mode);
+      showToast("Игра началась. У вас " + config.minutes + " минут");
       vibrate([30, 45, 30]);
     }
 
@@ -2144,12 +2458,15 @@
       const display = $("#timerDisplay");
       const bar = $("#timerBar");
       const stateLabel = $("#timerState");
+      const mode = normalizeMode(hostState.mode);
+      const duration = durationForMode(mode);
+      const config = modeConfig(mode);
       const now = Date.now();
-      let remaining = DURATION_MS;
+      let remaining = duration;
       let fraction = 1;
       let stateText = "Ожидание";
       let stateClass = "";
-      let displayText = "30:00";
+      let displayText = formatTime(duration);
 
       if (hostState.endedAt) {
         remaining = 0;
@@ -2159,7 +2476,7 @@
         displayText = "00:00";
       } else if (hostState.startedAt && hostState.endsAt) {
         remaining = Math.max(0, hostState.endsAt - now);
-        fraction = clamp(remaining / DURATION_MS, 0, 1);
+        fraction = clamp(remaining / duration, 0, 1);
         displayText = formatTime(remaining);
         stateText = remaining > 0 ? "Игра идёт" : "Время вышло";
         stateClass = remaining > 0 ? "is-running" : "is-over";
@@ -2170,6 +2487,8 @@
         }
       }
 
+      const label = $("#timerLabel");
+      if (label) label.textContent = "До конца игры · " + config.short;
       display.textContent = displayText;
       display.setAttribute("aria-label", "Оставшееся время: " + displayText);
       bar.style.width = (fraction * 100) + "%";
@@ -2212,7 +2531,7 @@
         title: event.title,
         text: event.text,
         extra: '<div class="event-ornament" aria-hidden="true">✦ ✦ ✦</div>' +
-          '<p class="modal-text" style="margin-top:15px;font-size:12px">Объявите событие игрокам. Оно появится на их экранах в этом браузере автоматически.</p>',
+          '<p class="modal-text" style="margin-top:15px;font-size:12px">Объявите событие игрокам. Оно появится на их экранах автоматически.</p>',
         primaryLabel: "Продолжаем",
         secondaryLabel: "Другое событие",
         onSecondary: publishEvent
@@ -2248,17 +2567,27 @@
         icon: "✦",
         kicker: "Новая сессия",
         title: "Начать новую игру?",
-        text: "Текущие QR-коды перестанут быть частью активной сессии. Старая комната сохранится только в памяти браузера.",
+        text: "Текущая комната завершится для всех игроков, а старые QR-коды перестанут работать.",
         primaryLabel: "Новая игра",
         primaryClass: "btn--primary",
         secondaryLabel: "Отмена",
         onPrimary: () => {
           if (hostState) {
             try { localStorage.setItem(LAST_COUNT_KEY, String(hostState.playerCount)); } catch (error) { /* optional */ }
+            if (!hostState.endedAt) {
+              hostState.endedAt = Date.now();
+              saveRoom(hostState);
+            }
           }
           hostState = null;
+          hostClosedRoom = true;
           hostExpiredNotified = false;
           clearRoomFromUrl();
+          if (window.__componentMode) {
+            try {
+              window.parent.postMessage({ type: "session-reset" }, "*");
+            } catch (error) { /* optional */ }
+          }
           $("#gameScreen").hidden = true;
           $("#setupScreen").hidden = false;
           document.title = "Зачарованные — экран ведущего";
@@ -2271,10 +2600,7 @@
       if (!hostState) return;
       const fresh = loadRoom(hostState.room);
       if (!fresh) return;
-      hostState = fresh;
-      hostState.statuses = hostState.statuses || {};
-      renderPlayers();
-      renderHostControls();
+      applyServerState(hostState.room, fresh, fresh.rev);
     }
 
     function initPlayer(params) {
@@ -2301,14 +2627,16 @@
         return;
       }
 
+      const initialRoomState = loadRoom(room);
       playerContext = {
         room,
         player: playerNumber,
         role,
         cardIndex,
         card: cards[cardIndex],
+        mode: normalizeMode((initialRoomState && initialRoomState.mode) || params.get("mode")),
         runtime: loadPlayerRuntime(room, playerNumber),
-        roomState: loadRoom(room),
+        roomState: initialRoomState,
         ended: false,
         lastSync: 0
       };
@@ -2385,6 +2713,9 @@
       $("#taskFoot").textContent = playerContext.role === "enchanted"
         ? "Помни: окружающие видят только твои действия, но не этот экран."
         : "Твоя цель — раскрыть зачарованного. Ошибка может стоить тебе роли.";
+      const config = modeConfig(playerMode());
+      const modeNote = $("#taskMode");
+      if (modeNote) modeNote.textContent = "Режим «" + config.label + "» · " + config.rules;
     }
 
     function bindPlayerActions() {
@@ -2408,7 +2739,7 @@
         if (!playerContext || playerContext.ended) return;
         playerContext.runtime.phase = "game";
         if (!playerContext.runtime.localEndsAt) {
-          playerContext.runtime.localEndsAt = Date.now() + DURATION_MS;
+          playerContext.runtime.localEndsAt = Date.now() + durationForMode(playerMode());
         }
         savePlayerRuntime(playerContext.runtime);
         showPlayerScreen("game");
@@ -2476,6 +2807,13 @@
       playerContext.roomState = state;
     }
 
+    function playerMode() {
+      if (playerContext && playerContext.roomState && playerContext.roomState.mode) {
+        return normalizeMode(playerContext.roomState.mode);
+      }
+      return normalizeMode(playerContext && playerContext.mode);
+    }
+
     function getPlayerEndsAt() {
       if (!playerContext) return null;
       const state = playerContext.roomState;
@@ -2487,9 +2825,12 @@
 
     function updatePlayerTimer() {
       if (!playerContext) return;
+      const mode = playerMode();
+      const config = modeConfig(mode);
+      const duration = durationForMode(mode);
       const cleanup = playerContext.runtime.phase === "game" && !playerContext.runtime.localEndsAt;
       if (cleanup) {
-        playerContext.runtime.localEndsAt = Date.now() + DURATION_MS;
+        playerContext.runtime.localEndsAt = Date.now() + duration;
         savePlayerRuntime(playerContext.runtime);
       }
 
@@ -2497,26 +2838,30 @@
       const state = playerContext.roomState;
       const waitingForHost = Boolean(state && !state.startedAt && !state.endedAt);
       const endsAt = getPlayerEndsAt();
-      let remaining = DURATION_MS;
+      let remaining = duration;
       let fraction = 1;
-      let note = "30 минут";
+      let note = config.label + " · " + config.minutes + " минут";
 
       if (state && state.endedAt) {
         remaining = 0;
         note = "Игра завершена";
       } else if (waitingForHost) {
-        note = "Ожидаем старта";
+        note = config.label + " · ожидаем старта";
       } else if (endsAt !== null) {
         remaining = Math.max(0, endsAt - now);
         if (remaining <= 0) note = "Время вышло";
-        else if (remaining <= 5 * 60 * 1000) note = "Осталось мало времени";
+        else if (remaining <= 5 * 60 * 1000) note = config.label + " · осталось мало времени";
       }
 
-      fraction = clamp(remaining / DURATION_MS, 0, 1);
+      fraction = clamp(remaining / duration, 0, 1);
+      const label = $("#playerTimerLabel");
+      if (label) label.textContent = "До конца игры · " + config.short;
       $("#playerTimer").textContent = formatTime(remaining);
       $("#playerTimer").setAttribute("aria-label", "Оставшееся время: " + formatTime(remaining));
       $("#playerTimerNote").textContent = note;
       $("#playerTimerRing").style.setProperty("--progress", String(fraction));
+      const taskMode = $("#taskMode");
+      if (taskMode) taskMode.textContent = "Режим «" + config.label + "» · " + config.rules;
     }
 
     function playerTick() {
@@ -2539,19 +2884,7 @@
       playerContext.lastSync = now;
       const fresh = loadRoom(playerContext.room);
       if (!fresh) return;
-      playerContext.roomState = fresh;
-      updatePlayerTimer();
-
-      if (fresh.endedAt || (fresh.endsAt && now >= fresh.endsAt)) {
-        endPlayerGame();
-        return;
-      }
-
-      if (fresh.event && fresh.event.id !== playerContext.runtime.lastEventId) {
-        playerContext.runtime.lastEventId = fresh.event.id;
-        savePlayerRuntime(playerContext.runtime);
-        showPlayerEvent(fresh.event);
-      }
+      applyServerState(playerContext.room, fresh, fresh.rev);
     }
 
     function checkPlayerEnding() {
@@ -2606,7 +2939,7 @@
 
     function boot() {
       syncGlobalListeners();
-      const params = new URLSearchParams(location.search);
+      const params = new URLSearchParams(window.__gameSearch || location.search);
       const isPlayerLink = params.has("player") || params.has("role") || params.has("card");
       if (isPlayerLink) {
         initPlayer(params);
