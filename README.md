@@ -30,6 +30,13 @@ python -m streamlit run app.py --server.address 0.0.0.0 --server.port 8501
 
 ## Деплой на Streamlit Community Cloud
 
+[![Deploy to Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://share.streamlit.io/deploy?repository=sokolovmisha00-max/hantise-game&branch=main&mainModule=app.py&subdomain=hantise-game)
+
+Ссылка выше открывает форму деплоя с уже заполненными полями. Останется
+войти через GitHub и нажать **Deploy**.
+
+Либо вручную:
+
 1. Запушьте эту папку в GitHub-репозиторий (файлы `app.py`, `index.html` и
    `requirements.txt` должны лежать в корне репозитория).
 2. Откройте <https://share.streamlit.io> и нажмите **Create app**.
