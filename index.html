@@ -7,7 +7,37 @@
   <meta name="description" content="Зачарованные — тайная игра для компании из 6–12 человек. QR-коды, секретные роли и 30 минут на игру.">
   <title>Зачарованные — игра для компании</title>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js">
+        function hidePlayerCard() {
+            // Ищем экран игрока (обычно это div с id="gamePlayerScreen" или похожий)
+            const card = document.getElementById('gamePlayerScreen') || document.querySelector('.player-screen') || document.querySelector('.player-card');
+            if (card) {
+                card.classList.add('hidden-card');
+                document.querySelector('.btn-hide').style.display = 'none';
+                document.getElementById('showCardBtn').style.display = 'block';
+            }
+        }
+
+        function showPlayerCard() {
+            const card = document.getElementById('gamePlayerScreen') || document.querySelector('.player-screen') || document.querySelector('.player-card');
+            if (card) {
+                card.classList.remove('hidden-card');
+                document.querySelector('.btn-hide').style.display = 'block';
+                document.getElementById('showCardBtn').style.display = 'none';
+            }
+        }
+
+        // Обновление таймера ведущего
+        function updateHostTimerDisplay(seconds) {
+            const display = document.getElementById('hostTimerDisplay');
+            if (display) {
+                const mins = Math.floor(seconds / 60);
+                const secs = seconds % 60;
+                display.textContent = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+            }
+        }
+
+    </script>
   <style>
     :root {
       --bg: #0a0a0f;
@@ -1347,6 +1377,46 @@
       }
     </style>
 
+
+        <style>
+            .host-timer {
+                font-size: 3rem;
+                font-weight: bold;
+                text-align: center;
+                color: #e63946;
+                margin: 20px 0;
+                text-shadow: 0 0 10px rgba(230, 57, 70, 0.5);
+            }
+            .player-card {
+                transition: transform 0.3s ease, opacity 0.3s ease;
+            }
+            .player-card.hidden-card {
+                opacity: 0;
+                transform: scale(0.9);
+                pointer-events: none;
+            }
+            .btn-hide {
+                background: #333;
+                color: #fff;
+                border: 1px solid #555;
+                padding: 10px;
+                border-radius: 8px;
+                margin-top: 15px;
+                cursor: pointer;
+                width: 100%;
+            }
+            .btn-show {
+                background: #e63946;
+                color: #fff;
+                border: none;
+                padding: 15px;
+                border-radius: 8px;
+                font-size: 1.2rem;
+                cursor: pointer;
+                width: 100%;
+                display: none;
+            }
+        </style>
 </head>
 <body style="overflow-y: auto; -webkit-overflow-scrolling: touch;">
   <div class="ambient" aria-hidden="true"></div>
@@ -1456,7 +1526,10 @@
       </div>
     </div>
             <button class="btn btn--primary btn--wide" type="submit" id="generateBtn">
-              Сгенерировать QR-коды
+              <div class="host-timer" id="hostTimerDisplay">30:00</div>
+
+        <button id="btnStartGame" class="btn-primary" onclick="startHostGame()" style="margin-top: 10px; background: #a8dadc; color: #0a0a0f; padding: 10px; border-radius: 8px; border: none; width: 100%; font-weight: bold;">▶ НАЧАТЬ ИГРУ</button>
+Сгенерировать QR-коды
             </button>
             <p class="setup-hint" id="setupHint">Роли распределятся случайно: около 60% зачарованных и 40% рассеивателей.</p>
           </form>
@@ -1581,7 +1654,10 @@
             <p class="task-role" id="taskRole">—</p>
             <h2 class="task-card-title" id="taskName">—</h2>
           </div>
-          <div id="taskSections"></div>
+          <div id="taskSections">
+        <button class="btn-hide" onclick="hidePlayerCard()">🙈 Убрать в карман</button>
+        <button class="btn-show" id="showCardBtn" onclick="showPlayerCard()">👁️ Показать карточку</button>
+</div>
           <p class="task-mode" id="taskMode"></p>
           <p class="task-foot" id="taskFoot">Помни: окружающие видят только твои действия, но не этот экран.</p>
         </article>
@@ -3033,6 +3109,20 @@ detective_castle: {
     }
 
     function startHostGame() {
+    // --- Логика таймера ведущего ---
+    if (window.hostTimerInterval) clearInterval(window.hostTimerInterval);
+    let timeLeft = 30 * 60; // 30 минут по умолчанию
+    updateHostTimerDisplay(timeLeft);
+    window.hostTimerInterval = setInterval(() => {
+        timeLeft--;
+        updateHostTimerDisplay(timeLeft);
+        if (timeLeft <= 0) {
+            clearInterval(window.hostTimerInterval);
+            // Автоматическое завершение, если нужно
+        }
+    }, 1000);
+    // -------------------------------
+
       if (!hostState || hostState.startedAt || hostState.endedAt) return;
       hostState.mode = normalizeMode(hostState.mode);
       hostState.durationMs = durationForMode(hostState.mode);
@@ -4357,7 +4447,37 @@ detective_castle: {
       });
     });
 
-</script>
+
+        function hidePlayerCard() {
+            // Ищем экран игрока (обычно это div с id="gamePlayerScreen" или похожий)
+            const card = document.getElementById('gamePlayerScreen') || document.querySelector('.player-screen') || document.querySelector('.player-card');
+            if (card) {
+                card.classList.add('hidden-card');
+                document.querySelector('.btn-hide').style.display = 'none';
+                document.getElementById('showCardBtn').style.display = 'block';
+            }
+        }
+
+        function showPlayerCard() {
+            const card = document.getElementById('gamePlayerScreen') || document.querySelector('.player-screen') || document.querySelector('.player-card');
+            if (card) {
+                card.classList.remove('hidden-card');
+                document.querySelector('.btn-hide').style.display = 'block';
+                document.getElementById('showCardBtn').style.display = 'none';
+            }
+        }
+
+        // Обновление таймера ведущего
+        function updateHostTimerDisplay(seconds) {
+            const display = document.getElementById('hostTimerDisplay');
+            if (display) {
+                const mins = Math.floor(seconds / 60);
+                const secs = seconds % 60;
+                display.textContent = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+            }
+        }
+
+    </script>
 </body>
 </html>
 
