@@ -1373,18 +1373,28 @@
               <span>Тема игры</span>
               <span id="themeLabel">Фэнтези</span>
             </label>
-            <div class="info-panel" id="hostIntroBlock" style="margin-bottom: 24px; padding: 20px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px;">
-          <h3 style="font-family: var(--font-serif, serif); font-size: 1.2rem; color: #fff; margin: 0 0 12px 0; text-transform: uppercase; letter-spacing: 1px;">
-            📜 Сюжет и локации
-          </h3>
-          <p id="hostIntroText" class="info-text" style="font-family: var(--font-sans, sans-serif); font-size: 14px; line-height: 1.6; color: #b0b0b0; margin-bottom: 16px; font-style: italic;"></p>
+            <div id="hostIntroBlock" style="margin: 20px 0; padding: 20px; background: rgba(255,255,255,0.05); border-left: 4px solid #e63946; border-radius: 8px;">
+          <h3 style="margin-top: 0; color: #e63946;">📜 Сюжет и локации</h3>
+          <p id="hostIntroText" style="font-size: 16px; line-height: 1.6; color: #ddd; font-style: italic; margin-bottom: 15px;"></p>
           
-          <h4 style="font-family: var(--font-sans, sans-serif); font-size: 12px; color: var(--color-accent, #e63946); margin: 0 0 8px 0; text-transform: uppercase; letter-spacing: 1px;">
-            📍 Карта комнат
-          </h4>
-          <ul id="hostLocationsList" style="font-family: var(--font-sans, sans-serif); font-size: 13px; color: #d0d0d0; line-height: 1.6; margin: 0; padding-left: 16px; list-style-type: square;">
-          </ul>
+          <h4 style="margin-top: 15px; color: #a8dadc;">📍 Карта комнат</h4>
+          <ul id="hostLocationsList" style="color: #ccc; font-size: 14px; line-height: 1.8; margin-left: 20px;"></ul>
         </div>
+        
+        <div class="theme-selector" style="flex-direction: column; gap: 20px; margin-bottom: 20px;">
+      <div>
+        <p style="font-size: 14px; color: #aaa; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px;">Шаг 1: Выберите тип игры</p>
+        <div style="display: flex; gap: 10px;">
+          <button class="type-btn active" data-type="filler" style="flex: 1; padding: 15px; background: #222; border: 2px solid #e63946; color: #fff; border-radius: 8px; cursor: pointer; text-align: left;">
+            <strong style="display: block; font-size: 16px; margin-bottom: 4px;">🔮 Зачарованные</strong>
+            <span style="font-size: 12px; color: #aaa;">Филлерные задания</span>
+          </button>
+          <button class="type-btn" data-type="detective" style="flex: 1; padding: 15px; background: #222; border: 2px solid #444; color: #fff; border-radius: 8px; cursor: pointer; text-align: left;">
+            <strong style="display: block; font-size: 16px; margin-bottom: 4px;">🕵️ Детектив</strong>
+            <span style="font-size: 12px; color: #aaa;">Ролевая игра</span>
+          </button>
+        </div>
+      </div>
 
       <div id="scenarioBlock">
         <p style="font-size: 14px; color: #aaa; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px;">Шаг 2: Выберите сценарий</p>
@@ -3831,19 +3841,212 @@
     // Логика выбора типа игры
     document.querySelectorAll('.type-btn').forEach(btn => {
       btn.addEventListener('click', (e) => {
+        // Сбрасываем активные классы
         document.querySelectorAll('.type-btn').forEach(b => {
           b.classList.remove('active');
           b.style.borderColor = '#444';
         });
         
+        // Делаем кнопку активной
         const target = e.currentTarget;
         target.classList.add('active');
         target.style.borderColor = '#e63946';
         
         const type = target.dataset.type;
-        const isDetectiveTheme = currentTheme === 'detective' || currentTheme === 'detective_castle';
+        const scenarioBlock = document.getElementById('scenarioBlock');
+        const scenarioContainer = scenarioBlock.querySelector('.theme-selector');
         
-        // Если выбранный тип НЕ совпадает с текущей темой, сбрасываем на первую из списка
+        // Очищаем старые кнопки
+        scenarioContainer.innerHTML = '';
+        
+        // Добавляем новые кнопки в зависимости от типа
+        const scenarios = type === 'filler' 
+          ? [
+              { id: 'enchanted', name: 'Фэнтези (Зачарованные)' },
+              { id: 'scifi', name: 'Sci-Fi (Заражённые)' },
+              { id: 'mystic', name: 'Мистика (Заблудшие)' }
+            ]
+          : [
+              { id: 'detective', name: 'Восточный экспресс' },
+              { id: 'detective_castle', name: 'Убийство в Замке' }
+            ];
+            
+        scenarios.forEach(sc => {
+          const btn = document.createElement('button');
+          btn.className = 'theme-btn' + (currentTheme === sc.id ? ' active' : '');
+          btn.dataset.theme = sc.id;
+          btn.textContent = sc.name;
+          if (currentTheme === sc.id) btn.style.borderColor = '#a8dadc';
+          
+          btn.addEventListener('click', (ev) => {
+            document.querySelectorAll('.theme-btn').forEach(b => {
+              b.classList.remove('active');
+              b.style.borderColor = '#444';
+            });
+            ev.currentTarget.classList.add('active');
+            ev.currentTarget.style.borderColor = '#a8dadc';
+            currentTheme = sc.id;
+            localStorage.setItem('lastTheme', currentTheme);
+            if (typeof updateHostIntro === 'function') updateHostIntro(currentTheme);
+          });
+          
+          scenarioContainer.appendChild(btn);
+        });
+        
+        // Показываем блок со сценариями
+        scenarioBlock.style.display = 'block';
+      });
+    });
+    
+    // Инициализация при загрузке (если тема уже выбрана)
+    // ... (можно добавить, но пока оставим так)
+
+
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const copyBtn = document.getElementById('copyLinkBtn');
+      if (copyBtn) {
+        copyBtn.addEventListener('click', () => {
+          const links = Array.from(document.querySelectorAll('.qr-code-container a')).map(a => a.href).join('\n');
+          if (!links) return alert('Сначала сгенерируйте QR-коды!');
+          navigator.clipboard.writeText(links).then(() => {
+            copyBtn.textContent = '✅ Скопировано!';
+            setTimeout(() => copyBtn.textContent = '📋 Скопировать все ссылки', 2000);
+          });
+        });
+      }
+    });
+    
+
+
+    // --- ФИКС СКРОЛЛА НА МОБИЛЬНЫХ ---
+    let lastScrollPosition = 0;
+    let isRestoringScroll = false;
+
+    // Сохраняем позицию перед любыми изменениями DOM
+    const originalReplaceState = history.replaceState;
+    history.replaceState = function() {
+      if (!isRestoringScroll) {
+        lastScrollPosition = window.scrollY;
+      }
+      return originalReplaceState.apply(history, arguments);
+    };
+
+    // Восстанавливаем позицию после обновления
+    function restoreScroll() {
+      if (lastScrollPosition > 0) {
+        isRestoringScroll = true;
+        window.scrollTo(0, lastScrollPosition);
+        setTimeout(() => { isRestoringScroll = false; }, 50);
+      }
+    }
+
+    // Вызываем восстановление после загрузки и обновлений
+    window.addEventListener('load', restoreScroll);
+    
+    // Мутируем MutationObserver для отслеживания изменений DOM
+    const observer = new MutationObserver((mutations) => {
+      if (!isRestoringScroll && lastScrollPosition > 0) {
+        // Если изменился контент, но мы не на верху, восстанавливаем
+        setTimeout(restoreScroll, 10);
+      }
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+
+    // Отслеживаем ручной скролл пользователя
+    window.addEventListener('scroll', () => {
+      if (!isRestoringScroll) {
+        lastScrollPosition = window.scrollY;
+      }
+    }, { passive: true });
+
+
+
+    const THEME_LOCATIONS = {
+      enchanted: "Гостиная — Зал приёмов. Кухня — Тёмный коридор. Спальня — Покои хозяина.",
+      scifi: "Гостиная — Мостик. Кухня — Реактор. Спальня — Медотсек.",
+      mystic: "Гостиная — Лабиринт. Кухня — Тупик. Спальня — Выход.",
+      detective: "Кухня — Бар/Курительная. Гостиная — Купе Рэтчета. Спальня — Купе пассажиров. Коридор — Тамбур.",
+      detective_castle: "Гостиная — Библиотека. Кухня — Кухня замка. Спальня — Покои гостей. Коридор — Холл."
+    };
+
+    function updateHostIntro(theme) {
+      const introEl = document.getElementById('hostIntroText');
+      const locEl = document.getElementById('hostLocationsList');
+      if (!introEl) return;
+      
+      const themeConfig = (typeof GAME_THEMES !== 'undefined' && GAME_THEMES[theme]) || (typeof GAME_THEMES !== 'undefined' && GAME_THEMES['enchanted']) || { intro: 'Сюжет не задан.' };
+      introEl.textContent = themeConfig.intro || 'Вступление не задано.';
+      
+      if (locEl) {
+        const locText = THEME_LOCATIONS[theme] || "Локации не заданы.";
+        locEl.innerHTML = locText.split('. ').map(item => `<li>${item}</li>`).join('');
+      }
+    }
+
+
+
+    function renderScenarioButtons(type) {
+      const container = document.getElementById('scenarioButtons');
+      if (!container) return;
+      if (!window.location.search.includes('player=') === false) return; // Защита от вызова на экране игрока
+      container.innerHTML = '';
+      
+      const scenarios = type === 'filler' 
+        ? [
+            { id: 'enchanted', name: 'Фэнтези (Зачарованные)' },
+            { id: 'scifi', name: 'Sci-Fi (Заражённые)' },
+            { id: 'mystic', name: 'Мистика (Заблудшие)' }
+          ]
+        : [
+            { id: 'detective', name: 'Восточный экспресс' },
+            { id: 'detective_castle', name: 'Убийство в Замке' }
+          ];
+          
+      scenarios.forEach(sc => {
+        const btn = document.createElement('button');
+        btn.className = 'theme-btn' + (currentTheme === sc.id ? ' active' : '');
+        btn.dataset.theme = sc.id;
+        btn.textContent = sc.name;
+        btn.style.padding = '8px 16px';
+        btn.style.borderRadius = '8px';
+        btn.style.border = '2px solid ' + (currentTheme === sc.id ? '#a8dadc' : '#444');
+        btn.style.background = 'transparent';
+        btn.style.color = '#fff';
+        btn.style.cursor = 'pointer';
+        
+        btn.addEventListener('click', (ev) => {
+          document.querySelectorAll('#scenarioButtons .theme-btn').forEach(b => {
+            b.classList.remove('active');
+            b.style.borderColor = '#444';
+            b.style.color = '#fff';
+          });
+          ev.currentTarget.classList.add('active');
+          ev.currentTarget.style.borderColor = '#a8dadc';
+          ev.currentTarget.style.color = '#a8dadc';
+          
+          currentTheme = sc.id;
+          localStorage.setItem('lastTheme', currentTheme);
+          updateHostIntro(currentTheme);
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    document.querySelectorAll('.type-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        document.querySelectorAll('.type-btn').forEach(b => {
+          b.classList.remove('active');
+          b.style.borderColor = '#444';
+        });
+        const target = e.currentTarget;
+        target.classList.add('active');
+        target.style.borderColor = '#e63946';
+        
+        const type = target.dataset.type;
+        renderScenarioButtons(type);
+        
+        const isDetectiveTheme = currentTheme === 'detective' || currentTheme === 'detective_castle';
         if (type === 'detective' && !isDetectiveTheme) {
           currentTheme = 'detective';
         } else if (type === 'filler' && isDetectiveTheme) {
@@ -3877,14 +4080,6 @@
     window.addEventListener('error', (e) => {
       console.warn('UI Error:', e.message);
     });
-
-
-
-    // Инициализация кнопок сценария при загрузке
-    if (document.getElementById('scenarioButtons')) {
-      const isDetectiveTheme = currentTheme === 'detective' || currentTheme === 'detective_castle';
-      renderScenarioButtons(isDetectiveTheme ? 'detective' : 'filler');
-    }
 
 </script>
 </body>
