@@ -37,7 +37,49 @@
             }
         }
 
-    </script>
+    
+        let currentGameType = 'filler';
+
+        document.querySelectorAll('.type-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                // Снимаем активный класс со всех
+                document.querySelectorAll('.type-btn').forEach(b => {
+                    b.classList.remove('active');
+                    b.style.borderColor = '#444';
+                    b.style.color = '#fff';
+                });
+                
+                // Делаем кнопку активной
+                const target = e.currentTarget;
+                target.classList.add('active');
+                target.style.borderColor = '#e63946';
+                
+                currentGameType = target.dataset.type;
+                
+                // Переключаем доступные сценарии
+                const themeButtons = document.querySelectorAll('.theme-btn, [data-theme]');
+                themeButtons.forEach(tb => {
+                    const theme = tb.dataset.theme || '';
+                    if (currentGameType === 'detective') {
+                        // Показываем только детективы
+                        if (theme.includes('detective')) {
+                            tb.style.display = 'block';
+                        } else {
+                            tb.style.display = 'none';
+                        }
+                    } else {
+                        // Показываем только филлеры
+                        if (!theme.includes('detective')) {
+                            tb.style.display = 'block';
+                        } else {
+                            tb.style.display = 'none';
+                        }
+                    }
+                });
+            });
+        });
+
+</script>
   <style>
     :root {
       --bg: #0a0a0f;
@@ -4608,7 +4650,49 @@ detective_castle: {
             }
         }
 
-    </script>
+    
+        let currentGameType = 'filler';
+
+        document.querySelectorAll('.type-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                // Снимаем активный класс со всех
+                document.querySelectorAll('.type-btn').forEach(b => {
+                    b.classList.remove('active');
+                    b.style.borderColor = '#444';
+                    b.style.color = '#fff';
+                });
+                
+                // Делаем кнопку активной
+                const target = e.currentTarget;
+                target.classList.add('active');
+                target.style.borderColor = '#e63946';
+                
+                currentGameType = target.dataset.type;
+                
+                // Переключаем доступные сценарии
+                const themeButtons = document.querySelectorAll('.theme-btn, [data-theme]');
+                themeButtons.forEach(tb => {
+                    const theme = tb.dataset.theme || '';
+                    if (currentGameType === 'detective') {
+                        // Показываем только детективы
+                        if (theme.includes('detective')) {
+                            tb.style.display = 'block';
+                        } else {
+                            tb.style.display = 'none';
+                        }
+                    } else {
+                        // Показываем только филлеры
+                        if (!theme.includes('detective')) {
+                            tb.style.display = 'block';
+                        } else {
+                            tb.style.display = 'none';
+                        }
+                    }
+                });
+            });
+        });
+
+</script>
 </body>
 </html>
 
