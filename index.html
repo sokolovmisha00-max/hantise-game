@@ -1373,13 +1373,34 @@
               <span>Тема игры</span>
               <span id="themeLabel">Фэнтези</span>
             </label>
-            <div class="theme-selector" id="themeSelector" role="group" aria-label="Тема игры">
-              <button class="theme-btn active" type="button" data-theme="enchanted">Фэнтези<br>(Зачарованные)</button>
-              <button class="theme-btn" type="button" data-theme="scifi">Sci-Fi<br>(Заражённые)</button>
-              <button class="theme-btn" type="button" data-theme="mystic">Мистика<br>(Заблудшие)</button>
-              <button class="theme-btn" type="button" data-theme="detective">Детектив<br>(Восточный экспресс)</button>
-              <button class="theme-btn" type="button" data-theme="detective_castle">Детектив<br>(Убийство в Замке)</button>
-            </div>
+            <div id="hostIntroBlock" style="margin: 20px 0; padding: 20px; background: rgba(255,255,255,0.05); border-left: 4px solid #e63946; border-radius: 8px;">
+          <h3 style="margin-top: 0; color: #e63946;">📜 Сюжет и локации</h3>
+          <p id="hostIntroText" style="font-size: 16px; line-height: 1.6; color: #ddd; font-style: italic; margin-bottom: 15px;"></p>
+          
+          <h4 style="margin-top: 15px; color: #a8dadc;">📍 Карта комнат</h4>
+          <ul id="hostLocationsList" style="color: #ccc; font-size: 14px; line-height: 1.8; margin-left: 20px;"></ul>
+        </div>
+        
+        <div class="theme-selector" style="flex-direction: column; gap: 20px; margin-bottom: 20px;">
+      <div>
+        <p style="font-size: 14px; color: #aaa; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px;">Шаг 1: Выберите тип игры</p>
+        <div style="display: flex; gap: 10px;">
+          <button class="type-btn active" data-type="filler" style="flex: 1; padding: 15px; background: #222; border: 2px solid #e63946; color: #fff; border-radius: 8px; cursor: pointer; text-align: left;">
+            <strong style="display: block; font-size: 16px; margin-bottom: 4px;">🔮 Зачарованные</strong>
+            <span style="font-size: 12px; color: #aaa;">Филлерные задания</span>
+          </button>
+          <button class="type-btn" data-type="detective" style="flex: 1; padding: 15px; background: #222; border: 2px solid #444; color: #fff; border-radius: 8px; cursor: pointer; text-align: left;">
+            <strong style="display: block; font-size: 16px; margin-bottom: 4px;">🕵️ Детектив</strong>
+            <span style="font-size: 12px; color: #aaa;">Ролевая игра</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="scenarioBlock">
+        <p style="font-size: 14px; color: #aaa; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px;">Шаг 2: Выберите сценарий</p>
+        <div class="theme-selector" id="scenarioButtons" style="margin: 0; gap: 10px;"></div>
+      </div>
+    </div>
             <button class="btn btn--primary btn--wide" type="submit" id="generateBtn">
               Сгенерировать QR-коды
             </button>
@@ -1785,7 +1806,7 @@
           {
             name: "Мистер Рэтчет, 45 лет",
             glyph: "🔪",
-            backstory: "Ты — богатый делец. Ты привык, что деньги решают всё. Сегодня ночью ты убил человека, который слишком много о тебе знал. Сейчас ты находишься в своём купе (Спальня), пытаясь скрыть следы.",
+            backstory: "Ты — Мистер Рэтчет. Тебе 45, и за плечами у тебя десятки разрушенных судеб. Ты привык, что деньги решают всё, и не считаешь чужие жизни чем-то значимым. Сегодня ночью ты убил человека, который слишком много о тебе знал. Сейчас ты в своём купе (Спальня), пытаясь скрыть следы преступления и придумать алиби.",
             do: "Ты убил. Твоя цель — выжить до конца игры.",
             cure: "Если детектив обвинит тебя — ты проиграл.",
             trap: "Ты можешь убить детектива, если останешься с ним наедине. Но ты не знаешь, кто он.",
@@ -1799,7 +1820,7 @@
           {
             name: "Эркюль Пуаро, 60 лет",
             glyph: "🔍",
-            backstory: "Ты — знаменитый бельгийский детектив. Ты ехал по делам, но поезд застрял. Ты не можешь не вмешаться в расследование, но должен скрывать свою личность. Ты находишься в коридоре (Коридор), опрашивая пассажиров.",
+            backstory: "Ты — Эркюль Пуаро, знаменитый бельгийский детектив. Тебе 60, и твой ум остер как бритва. Ты ехал по делам, но снегопад запер вас в поезде. Теперь здесь произошло убийство, и ты не можешь остаться в стороне. Ты должен раскрыть дело, но помни: убийца не должен узнать, кто ты. Сейчас ты в коридоре (Коридор), опрашивая пассажиров.",
             do: "Ты — скрытый детектив. Найди убийцу, не выдавая себя.",
             cure: "В конце игры обвини убийцу. Если угадаешь — победа.",
             trap: "Если убийца поймёт, кто ты, он может убить тебя наедине.",
@@ -1812,7 +1833,7 @@
           {
             name: "Полковник Арбэтнот, 58 лет",
             glyph: "🎖️",
-            backstory: "Ты — ветеран колониальных войн. Ты ехал в этом поезде, чтобы найти Рэтчета, который разрушил твою военную карьеру. Сейчас ты пьёшь в баре (Кухня), пытаясь успокоить нервы.",
+            backstory: "Ты — Полковник Арбэтнот. Тебе 58, и ты ветеран колониальных войн. Ты потерял всё из-за Рэтчета: карьеру, репутацию, уважение. Ты ехал в этом поезде, чтобы заставить его заплатить. Теперь он мёртв, и ты — главный подозреваемый, ведь у тебя был мотив. Сейчас ты пьёшь в баре (Кухня), пытаясь успокоить нервы.",
             do: "Ты — гость. У тебя есть улика.",
             cure: "Поделись уликой с детективом (если найдёшь его).",
             trap: "Ты не должен раскрывать свою личную цель.",
@@ -1825,7 +1846,7 @@
           {
             name: "Мисс Марпл, 72 года",
             glyph: "🧶",
-            backstory: "Ты — пожилая леди с острым умом. Ты ехала навестить племянницу, которая работала у Рэтчета. Но узнала, что она пропала. Сейчас ты вяжешь в своём купе (Гостиная), но внимательно слушаешь всё, что происходит вокруг.",
+            backstory: "Ты — Мисс Марпл. Тебе 72 года, и ты выглядишь как безобидная старушка. Но под этой маской скрывается острый ум и цепкая память. Ты ехала навестить племянницу, которая работала у Рэтчета. Но узнала, что он её убил. Теперь ты ищешь правду. Сейчас ты вяжешь в своём купе (Гостиная), внимательно слушая всё, что происходит вокруг.",
             do: "Ты — гость. У тебя есть улика.",
             cure: "Поделись уликой с детективом.",
             trap: "Ты не должен раскрывать свою личную цель.",
@@ -1838,7 +1859,7 @@
           {
             name: "Дворецкий Джон, 50 лет",
             glyph: "🕯️",
-            backstory: "Ты — верный слуга, который видел слишком много. Ты знаешь, где хранятся скелеты в шкафах.",
+            backstory: "Ты — Дворецкий Джон. Тебе 50, и ты служил у Рэтчета верой и правдой долгие годы. Ты видел много тёмных дел и знаешь все его грязные секреты. Ты хочешь вычислить убийцу, чтобы потом шантажировать его. Сейчас ты на кухне (Кухня), готовишь ужин и слушаешь сплетни.",
             do: "Ты — гость. У тебя есть улика.",
             cure: "Поделись уликой с детективом.",
             trap: "Ты не должен раскрывать свою личную цель.",
@@ -1851,7 +1872,7 @@
           {
             name: "Графиня Андрени, 35 лет",
             glyph: "👑",
-            backstory: "Ты — аристократка с тёмным прошлым. Ты привыкла скрывать свои тайны за маской холодности.",
+            backstory: "Ты — Графиня Андрени. Тебе 35, и ты скрываешься от полиции. Твоё прошлое — это череда скандалов и преступлений. Рэтчет знал о твоём прошлом и шантажировал тебя. Теперь он мёртв, и ты боишься, что всплывут твои тайны. Сейчас ты в своём купе (Спальня), пытаясь придумать, как отвести подозрения.",
             do: "Ты — гость. У тебя есть улика.",
             cure: "Поделись уликой с детективом.",
             trap: "Ты не должен раскрывать свою личную цель.",
@@ -1883,7 +1904,7 @@
           {
             name: "Инспектор Лейстрейд, 45 лет",
             glyph: "🔍",
-            backstory: "Ты — опытный полицейский, который прибыл в замок по анонимному вызову. Ты не привык к роскоши, но привык к лжи. Сейчас ты в холле (Коридор), опрашивая гостей.",
+            backstory: "Ты — Инспектор Лейстрейд. Тебе 45, и ты опытный полицейский. Ты прибыл в замок по анонимному вызову. Ты не привык к роскоши, но привык к лжи. Ты должен найти убийцу. Сейчас ты в холле (Коридор), опрашивая гостей.",
             do: "Ты — скрытый детектив. Найди убийцу, не выдавая себя.",
             cure: "В конце игры обвини убийцу. Если угадаешь — победа.",
             trap: "Если убийца поймёт, кто ты, он может убить тебя наедине.",
@@ -1896,7 +1917,7 @@
           {
             name: "Дворецкий Джон, 50 лет",
             glyph: "🕯️",
-            backstory: "Ты — верный слуга, который видел слишком много. Ты знаешь, где хранятся скелеты в шкафах.",
+            backstory: "Ты — Дворецкий Джон. Тебе 50, и ты служил у Рэтчета верой и правдой долгие годы. Ты видел много тёмных дел и знаешь все его грязные секреты. Ты хочешь вычислить убийцу, чтобы потом шантажировать его. Сейчас ты на кухне (Кухня), готовишь ужин и слушаешь сплетни.",
             do: "Ты — гость. У тебя есть улика.",
             cure: "Поделись уликой с детективом (если найдёшь его).",
             trap: "Ты не должен раскрывать свою личную цель.",
@@ -1909,7 +1930,7 @@
           {
             name: "Племянница Эмили, 25 лет",
             glyph: "📜",
-            backstory: "Ты — юная наследница. Ты знаешь о долгах семьи и тайнах лорда. Ты боишься, что следующей будет твоя очередь. Сейчас ты в своей спальне (Спальня), дрожа от страха.",
+            backstory: "Ты — Племянница Эмили. Тебе 25, и ты юная наследница. Ты знаешь о долгах семьи и тайнах лорда. Ты боишься, что следующей будет твоя очередь. Сейчас ты в своей спальне (Спальня), дрожа от страха.",
             do: "Ты — гость. У тебя есть улика.",
             cure: "Поделись уликой с детективом.",
             trap: "Ты не должен раскрывать свою личную цель.",
@@ -3938,6 +3959,120 @@
         lastScrollPosition = window.scrollY;
       }
     }, { passive: true });
+
+
+
+    const THEME_LOCATIONS = {
+      enchanted: "Гостиная — Зал приёмов. Кухня — Тёмный коридор. Спальня — Покои хозяина.",
+      scifi: "Гостиная — Мостик. Кухня — Реактор. Спальня — Медотсек.",
+      mystic: "Гостиная — Лабиринт. Кухня — Тупик. Спальня — Выход.",
+      detective: "Кухня — Бар/Курительная. Гостиная — Купе Рэтчета. Спальня — Купе пассажиров. Коридор — Тамбур.",
+      detective_castle: "Гостиная — Библиотека. Кухня — Кухня замка. Спальня — Покои гостей. Коридор — Холл."
+    };
+
+    function updateHostIntro(theme) {
+      const introEl = document.getElementById('hostIntroText');
+      const locEl = document.getElementById('hostLocationsList');
+      if (!introEl) return;
+      
+      const themeConfig = GAME_THEMES[theme] || GAME_THEMES['enchanted'];
+      introEl.textContent = themeConfig.intro || 'Вступление не задано.';
+      
+      if (locEl) {
+        const locText = THEME_LOCATIONS[theme] || "Локации не заданы.";
+        locEl.innerHTML = locText.split('. ').map(item => `<li>${item}</li>`).join('');
+      }
+    }
+
+
+
+    function renderScenarioButtons(type) {
+      const container = document.getElementById('scenarioButtons');
+      if (!container) return;
+      container.innerHTML = '';
+      
+      const scenarios = type === 'filler' 
+        ? [
+            { id: 'enchanted', name: 'Фэнтези (Зачарованные)' },
+            { id: 'scifi', name: 'Sci-Fi (Заражённые)' },
+            { id: 'mystic', name: 'Мистика (Заблудшие)' }
+          ]
+        : [
+            { id: 'detective', name: 'Восточный экспресс' },
+            { id: 'detective_castle', name: 'Убийство в Замке' }
+          ];
+          
+      scenarios.forEach(sc => {
+        const btn = document.createElement('button');
+        btn.className = 'theme-btn' + (currentTheme === sc.id ? ' active' : '');
+        btn.dataset.theme = sc.id;
+        btn.textContent = sc.name;
+        btn.style.padding = '8px 16px';
+        btn.style.borderRadius = '8px';
+        btn.style.border = '2px solid ' + (currentTheme === sc.id ? '#a8dadc' : '#444');
+        btn.style.background = 'transparent';
+        btn.style.color = '#fff';
+        btn.style.cursor = 'pointer';
+        
+        btn.addEventListener('click', (ev) => {
+          document.querySelectorAll('#scenarioButtons .theme-btn').forEach(b => {
+            b.classList.remove('active');
+            b.style.borderColor = '#444';
+            b.style.color = '#fff';
+          });
+          ev.currentTarget.classList.add('active');
+          ev.currentTarget.style.borderColor = '#a8dadc';
+          ev.currentTarget.style.color = '#a8dadc';
+          
+          currentTheme = sc.id;
+          localStorage.setItem('lastTheme', currentTheme);
+          updateHostIntro(currentTheme);
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    document.querySelectorAll('.type-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        document.querySelectorAll('.type-btn').forEach(b => {
+          b.classList.remove('active');
+          b.style.borderColor = '#444';
+        });
+        const target = e.currentTarget;
+        target.classList.add('active');
+        target.style.borderColor = '#e63946';
+        
+        const type = target.dataset.type;
+        renderScenarioButtons(type);
+        
+        const isDetectiveTheme = currentTheme === 'detective' || currentTheme === 'detective_castle';
+        if (type === 'detective' && !isDetectiveTheme) {
+          currentTheme = 'detective';
+        } else if (type === 'filler' && isDetectiveTheme) {
+          currentTheme = 'enchanted';
+        }
+        
+        localStorage.setItem('lastTheme', currentTheme);
+        updateHostIntro(currentTheme);
+        renderScenarioButtons(type);
+      });
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const isDetectiveTheme = currentTheme === 'detective' || currentTheme === 'detective_castle';
+      const type = isDetectiveTheme ? 'detective' : 'filler';
+      document.querySelectorAll('.type-btn').forEach(b => {
+        if (b.dataset.type === type) {
+          b.classList.add('active');
+          b.style.borderColor = '#e63946';
+        } else {
+          b.classList.remove('active');
+          b.style.borderColor = '#444';
+        }
+      });
+      renderScenarioButtons(type);
+      updateHostIntro(currentTheme);
+    });
 
 </script>
 </body>
