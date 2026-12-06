@@ -4065,6 +4065,49 @@
       console.warn('UI Error:', e.message);
     });
 
+
+
+    // Ждем полной загрузки страницы
+    window.addEventListener('load', () => {
+      setTimeout(() => {
+        const typeBtns = document.querySelectorAll('.type-btn');
+        typeBtns.forEach(oldBtn => {
+          // Клонируем кнопку, чтобы удалить все старые обработчики событий
+          const newBtn = oldBtn.cloneNode(true);
+          oldBtn.parentNode.replaceChild(newBtn, oldBtn);
+          
+          // Вешаем наш обработчик
+          newBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            
+            // Сброс активных классов
+            document.querySelectorAll('.type-btn').forEach(b => {
+              b.classList.remove('active');
+              b.style.borderColor = '#444';
+            });
+            
+            newBtn.classList.add('active');
+            newBtn.style.borderColor = '#e63946';
+            
+            const type = newBtn.dataset.type;
+            const isDetectiveTheme = currentTheme === 'detective' || currentTheme === 'detective_castle';
+            
+            if (type === 'detective' && !isDetectiveTheme) currentTheme = 'detective';
+            else if (type === 'filler' && isDetectiveTheme) currentTheme = 'enchanted';
+            
+            if (typeof localStorage !== 'undefined') localStorage.setItem('lastTheme', currentTheme);
+            if (typeof updateHostIntro === 'function') updateHostIntro(currentTheme);
+            if (typeof renderScenarioButtons === 'function') renderScenarioButtons(type);
+          });
+        });
+        
+        // Принудительно отрисовываем кнопки при старте
+        const isDet = currentTheme === 'detective' || currentTheme === 'detective_castle';
+        if (typeof renderScenarioButtons === 'function') renderScenarioButtons(isDet ? 'detective' : 'filler');
+      }, 500); // Небольшая задержка, чтобы DOM точно построился
+    });
+
 </script>
 </body>
 </html>
