@@ -1060,6 +1060,20 @@
     .player-game-sub { margin: 7px auto 0; max-width: 330px; color: var(--muted); font-size: 11px; line-height: 1.55; }
     .player-game-actions { display: grid; gap: 9px; width: min(100%, 370px); margin: 25px auto 0; }
     .player-game-actions .player-btn { min-height: 54px; }
+    .detective-actions { width: min(100%, 370px); margin: 18px auto 0; padding: 16px; border: 1px solid var(--border); border-radius: 4px; background: rgba(255,255,255,0.025); display: grid; gap: 10px; text-align: left; }
+    .detective-actions[hidden] { display: none !important; }
+    .detective-actions-title { margin: 0; font-size: 10px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; color: var(--muted); }
+    .detective-actions-note { margin: 0; font-size: 13px; line-height: 1.7; color: #d8d1c4; }
+    .detective-select { width: 100%; min-height: 48px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.14); background: rgba(0,0,0,0.25); color: var(--text); padding: 0 12px; font: inherit; }
+    .detective-select:focus-visible { outline: 2px solid rgba(var(--gold-rgb), 0.55); outline-offset: 2px; }
+    .detective-actions-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .detective-action-btn { min-height: 48px; border-radius: 4px; border: 1px solid var(--border-strong); background: transparent; color: var(--text); font-family: inherit; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; cursor: pointer; }
+    .detective-action-btn--kill { border-color: rgba(var(--red-rgb), 0.45); color: #ff9aa2; background: rgba(var(--red-rgb), 0.07); }
+    .detective-action-btn--accuse { border-color: rgba(var(--gold-rgb), 0.45); color: #f0d79a; background: rgba(var(--gold-rgb), 0.08); }
+    .detective-action-btn:disabled { opacity: 0.45; cursor: default; }
+    .detective-action-result { margin: 0; min-height: 1.2em; font-size: 13px; line-height: 1.7; color: #efe6d2; }
+    .detective-action-result.is-success { color: #b9f0c8; }
+    .detective-action-result.is-fail { color: #ffb0b7; }
     .player-status-line {
       display: flex;
       align-items: center;
@@ -1350,6 +1364,7 @@
               <button class="theme-btn" type="button" data-theme="scifi">Sci-Fi<br>(Заражённые)</button>
               <button class="theme-btn" type="button" data-theme="mystic">Мистика<br>(Заблудшие)</button>
               <button class="theme-btn" type="button" data-theme="detective">Детектив<br>(Восточный экспресс)</button>
+              <button class="theme-btn" type="button" data-theme="detective_castle">Детектив<br>(Убийство в Замке)</button>
             </div>
             <button class="btn btn--primary btn--wide" type="submit" id="generateBtn">
               Сгенерировать QR-коды
@@ -1488,6 +1503,18 @@
             <div class="player-status-line">Отмечено. Ждём остальных</div>
             <button class="undo-btn" type="button" id="undoCompleteBtn">Отменить отметку</button>
           </div>
+        </div>
+
+        <div class="detective-actions" id="detectiveActions" hidden>
+          <p class="detective-actions-title" id="detectiveActionsTitle">Действие</p>
+          <p class="detective-actions-note" id="detectiveActionsNote"></p>
+          <label class="count-label" for="detectiveTargetSelect" style="margin:0"><span>Цель (игрок)</span></label>
+          <select class="detective-select" id="detectiveTargetSelect"></select>
+          <div class="detective-actions-row">
+            <button class="detective-action-btn detective-action-btn--kill" type="button" id="killBtn">Убить</button>
+            <button class="detective-action-btn detective-action-btn--accuse" type="button" id="accuseBtn">Обвинить</button>
+          </div>
+          <p class="detective-action-result" id="detectiveActionResult" aria-live="polite"></p>
         </div>
       </section>
 
@@ -1632,6 +1659,21 @@
         disperserPlural: "свидетелей",
         possessedTarget: "убийцу",
         footer: "Восточный экспресс · не выдавай себя"
+      },
+      detective_castle: {
+        label: "Детектив",
+        name: "Убийство в Замке",
+        display: "УБИЙСТВО В ЗАМКЕ",
+        heroHtml: "Убийство<span>в замке</span>",
+        leadHtml: "Гроза отрезала замок от внешнего мира. Лорд Блэквуд мёртв. <strong>Убийца</strong> среди гостей, а <strong>детектив</strong> должен раскрыть правду.",
+        possessedLabel: "УБИЙЦА",
+        disperserLabel: "СВИДЕТЕЛЬ",
+        possessedName: "Убийца",
+        disperserName: "Свидетель",
+        possessedPlural: "убийца",
+        disperserPlural: "свидетелей",
+        possessedTarget: "убийцу",
+        footer: "Убийство в Замке · найди правду"
       }
     };
     const DEFAULT_THEME = "enchanted";
@@ -1765,6 +1807,84 @@
             goal: "Подставить кого-то другого, чтобы скрыть своё прошлое."
           }
         ]
+      },
+
+      detective_castle: {
+        possessed: [
+          {
+            name: "Лорд Блэквуд (Убийца)",
+            glyph: "🗡️",
+            do: "Ты убил своего дядю. Твоя цель — выжить и не быть обвинённым.",
+            cure: "Если детектив обвинит тебя — ты проиграл.",
+            trap: "Ты можешь убить детектива, если останешься с ним наедине. Но ты не знаешь, кто он.",
+            motive: "Он собирался лишить меня наследства и выгнать из замка.",
+            alibi: "Я был в своей комнате, читал.",
+            feature: "Я постоянно кручу кольцо на пальце, когда нервничаю.",
+            goal: "Выжить и сохранить наследство."
+          }
+        ],
+        dispersers: [
+          {
+            name: "Инспектор Лейстрейд",
+            glyph: "🔍",
+            do: "Ты — скрытый детектив. Найди убийцу, не выдавая себя.",
+            cure: "В конце игры обвини убийцу. Если угадаешь — победа.",
+            trap: "Если убийца поймёт, кто ты, он может убить тебя наедине.",
+            motive: "Я здесь, чтобы найти правду.",
+            alibi: "Я был в своём кабинете.",
+            feature: "Я замечаю всё.",
+            goal: "Найти убийцу и обвинить его.",
+            isDetective: true
+          },
+          {
+            name: "Дворецкий",
+            glyph: "🕯️",
+            do: "Ты — гость. У тебя есть улика.",
+            cure: "Поделись уликой с детективом (если найдёшь его).",
+            trap: "Ты не должен раскрывать свою личную цель.",
+            motive: "Лорд угрожал уволить меня без рекомендаций.",
+            alibi: "Я был на кухне, готовил ужин.",
+            feature: "Я говорю только шёпотом.",
+            clue: "Я видел, как кто-то выходил из библиотеки в 20:00. У него были грязные ботинки.",
+            goal: "Вычислить убийцу, чтобы шантажировать его и обеспечить себе старость."
+          },
+          {
+            name: "Племянница",
+            glyph: "📜",
+            do: "Ты — гость. У тебя есть улика.",
+            cure: "Поделись уликой с детективом.",
+            trap: "Ты не должен раскрывать свою личную цель.",
+            motive: "Я знала, что он лишит меня наследства в пользу сына.",
+            alibi: "Я была в своей комнате.",
+            feature: "Я не могу смотреть в глаза собеседнику.",
+            clue: "Я слышала, как кто-то спорил с лордом о деньгах в 19:50.",
+            goal: "Подставить кого-то другого, чтобы скрыть своё прошлое."
+          },
+          {
+            name: "Доктор",
+            glyph: "🩺",
+            do: "Ты — гость. У тебя есть улика.",
+            cure: "Поделись уликой с детективом.",
+            trap: "Ты не должен раскрывать свою личную цель.",
+            motive: "Лорд не заплатил мне за лечение.",
+            alibi: "Я был в гостевой комнате.",
+            feature: "Я постоянно протираю очки.",
+            clue: "Смерть наступила от удара по голове. Орудие — что-то тяжёлое и металлическое.",
+            goal: "Найти долговую расписку лорда, чтобы получить свои деньги."
+          },
+          {
+            name: "Горничная",
+            glyph: "🧹",
+            do: "Ты — гость. У тебя есть улика.",
+            cure: "Поделись уликой с детективом.",
+            trap: "Ты не должен раскрывать свою личную цель.",
+            motive: "Он обещал на мне жениться, но обманул.",
+            alibi: "Я была наверху, убирала.",
+            feature: "Я нервно хихикаю, когда вру.",
+            clue: "Я видела, как кто-то выходил из библиотеки, и у него был красный платок.",
+            goal: "Найти компромат на лорда, чтобы отомстить за обман."
+          }
+        ]
       }
     };
 
@@ -1859,7 +1979,7 @@
 
     function splitRoles(playerCount, theme) {
       const normalizedTheme = normalizeTheme(theme || currentTheme);
-      if (normalizedTheme === "detective") {
+      if (isDetectiveTheme(normalizedTheme)) {
         const total = clamp(Number(playerCount) || MIN_PLAYERS, MIN_PLAYERS, MAX_PLAYERS);
         return { enchanted: 1, dispersers: Math.max(1, total - 1), detective: 1, witnesses: Math.max(0, total - 2) };
       }
@@ -1872,7 +1992,7 @@
       const deck = GAME_CARDS[normalizedTheme];
       const split = splitRoles(playerCount, normalizedTheme);
 
-      if (normalizedTheme === "detective") {
+      if (isDetectiveTheme(normalizedTheme)) {
         const roleDeck = shuffle([
           "enchanted",
           ...Array(split.dispersers).fill("disperser")
@@ -1945,6 +2065,10 @@
       return GAME_THEMES[key] ? key : DEFAULT_THEME;
     }
 
+    function isDetectiveTheme(value) {
+      return normalizeTheme(value).startsWith("detective");
+    }
+
     function themeConfig(value) {
       return GAME_THEMES[normalizeTheme(value)];
     }
@@ -1976,7 +2100,7 @@
       if (label) label.textContent = config.label;
       const setupHint = $("#setupHint");
       if (setupHint) {
-        setupHint.textContent = key === "detective"
+        setupHint.textContent = isDetectiveTheme(key)
           ? "Роли распределятся случайно: 1 убийца, 1 детектив и свидетели с уликами."
           : "Роли распределятся случайно: около 60% зачарованных и 40% рассеивателей.";
       }
@@ -2107,6 +2231,7 @@
           }
         }
         updatePlayerTimer();
+        renderDetectiveActions();
         const endsAt = state.endedAt ? 0 : (state.endsAt || null);
         if (state.endedAt || (endsAt && Date.now() >= endsAt)) {
           endPlayerGame();
@@ -2406,10 +2531,10 @@
         const value = clamp(Number.parseInt(countInput.value, 10) || 8, MIN_PLAYERS, MAX_PLAYERS);
         const split = splitRoles(value, currentTheme);
         const theme = themeConfig(currentTheme);
-        const leftLabel = normalizeTheme(currentTheme) === "detective"
+        const leftLabel = isDetectiveTheme(currentTheme)
           ? "1 убийца"
           : split.enchanted + " " + theme.possessedPlural;
-        const rightLabel = normalizeTheme(currentTheme) === "detective"
+        const rightLabel = isDetectiveTheme(currentTheme)
           ? "1 детектив · " + Math.max(0, value - 2) + " свидетелей"
           : split.dispersers + " " + theme.disperserPlural;
         $("#splitPreview").innerHTML =
@@ -2588,7 +2713,7 @@
       if (!hostState) return;
       const config = modeConfig(hostState.mode);
       const theme = themeConfig(hostState.theme);
-      const isDetective = normalizeTheme(hostState.theme) === "detective";
+      const isDetective = isDetectiveTheme(hostState.theme);
       const label = $("#timerLabel");
       const note = $("#hostModeNote");
       if (label) label.textContent = "До конца игры · " + config.short;
@@ -2953,8 +3078,8 @@
       const ctx = playerContext;
       const isEnchanted = ctx.role === "enchanted";
       const theme = themeConfig(ctx.theme);
-      const isDetectiveTheme = normalizeTheme(ctx.theme) === "detective";
-      const disperser = isDetectiveTheme
+      const detectiveTheme = isDetectiveTheme(ctx.theme);
+      const disperser = detectiveTheme
         ? detectiveRoleLabel(ctx.card, { label: theme.disperserLabel, name: theme.disperserName })
         : { label: theme.disperserLabel, name: theme.disperserName };
       const roleTitle = $("#roleTitle");
@@ -2967,16 +3092,16 @@
       $("#taskHeadName").textContent = ctx.card.name;
       $("#taskName").textContent = ctx.card.name;
       $("#taskRole").textContent = isEnchanted ? theme.possessedName : disperser.name;
-      $("#taskKicker").textContent = isDetectiveTheme ? "Личное дело" : (isEnchanted ? "Секретное задание" : "Секретная миссия");
+      $("#taskKicker").textContent = detectiveTheme ? "Личное дело" : (isEnchanted ? "Секретное задание" : "Секретная миссия");
     }
 
     function getTaskSectionsHtml() {
       const ctx = playerContext;
       const isEnchanted = ctx.role === "enchanted";
-      const isDetectiveTheme = normalizeTheme(ctx.theme) === "detective";
+      const detectiveTheme = isDetectiveTheme(ctx.theme);
 
       let sections;
-      if (isDetectiveTheme) {
+      if (detectiveTheme) {
         sections = [
           { label: "Твоя роль", text: ctx.card.do, extraClass: "" },
           { label: "Твоя цель", text: ctx.card.goal, extraClass: "" },
@@ -3009,10 +3134,10 @@
 
     function fillPlayerTask() {
       const theme = themeConfig(playerContext.theme);
-      const isDetectiveTheme = normalizeTheme(playerContext.theme) === "detective";
+      const detectiveTheme = isDetectiveTheme(playerContext.theme);
       const isEnchanted = playerContext.role === "enchanted";
       $("#taskSections").innerHTML = getTaskSectionsHtml();
-      if (isDetectiveTheme) {
+      if (detectiveTheme) {
         $("#taskFoot").textContent = isEnchanted
           ? "Скрывайся. Если детектив назовёт тебя убийцей — ты проиграл."
           : (playerContext.card && playerContext.card.isDetective
@@ -3026,6 +3151,150 @@
       const config = modeConfig(playerMode());
       const modeNote = $("#taskMode");
       if (modeNote) modeNote.textContent = "Режим «" + config.label + "» · " + config.rules;
+    }
+
+    function getPlayerRoomState() {
+      if (!playerContext) return null;
+      return playerContext.roomState || loadRoom(playerContext.room) || null;
+    }
+
+    function getDetectiveAssignments() {
+      const state = getPlayerRoomState();
+      return state && Array.isArray(state.assignments) ? state.assignments : [];
+    }
+
+    function assignmentByPlayer(player) {
+      return getDetectiveAssignments().find((a) => Number(a.player) === Number(player)) || null;
+    }
+
+    function detectiveActionAllowed() {
+      if (!playerContext || playerContext.ended) return false;
+      if (!isDetectiveTheme(playerContext.theme)) return false;
+      const isKiller = playerContext.role === "enchanted";
+      const isDetective = !!(playerContext.card && playerContext.card.isDetective);
+      return { isKiller, isDetective, allowed: isKiller || isDetective };
+    }
+
+    function renderDetectiveActions() {
+      const panel = $("#detectiveActions");
+      if (!panel) return;
+      const perm = detectiveActionAllowed();
+      if (!perm || !perm.allowed) {
+        panel.hidden = true;
+        return;
+      }
+      panel.hidden = false;
+      const note = $("#detectiveActionsNote");
+      const title = $("#detectiveActionsTitle");
+      const killBtn = $("#killBtn");
+      const accuseBtn = $("#accuseBtn");
+      const select = $("#detectiveTargetSelect");
+      const result = $("#detectiveActionResult");
+      const state = getPlayerRoomState() || {};
+      const action = state.detectiveAction || null;
+      const assignments = getDetectiveAssignments();
+      const me = Number(playerContext.player);
+
+      if (title) title.textContent = perm.isKiller ? "Действие убийцы" : "Действие детектива";
+      if (note) {
+        note.textContent = perm.isKiller
+          ? "Выберите игрока и нажмите «Убить». Это действие можно сделать один раз."
+          : "Выберите подозреваемого и нажмите «Обвинить». Это действие можно сделать один раз.";
+      }
+
+      // Populate targets
+      if (select) {
+        const previous = select.value;
+        const options = assignments
+          .filter((a) => Number(a.player) !== me)
+          .map((a) => {
+            const n = Number(a.player);
+            return '<option value="' + n + '">Игрок ' + n + '</option>';
+          });
+        select.innerHTML = options.length ? options : '<option value="">Нет целей</option>';
+        if (previous && Array.from(select.options).some(o => o.value === previous)) select.value = previous;
+        select.disabled = !!action;
+      }
+
+      if (killBtn) { killBtn.hidden = !perm.isKiller; killBtn.disabled = !!action; }
+      if (accuseBtn) { accuseBtn.hidden = !perm.isDetective; accuseBtn.disabled = !!action; }
+
+      if (result) {
+        result.className = "detective-action-result";
+        result.textContent = "";
+        if (action) {
+          const byMe = Number(action.byPlayer) === me;
+          const target = "Игрок " + action.targetPlayer + (action.targetName ? " (" + action.targetName + ")" : "");
+          if (action.type === "kill") {
+            if (action.outcome === "success") {
+              result.textContent = (byMe ? "Вы убили " : "Убийца убил ") + target + ". Детектив устранён.";
+              result.classList.add("is-success");
+            } else {
+              result.textContent = (byMe ? "Вы попытались убить " : "Убийца попытался убить ") + target + ". Это был не детектив.";
+              result.classList.add("is-fail");
+            }
+          } else if (action.type === "accuse") {
+            if (action.outcome === "success") {
+              result.textContent = (byMe ? "Вы обвинили " : "Детектив обвинил ") + target + ". Это убийца! Победа детектива.";
+              result.classList.add("is-success");
+            } else {
+              result.textContent = (byMe ? "Вы обвинили " : "Детектив обвинил ") + target + ". Это не убийца.";
+              result.classList.add("is-fail");
+            }
+          }
+          if (select && action.targetPlayer) select.value = String(action.targetPlayer);
+        }
+      }
+    }
+
+    async function submitDetectiveAction(type) {
+      if (!playerContext || playerContext.ended) return;
+      const perm = detectiveActionAllowed();
+      if (!perm || !perm.allowed) return;
+      if (type === "kill" && !perm.isKiller) return;
+      if (type === "accuse" && !perm.isDetective) return;
+      const state = getPlayerRoomState();
+      if (state && state.detectiveAction) {
+        showToast("Действие уже было сделано");
+        renderDetectiveActions();
+        return;
+      }
+      const select = $("#detectiveTargetSelect");
+      const targetPlayer = Number(select && select.value);
+      if (!targetPlayer) { showToast("Выберите игрока"); return; }
+      const target = assignmentByPlayer(targetPlayer);
+      if (!target) { showToast("Игрок не найден"); return; }
+
+      let outcome = "fail";
+      if (type === "accuse") {
+        outcome = target.role === "enchanted" ? "success" : "fail";
+      } else if (type === "kill") {
+        const targetCard = (target.role === "disperser")
+          ? (themeDeck(playerContext.theme, "disperser")[Number(target.card)] || null)
+          : null;
+        outcome = targetCard && targetCard.isDetective ? "success" : "fail";
+      }
+
+      const action = {
+        type,
+        byPlayer: Number(playerContext.player),
+        targetPlayer,
+        targetName: (function() {
+          const deck = target.role === "enchanted" ? themeDeck(playerContext.theme, "enchanted") : themeDeck(playerContext.theme, "disperser");
+          const c = deck[Number(target.card)];
+          return c ? c.name : "";
+        })(),
+        byName: playerContext.card ? playerContext.card.name : "",
+        outcome,
+        at: Date.now()
+      };
+
+      // Optimistic local apply
+      if (playerContext.roomState) playerContext.roomState.detectiveAction = action;
+      renderDetectiveActions();
+      await savePlayerState({ detectiveAction: action });
+      showToast(type === "kill" ? "Решение принято" : "Обвинение отправлено");
+      vibrate([20, 40, 20]);
     }
 
     function bindPlayerActions() {
@@ -3081,6 +3350,11 @@
         showToast("Отметка снята");
         vibrate(10);
       });
+
+      const killBtn = $("#killBtn");
+      if (killBtn) killBtn.addEventListener("click", () => { submitDetectiveAction("kill"); });
+      const accuseBtn = $("#accuseBtn");
+      if (accuseBtn) accuseBtn.addEventListener("click", () => { submitDetectiveAction("accuse"); });
     }
 
     function showPlayerScreen(name, persist = true) {
@@ -3095,6 +3369,7 @@
       if (name === "game") {
         updateGameCompletionUi();
         updatePlayerTimer();
+        renderDetectiveActions();
       }
       window.scrollTo({ top: 0, behavior: "auto" });
     }
@@ -3113,6 +3388,18 @@
       const current = state.statuses[playerContext.player];
       if (!force && status === "playing" && current === "done") return;
       state.statuses[playerContext.player] = status;
+      saveRoom(state);
+      playerContext.roomState = state;
+    }
+
+    async function savePlayerState(patch) {
+      if (!playerContext) return;
+      const state = loadRoom(playerContext.room) || { room: playerContext.room, statuses: {}, playerMeta: {} };
+      state.statuses = state.statuses || {};
+      state.playerMeta = state.playerMeta || {};
+      if (patch && Object.prototype.hasOwnProperty.call(patch, "detectiveAction")) {
+        state.detectiveAction = patch.detectiveAction;
+      }
       saveRoom(state);
       playerContext.roomState = state;
     }

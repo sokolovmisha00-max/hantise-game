@@ -27,7 +27,7 @@ _ROOMS: dict[str, dict[str, Any]] = {}
 VALID_STATUSES = ("not_joined", "playing", "done")
 VALID_ROLES = ("enchanted", "disperser")
 VALID_MODES = ("classic", "blitz", "hardcore")
-VALID_THEMES = ("enchanted", "scifi", "mystic", "detective")
+VALID_THEMES = ("enchanted", "scifi", "mystic", "detective", "detective_castle")
 
 MODE_CONFIG: dict[str, dict[str, Any]] = {
     "classic": {"label": "Классика", "minutes": 30, "duration_ms": 30 * 60 * 1000},
@@ -40,6 +40,7 @@ THEME_CONFIG: dict[str, dict[str, Any]] = {
     "scifi": {"label": "Sci-Fi"},
     "mystic": {"label": "Мистика"},
     "detective": {"label": "Детектив"},
+    "detective_castle": {"label": "Детектив (Замок)"},
 }
 
 _LIFECYCLE_FIELDS = (
@@ -55,6 +56,7 @@ _LIFECYCLE_FIELDS = (
     "endedAt",
     "event",
     "lastEventIndex",
+    "detectiveAction",
 )
 
 
@@ -74,6 +76,38 @@ def normalize_mode(value: Any) -> str:
 def normalize_theme(value: Any) -> str:
     theme = str(value or "").strip().lower()
     return theme if theme in VALID_THEMES else "enchanted"
+
+
+def normalize_detective_action(value: Any) -> dict[str, Any] | None:
+    if not isinstance(value, dict):
+        return None
+    action_type = str(value.get("type") or "").strip().lower()
+    if action_type not in ("kill", "accuse"):
+        return None
+    try:
+        by_player = int(value.get("byPlayer"))
+        target_player = int(value.get("targetPlayer"))
+    except (TypeError, ValueError):
+        return None
+    if by_player < 1 or target_player < 1 or by_player == target_player:
+        return None
+    outcome = str(value.get("outcome") or "").strip().lower()
+    if outcome not in ("success", "fail"):
+        outcome = ""
+    result = {
+        "type": action_type,
+        "byPlayer": by_player,
+        "targetPlayer": target_player,
+        "outcome": outcome or None,
+        "at": int(value.get("at") or _now_ms()),
+    }
+    target_name = value.get("targetName")
+    if isinstance(target_name, str) and target_name.strip():
+        result["targetName"] = target_name.strip()[:80]
+    by_name = value.get("byName")
+    if isinstance(by_name, str) and by_name.strip():
+        result["byName"] = by_name.strip()[:80]
+    return result
 
 
 def _blank_room(room: str) -> dict[str, Any]:
@@ -212,6 +246,8 @@ def save_room(
                     value = normalize_mode(value)
                 elif field == "theme":
                     value = normalize_theme(value)
+                elif field == "detectiveAction":
+                    value = normalize_detective_action(value)
                 if state.get(field) != value:
                     state[field] = value
                     changed = True
@@ -283,6 +319,13 @@ def save_room(
                             "lastSeenAt": _now_ms(),
                         }
                         changed = True
+
+            if "detectiveAction" in incoming:
+                action = normalize_detective_action(incoming.get("detectiveAction"))
+                # Only allow the acting player to submit their own action once.
+                if action and action.get("byPlayer") == player_number and state.get("detectiveAction") is None:
+                    state["detectiveAction"] = action
+                    changed = True
 
         if changed:
             state["updatedAt"] = _now_ms()
