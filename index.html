@@ -4316,6 +4316,47 @@ detective_castle: {
       }, 1000);
     });
     
+
+
+    // --- ГЛОБАЛЬНАЯ КНОПКА ВКЛЮЧЕНИЯ ЗВУКА ---
+    document.addEventListener('DOMContentLoaded', () => {
+      // Создаем кнопку
+      const btn = document.createElement('button');
+      btn.id = 'enableAudioBtn';
+      btn.textContent = '🎵 Включить звук';
+      btn.style.cssText = 'position: fixed; bottom: 20px; right: 20px; padding: 12px 20px; background: #e63946; color: white; border: none; border-radius: 8px; cursor: pointer; z-index: 99999; font-weight: bold; font-size: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.5); display: block;';
+      
+      // Добавляем на страницу
+      document.body.appendChild(btn);
+      
+      // Вешаем обработчик
+      btn.addEventListener('click', () => {
+        // Ищем все аудио-теги на странице
+        const audioEls = document.querySelectorAll('audio');
+        
+        if (audioEls.length === 0) {
+          alert('Аудио-файлы не найдены на странице. Возможно, они не загрузились.');
+          return;
+        }
+        
+        // Разблокируем и включаем
+        audioEls.forEach(audio => {
+          audio.muted = false;
+          audio.volume = 0.5;
+          audio.play().catch(e => {
+            console.log("Ошибка воспроизведения:", e);
+          });
+        });
+        
+        // Меняем вид кнопки
+        btn.textContent = '🔊 Звук включен';
+        btn.style.background = '#333';
+        btn.style.color = '#aaa';
+        btn.style.cursor = 'default';
+        btn.disabled = true;
+      });
+    });
+
 </script>
 </body>
 </html>
