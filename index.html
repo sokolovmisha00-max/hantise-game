@@ -1373,28 +1373,18 @@
               <span>Тема игры</span>
               <span id="themeLabel">Фэнтези</span>
             </label>
-            <div id="hostIntroBlock" style="margin: 20px 0; padding: 20px; background: rgba(255,255,255,0.05); border-left: 4px solid #e63946; border-radius: 8px;">
-          <h3 style="margin-top: 0; color: #e63946;">📜 Сюжет и локации</h3>
-          <p id="hostIntroText" style="font-size: 16px; line-height: 1.6; color: #ddd; font-style: italic; margin-bottom: 15px;"></p>
+            <div class="info-panel" id="hostIntroBlock" style="margin-bottom: 24px; padding: 20px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px;">
+          <h3 style="font-family: var(--font-serif, serif); font-size: 1.2rem; color: #fff; margin: 0 0 12px 0; text-transform: uppercase; letter-spacing: 1px;">
+            📜 Сюжет и локации
+          </h3>
+          <p id="hostIntroText" class="info-text" style="font-family: var(--font-sans, sans-serif); font-size: 14px; line-height: 1.6; color: #b0b0b0; margin-bottom: 16px; font-style: italic;"></p>
           
-          <h4 style="margin-top: 15px; color: #a8dadc;">📍 Карта комнат</h4>
-          <ul id="hostLocationsList" style="color: #ccc; font-size: 14px; line-height: 1.8; margin-left: 20px;"></ul>
+          <h4 style="font-family: var(--font-sans, sans-serif); font-size: 12px; color: var(--color-accent, #e63946); margin: 0 0 8px 0; text-transform: uppercase; letter-spacing: 1px;">
+            📍 Карта комнат
+          </h4>
+          <ul id="hostLocationsList" style="font-family: var(--font-sans, sans-serif); font-size: 13px; color: #d0d0d0; line-height: 1.6; margin: 0; padding-left: 16px; list-style-type: square;">
+          </ul>
         </div>
-        
-        <div class="theme-selector" style="flex-direction: column; gap: 20px; margin-bottom: 20px;">
-      <div>
-        <p style="font-size: 14px; color: #aaa; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px;">Шаг 1: Выберите тип игры</p>
-        <div style="display: flex; gap: 10px;">
-          <button class="type-btn active" data-type="filler" style="flex: 1; padding: 15px; background: #222; border: 2px solid #e63946; color: #fff; border-radius: 8px; cursor: pointer; text-align: left;">
-            <strong style="display: block; font-size: 16px; margin-bottom: 4px;">🔮 Зачарованные</strong>
-            <span style="font-size: 12px; color: #aaa;">Филлерные задания</span>
-          </button>
-          <button class="type-btn" data-type="detective" style="flex: 1; padding: 15px; background: #222; border: 2px solid #444; color: #fff; border-radius: 8px; cursor: pointer; text-align: left;">
-            <strong style="display: block; font-size: 16px; margin-bottom: 4px;">🕵️ Детектив</strong>
-            <span style="font-size: 12px; color: #aaa;">Ролевая игра</span>
-          </button>
-        </div>
-      </div>
 
       <div id="scenarioBlock">
         <p style="font-size: 14px; color: #aaa; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px;">Шаг 2: Выберите сценарий</p>
