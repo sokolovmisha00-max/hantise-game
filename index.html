@@ -3841,34 +3841,27 @@
     // Логика выбора типа игры
     document.querySelectorAll('.type-btn').forEach(btn => {
       btn.addEventListener('click', (e) => {
-        // Сбрасываем активные классы
         document.querySelectorAll('.type-btn').forEach(b => {
           b.classList.remove('active');
           b.style.borderColor = '#444';
         });
         
-        // Делаем кнопку активной
         const target = e.currentTarget;
         target.classList.add('active');
         target.style.borderColor = '#e63946';
         
         const type = target.dataset.type;
-        
-        // Проверяем, подходит ли текущая тема под выбранный тип
         const isDetectiveTheme = currentTheme === 'detective' || currentTheme === 'detective_castle';
         
-        // Если текущая тема не соответствует типу, сбрасываем на первую из списка
+        // Если выбранный тип НЕ совпадает с текущей темой, сбрасываем на первую из списка
         if (type === 'detective' && !isDetectiveTheme) {
           currentTheme = 'detective';
-          localStorage.setItem('lastTheme', currentTheme);
-          updateHostIntro(currentTheme);
         } else if (type === 'filler' && isDetectiveTheme) {
           currentTheme = 'enchanted';
-          localStorage.setItem('lastTheme', currentTheme);
-          updateHostIntro(currentTheme);
         }
         
-        // Рендерим кнопки сценариев (уже с правильным currentTheme)
+        localStorage.setItem('lastTheme', currentTheme);
+        updateHostIntro(currentTheme);
         renderScenarioButtons(type);
       });
     });
@@ -3894,6 +3887,14 @@
     window.addEventListener('error', (e) => {
       console.warn('UI Error:', e.message);
     });
+
+
+
+    // Инициализация кнопок сценария при загрузке
+    if (document.getElementById('scenarioButtons')) {
+      const isDetectiveTheme = currentTheme === 'detective' || currentTheme === 'detective_castle';
+      renderScenarioButtons(isDetectiveTheme ? 'detective' : 'filler');
+    }
 
 </script>
 </body>
