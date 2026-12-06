@@ -62,18 +62,13 @@
                     const theme = tb.dataset.theme || '';
                     if (currentGameType === 'detective') {
                         // Показываем только детективы
-                        if (theme.includes('detective')) {
-                            tb.style.display = 'block';
-                        } else {
-                            tb.style.display = 'none';
-                        }
+                        tb.style.display = theme.includes('detective') ? 'block' : 'none';
+                    } else if (currentGameType === 'survival') {
+                        // Показываем только выживание
+                        tb.style.display = theme.includes('survival') ? 'block' : 'none';
                     } else {
                         // Показываем только филлеры
-                        if (!theme.includes('detective')) {
-                            tb.style.display = 'block';
-                        } else {
-                            tb.style.display = 'none';
-                        }
+                        tb.style.display = (!theme.includes('detective') && !theme.includes('survival')) ? 'block' : 'none';
                     }
                 });
             });
@@ -4684,18 +4679,13 @@ detective_castle: {
                     const theme = tb.dataset.theme || '';
                     if (currentGameType === 'detective') {
                         // Показываем только детективы
-                        if (theme.includes('detective')) {
-                            tb.style.display = 'block';
-                        } else {
-                            tb.style.display = 'none';
-                        }
+                        tb.style.display = theme.includes('detective') ? 'block' : 'none';
+                    } else if (currentGameType === 'survival') {
+                        // Показываем только выживание
+                        tb.style.display = theme.includes('survival') ? 'block' : 'none';
                     } else {
                         // Показываем только филлеры
-                        if (!theme.includes('detective')) {
-                            tb.style.display = 'block';
-                        } else {
-                            tb.style.display = 'none';
-                        }
+                        tb.style.display = (!theme.includes('detective') && !theme.includes('survival')) ? 'block' : 'none';
                     }
                 });
             });
