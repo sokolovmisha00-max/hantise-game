@@ -4318,34 +4318,7 @@ detective_castle: {
     
 
 
-    // --- ГЛОБАЛЬНАЯ КНОПКА ВКЛЮЧЕНИЯ ЗВУКА ---
-    document.addEventListener('DOMContentLoaded', () => {
-      // Создаем кнопку
-      const btn = document.createElement('button');
-      btn.id = 'enableAudioBtn';
-      btn.textContent = '🎵 Включить звук';
-      btn.style.cssText = 'position: fixed; bottom: 20px; right: 20px; padding: 12px 20px; background: #e63946; color: white; border: none; border-radius: 8px; cursor: pointer; z-index: 99999; font-weight: bold; font-size: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.5); display: block;';
-      
-      // Добавляем на страницу
-      document.body.appendChild(btn);
-      
-      // Вешаем обработчик
-      btn.addEventListener('click', () => {
-        // Ищем все аудио-теги на странице
-        const audioEls = document.querySelectorAll('audio');
-        
-        if (audioEls.length === 0) {
-          alert('Аудио-файлы не найдены на странице. Возможно, они не загрузились.');
-          return;
-        }
-        
-        // Разблокируем и включаем
-        audioEls.forEach(audio => {
-          audio.muted = false;
-          audio.volume = 0.5;
-          audio.play().catch(e => {
-            console.log("Ошибка воспроизведения:", e);
-          });
+    
         });
         
         // Меняем вид кнопки
@@ -4354,6 +4327,62 @@ detective_castle: {
         btn.style.color = '#aaa';
         btn.style.cursor = 'default';
         btn.disabled = true;
+      });
+    });
+
+
+
+    // --- ЖЕСТКИЙ АУДИО-ПЛЕЕР С ПЕРЕКЛЮЧАТЕЛЕМ ---
+    document.addEventListener('DOMContentLoaded', () => {
+      // 1. Создаем скрытый аудио-элемент
+      const audio = document.createElement('audio');
+      audio.id = 'bgMusicPlayer';
+      audio.loop = true;
+      
+      // 2. Определяем трек в зависимости от темы
+      // (Берем тему из URL или localStorage, если нет - ставим дефолт)
+      const urlParams = new URLSearchParams(window.location.search);
+      const theme = urlParams.get('theme') || localStorage.getItem('lastTheme') || 'enchanted';
+      
+      let track = 'sounds/fantasy.mp3'; // дефолт
+      if (theme.includes('detective') || theme.includes('castle')) track = 'sounds/train.mp3'; // или castle.mp3
+      else if (theme === 'scifi') track = 'sounds/scifi.mp3';
+      
+      // ВАЖНО: Мы жестко прописываем путь. Если файла нет, будет ошибка в консоли, но игра не сломается.
+      audio.src = track;
+      
+      // Добавляем в body
+      document.body.appendChild(audio);
+
+      // 3. Создаем кнопку
+      const btn = document.createElement('button');
+      btn.id = 'toggleAudioBtn';
+      btn.textContent = '🎵 Включить звук';
+      btn.style.cssText = 'position: fixed; bottom: 20px; right: 20px; padding: 12px 20px; background: #e63946; color: white; border: none; border-radius: 8px; cursor: pointer; z-index: 99999; font-weight: bold; font-size: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.5); transition: 0.3s;';
+      document.body.appendChild(btn);
+
+      // 4. Логика переключения
+      let isPlaying = false;
+      
+      btn.addEventListener('click', () => {
+        if (!isPlaying) {
+          audio.volume = 0.5;
+          audio.play().then(() => {
+            isPlaying = true;
+            btn.textContent = '🔇 Выключить звук';
+            btn.style.background = '#333';
+            btn.style.border = '1px solid #555';
+          }).catch(e => {
+            console.error("Не удалось воспроизвести:", e);
+            alert('Ошибка: Браузер не может воспроизвести файл. Проверьте, есть ли ' + track + ' в папке sounds.');
+          });
+        } else {
+          audio.pause();
+          isPlaying = false;
+          btn.textContent = '🎵 Включить звук';
+          btn.style.background = '#e63946';
+          btn.style.border = 'none';
+        }
       });
     });
 
