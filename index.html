@@ -1294,7 +1294,7 @@
     }
   </style>
 </head>
-<body>
+<body style="overflow-y: auto; -webkit-overflow-scrolling: touch;">
   <div class="ambient" aria-hidden="true"></div>
 
   <div class="host-view" id="hostView" hidden>
@@ -2767,7 +2767,7 @@
       renderHostGame();
       showToast("Комната " + room + " создана · " + modeConfig(mode).label + " · " + themeConfig(theme).label);
       vibrate([18, 35, 18]);
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      
     }
 
     function renderHostGame() {
@@ -3080,7 +3080,7 @@
           $("#gameScreen").hidden = true;
           $("#setupScreen").hidden = false;
           document.title = "Зачарованные — экран ведущего";
-          window.scrollTo({ top: 0, behavior: "smooth" });
+          
         }
       });
     }
@@ -3425,7 +3425,7 @@
         savePlayerRuntime(playerContext.runtime);
         showPlayerScreen("game");
         vibrate([20, 35, 20]);
-        window.scrollTo({ top: 0, behavior: "smooth" });
+        
       });
 
       $("#showTaskBtn").addEventListener("click", () => {
@@ -3535,7 +3535,7 @@
         updatePlayerTimer();
         renderDetectiveActions();
       }
-      window.scrollTo({ top: 0, behavior: "auto" });
+      
     }
 
     function updateGameCompletionUi() {
@@ -3896,6 +3896,49 @@
       }
     });
     
+
+
+    // --- ФИКС СКРОЛЛА НА МОБИЛЬНЫХ ---
+    let lastScrollPosition = 0;
+    let isRestoringScroll = false;
+
+    // Сохраняем позицию перед любыми изменениями DOM
+    const originalReplaceState = history.replaceState;
+    history.replaceState = function() {
+      if (!isRestoringScroll) {
+        lastScrollPosition = window.scrollY;
+      }
+      return originalReplaceState.apply(history, arguments);
+    };
+
+    // Восстанавливаем позицию после обновления
+    function restoreScroll() {
+      if (lastScrollPosition > 0) {
+        isRestoringScroll = true;
+        window.scrollTo(0, lastScrollPosition);
+        setTimeout(() => { isRestoringScroll = false; }, 50);
+      }
+    }
+
+    // Вызываем восстановление после загрузки и обновлений
+    window.addEventListener('load', restoreScroll);
+    
+    // Мутируем MutationObserver для отслеживания изменений DOM
+    const observer = new MutationObserver((mutations) => {
+      if (!isRestoringScroll && lastScrollPosition > 0) {
+        // Если изменился контент, но мы не на верху, восстанавливаем
+        setTimeout(restoreScroll, 10);
+      }
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+
+    // Отслеживаем ручной скролл пользователя
+    window.addEventListener('scroll', () => {
+      if (!isRestoringScroll) {
+        lastScrollPosition = window.scrollY;
+      }
+    }, { passive: true });
+
 </script>
 </body>
 </html>
