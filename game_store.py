@@ -27,6 +27,7 @@ _ROOMS: dict[str, dict[str, Any]] = {}
 VALID_STATUSES = ("not_joined", "playing", "done")
 VALID_ROLES = ("enchanted", "disperser")
 VALID_MODES = ("classic", "blitz", "hardcore")
+VALID_THEMES = ("enchanted", "scifi", "mystic")
 
 MODE_CONFIG: dict[str, dict[str, Any]] = {
     "classic": {"label": "Классика", "minutes": 30, "duration_ms": 30 * 60 * 1000},
@@ -34,11 +35,18 @@ MODE_CONFIG: dict[str, dict[str, Any]] = {
     "hardcore": {"label": "Хардкор", "minutes": 45, "duration_ms": 45 * 60 * 1000},
 }
 
+THEME_CONFIG: dict[str, dict[str, Any]] = {
+    "enchanted": {"label": "Фэнтези"},
+    "scifi": {"label": "Sci-Fi"},
+    "mystic": {"label": "Мистика"},
+}
+
 _LIFECYCLE_FIELDS = (
     "version",
     "playerCount",
     "assignments",
     "mode",
+    "theme",
     "durationMs",
     "createdAt",
     "startedAt",
@@ -62,6 +70,11 @@ def normalize_mode(value: Any) -> str:
     return mode if mode in VALID_MODES else "classic"
 
 
+def normalize_theme(value: Any) -> str:
+    theme = str(value or "").strip().lower()
+    return theme if theme in VALID_THEMES else "enchanted"
+
+
 def _blank_room(room: str) -> dict[str, Any]:
     now = _now_ms()
     return {
@@ -72,6 +85,7 @@ def _blank_room(room: str) -> dict[str, Any]:
         "statuses": {},
         "playerMeta": {},
         "mode": "classic",
+        "theme": "enchanted",
         "durationMs": MODE_CONFIG["classic"]["duration_ms"],
         "createdAt": now,
         "updatedAt": now,
@@ -195,6 +209,8 @@ def save_room(
                 value = incoming[field]
                 if field == "mode":
                     value = normalize_mode(value)
+                elif field == "theme":
+                    value = normalize_theme(value)
                 if state.get(field) != value:
                     state[field] = value
                     changed = True

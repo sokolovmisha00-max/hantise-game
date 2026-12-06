@@ -155,7 +155,7 @@ def host_panel_html(room: str, state: dict | None) -> str:
         return (
             '<div class="server-panel">'
             '<span class="server-tag is-waiting">Сервер</span>'
-            "Комната ещё не создана — выберите режим и нажмите «Сгенерировать QR-коды»."
+            "Комната ещё не создана — выберите режим и тему, затем нажмите «Сгенерировать QR-коды»."
             "</div>"
         )
     if not state:
@@ -181,11 +181,14 @@ def host_panel_html(room: str, state: dict | None) -> str:
     )
     mode = game_store.normalize_mode(state.get("mode"))
     mode_label = game_store.MODE_CONFIG[mode]["label"]
+    theme = game_store.normalize_theme(state.get("theme"))
+    theme_label = game_store.THEME_CONFIG[theme]["label"]
     started = "идёт" if state.get("startedAt") and not state.get("endedAt") else "ожидание"
     return (
         '<div class="server-panel">'
         f"<strong>Комната {escape(room)}</strong>"
         f'<span class="server-tag">режим: {escape(mode_label)}</span>'
+        f'<span class="server-tag">тема: {escape(theme_label)}</span>'
         f'<span class="server-tag is-waiting">игра: {started}</span>'
         f"<span>Подключились: <strong>{connected} / {total}</strong></span>"
         f'<span class="server-tag is-done">выполнили: {done} / {total}</span>'

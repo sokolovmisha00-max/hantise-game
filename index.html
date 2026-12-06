@@ -472,7 +472,7 @@
     .mode-select:focus-visible { border-color: var(--border-strong); outline: none; }
     .mode-select option { background: #14141c; color: var(--text); }
     .mode-hint {
-      margin: 10px 0 20px;
+      margin: 10px 0 16px;
       padding: 10px 12px;
       border: 1px solid rgba(var(--gold-rgb), 0.22);
       border-radius: 11px;
@@ -481,6 +481,35 @@
       font-size: 10px;
       line-height: 1.5;
     }
+    .count-label--theme { margin-top: 2px; }
+    .theme-selector {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 0 0 20px;
+    }
+    .theme-btn {
+      flex: 1 1 130px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      background: rgba(0, 0, 0, 0.18);
+      color: var(--muted-strong);
+      font-family: var(--sans);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      line-height: 1.35;
+      cursor: pointer;
+      transition: border-color 150ms ease, background 150ms ease, color 150ms ease;
+    }
+    .theme-btn:hover { border-color: var(--border-strong); background: rgba(255, 255, 255, 0.05); color: var(--text); }
+    .theme-btn.active {
+      border-color: rgba(var(--blue-rgb), 0.65);
+      background: rgba(var(--blue-rgb), 0.09);
+      color: var(--blue);
+    }
+    .theme-btn:focus-visible { outline: 2px solid rgba(var(--blue-rgb), 0.55); outline-offset: 2px; }
     .mode-note {
       margin: -10px 0 20px;
       color: #8b8494;
@@ -1312,6 +1341,15 @@
               <option value="hardcore">Хардкор — 45 минут</option>
             </select>
             <p class="mode-hint" id="modeHint">Спасите 60% зачарованных за 30 минут. Рассеиватели могут ошибаться сколько угодно раз.</p>
+            <label class="count-label count-label--theme">
+              <span>Тема игры</span>
+              <span id="themeLabel">Фэнтези</span>
+            </label>
+            <div class="theme-selector" id="themeSelector" role="group" aria-label="Тема игры">
+              <button class="theme-btn active" type="button" data-theme="enchanted">Фэнтези<br>(Зачарованные)</button>
+              <button class="theme-btn" type="button" data-theme="scifi">Sci-Fi<br>(Заражённые)</button>
+              <button class="theme-btn" type="button" data-theme="mystic">Мистика<br>(Заблудшие)</button>
+            </div>
             <button class="btn btn--primary btn--wide" type="submit" id="generateBtn">
               Сгенерировать QR-коды
             </button>
@@ -1530,119 +1568,111 @@
     const ROOM_KEY_PREFIX = "zacharovannye.room.";
     const PLAYER_KEY_PREFIX = "zacharovannye.player.";
     const LAST_COUNT_KEY = "zacharovannye.lastCount";
+    const LAST_THEME_KEY = "zacharovannye.lastTheme";
     const ROOM_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
-    const enchantedCards = [
-      {
-        name: "Шепчущий из Бездны",
-        glyph: "◌",
-        do: "Бормочи тарабарщину, повторяй имя своего персонажа шёпотом.",
-        cure: "Рассеиватель называет твоё настоящее имя и говорит «Я знаю, кто ты».",
-        trap: "Ложное имя — рассеиватель заражается."
+    const GAME_THEMES = {
+      enchanted: {
+        label: "Фэнтези",
+        name: "Зачарованные",
+        display: "ЗАЧАРОВАННЫЕ",
+        heroHtml: "Зачаро<span>ванные</span>",
+        leadHtml: "Тридцать минут. Секретные роли. <strong>Зачарованные</strong> скрываются среди нас, а <strong>рассеиватели</strong> пытаются снять чары — пока не заразились сами.",
+        possessedLabel: "ЗАЧАРОВАННЫЙ",
+        disperserLabel: "РАССЕИВАТЕЛЬ",
+        possessedName: "Зачарованный",
+        disperserName: "Рассеиватель",
+        possessedPlural: "зачарованных",
+        disperserPlural: "рассеивателей",
+        possessedTarget: "зачарованного",
+        footer: "Зачарованные · храни тайну"
       },
-      {
-        name: "Проклятый Рыцарь",
-        glyph: "♜",
-        do: "Двигайся только прямыми линиями (как ладья). Не поворачивай на месте.",
-        cure: "Рассеиватель встаёт на твой путь и говорит «Твой путь окончен».",
-        trap: "Обход по дуге — рассеиватель заражается."
+      scifi: {
+        label: "Sci-Fi",
+        name: "Заражённые",
+        display: "ЗАРАЖЁННЫЕ",
+        heroHtml: "Заражён<span>ные</span>",
+        leadHtml: "Тридцать минут. Секретные роли. <strong>Заражённые</strong> скрываются среди нас, а <strong>иммунологи</strong> ищут источник — пока не заразились сами.",
+        possessedLabel: "ЗАРАЖЁННЫЙ",
+        disperserLabel: "ИММУНОЛОГ",
+        possessedName: "Заражённый",
+        disperserName: "Иммунолог",
+        possessedPlural: "заражённых",
+        disperserPlural: "иммунологов",
+        possessedTarget: "заражённого",
+        footer: "Заражённые · найди источник"
       },
-      {
-        name: "Голодный Мимик",
-        glyph: "▣",
-        do: "Прячься у мебели, замирай. При приближении издавай чавкающий звук.",
-        cure: "Рассеиватель предлагает тебе «еду» (предмет) и говорит «Я знаю, что ты не мебель».",
-        trap: "Если рассеиватель сядет рядом — он сливается с мимиком."
-      },
-      {
-        name: "Тень из Подземелья",
-        glyph: "◐",
-        do: "Следуй за любым игроком на расстоянии 2–3 шагов, повторяй его движения с задержкой 3 секунды.",
-        cure: "Рассеиватель резко оборачивается, светит фонариком и говорит «Тень, исчезни».",
-        trap: "Если рассеиватель сам идёт за тобой — он становится тенью."
-      },
-      {
-        name: "Проклятие Кубика",
-        glyph: "⬡",
-        do: "Перед каждым действием тряси кулаком и называй число 1–6. Если 1–3 — замри на 5 секунд.",
-        cure: "Рассеиватель угадывает число и говорит «Кубик замолк».",
-        trap: "Неверное число — рассеиватель получает проклятие."
-      },
-      {
-        name: "Страж Алтаря",
-        glyph: "▲",
-        do: "Охраняй любой предмет. Если кто-то подходит — шипи и преграждай путь.",
-        cure: "Рассеиватель кладёт к предмету «подношение» и говорит «Алтарь принят».",
-        trap: "Попытка забрать предмет силой — рассеиватель становится стражем."
-      },
-      {
-        name: "Эхо из Глубин",
-        glyph: "≈",
-        do: "Повторяй последние три слова любого игрока, который заговорит рядом с тобой.",
-        cure: "Рассеиватель говорит «Тишина» и касается твоего плеча.",
-        trap: "Если перебьёшь рассеивателя — он заражается."
-      },
-      {
-        name: "Кровавый Голем",
-        glyph: "⬢",
-        do: "Ходи медленно, не сгибая колени. Не бегай и не поднимай предметы с пола.",
-        cure: "Рассеиватель рисует на полу круг и говорит «Замри», вставая рядом.",
-        trap: "Если рассеиватель толкнёт тебя — он заражается."
-      },
-      {
-        name: "Призрачный Вор",
-        glyph: "⌁",
-        do: "Незаметно забирай у игроков мелкие предметы и прячь их в карман.",
-        cure: "Верни предмет владельцу и скажи «Дар возвращён».",
-        trap: "Если тебя поймают за руку — рассеиватель получает проклятие."
-      },
-      {
-        name: "Одержимый Шут",
-        glyph: "✶",
-        do: "Смейся над любым действием рассеивателей и повторяй их движения с насмешкой.",
-        cure: "Заставь рассеивателя искренне улыбнуться или рассмеяться.",
-        trap: "Если рассеиватель рассмеётся — он заражается."
+      mystic: {
+        label: "Мистика",
+        name: "Заблудшие",
+        display: "ЗАБЛУДШИЕ",
+        heroHtml: "Заблуд<span>шие</span>",
+        leadHtml: "Тридцать минут. Секретные роли. <strong>Заблудшие</strong> бродят среди нас, а <strong>проводники</strong> пытаются вывести их — пока не сбились с пути сами.",
+        possessedLabel: "ЗАБЛУДШИЙ",
+        disperserLabel: "ПРОВОДНИК",
+        possessedName: "Заблудший",
+        disperserName: "Проводник",
+        possessedPlural: "заблудших",
+        disperserPlural: "проводников",
+        possessedTarget: "заблудшего",
+        footer: "Заблудшие · вернись к свету"
       }
-    ];
+    };
+    const DEFAULT_THEME = "enchanted";
 
-    const disperserCards = [
-      {
-        name: "Искатель Имён",
-        glyph: "◎",
-        do: "Найди зачарованного и назови его настоящее имя.",
-        fail: "Ложное имя — ты заражаешься."
+    const GAME_CARDS = {
+      enchanted: {
+        possessed: [
+          { name: "Шепчущий из Бездны", glyph: "👁️", do: "Бормочи тарабарщину, повторяй имя шёпотом.", cure: "Назови его настоящее имя и скажи «Я знаю, кто ты».", trap: "Ложное имя — рассеиватель заражается." },
+          { name: "Проклятый Рыцарь", glyph: "⚔️", do: "Двигайся только прямыми линиями.", cure: "Встань на путь и скажи «Твой путь окончен».", trap: "Обход по дуге — заражаешься." },
+          { name: "Голодный Мимик", glyph: "🧰", do: "Прячься у мебели, издавай чавкающий звук.", cure: "Предложи «еду» и скажи «Я знаю, что ты не мебель».", trap: "Сядешь рядом — сольёшься с мимиком." },
+          { name: "Тень из Подземелья", glyph: "🌑", do: "Следуй за игроком с задержкой 3 сек.", cure: "Резко обернись, посвети и скажи «Тень, исчезни».", trap: "Пойдёшь за тенью — станешь тенью." },
+          { name: "Проклятие Кубика", glyph: "🎲", do: "Тряси кулаком, называй 1-6. Если 1-3 — замри.", cure: "Угадай число и скажи «Кубик замолк».", trap: "Неверное число — получаешь проклятие." },
+          { name: "Страж Алтаря", glyph: "🛡️", do: "Охраняй предмет, шипи на всех.", cure: "Положи подношение и скажи «Алтарь принят».", trap: "Заберёшь силой — станешь стражем." },
+          { name: "Эхо из Глубин", glyph: "🔊", do: "Повторяй последние 3 слова любого игрока.", cure: "Скажи «Тишина» и коснись плеча.", trap: "Перебьёшь экзорциста — он заражается." },
+          { name: "Кровавый Голем", glyph: "🗿", do: "Ходи медленно, не сгибая колени.", cure: "Нарисуй круг и встань в него.", trap: "Толкнёшь — заражаешься." },
+          { name: "Призрачный Вор", glyph: "👻", do: "Незаметно забирай мелкие предметы.", cure: "Верни предмет и скажи «Дар возвращен».", trap: "Поймают за руку — получаешь проклятие." },
+          { name: "Одержимый Шут", glyph: "🤡", do: "Смейся над действиями экзорцистов.", cure: "Заставь экзорциста улыбнуться.", trap: "Рассмеёшься — заражаешься." }
+        ],
+        dispersers: [
+          { name: "Искатель Имён", glyph: "📜", do: "Назови настоящее имя зачарованного.", fail: "Ложное имя — заражаешься." },
+          { name: "Разрыватель Путей", glyph: "⚡", do: "Встань на путь и скажи «Конец».", fail: "Обход по дуге — заражаешься." },
+          { name: "Ловец Теней", glyph: "🔦", do: "Посвети на тень и скажи «Исчезни».", fail: "Иди за тенью — станешь тенью." },
+          { name: "Мастер Подношений", glyph: "🕯️", do: "Положи подношение к алтарю.", fail: "Забери силой — станешь стражем." },
+          { name: "Охотник за Эхом", glyph: "🏹", do: "Найди Эхо и скажи «Тишина».", fail: "Перебьёшь — заражаешься." },
+          { name: "Круг Очищения", glyph: "⭕", do: "Нарисуй круг вокруг Голема и скажи «Замри».", fail: "Толкнёшь — заражаешься." }
+        ]
       },
-      {
-        name: "Разрыватель Путей",
-        glyph: "⤢",
-        do: "Встань на путь зачарованного и скажи «Твой путь окончен».",
-        fail: "Обход по дуге — ты заражаешься."
+
+      scifi: {
+        possessed: [
+          { name: "Носитель Спор", glyph: "🍄", do: "Каждые 30 секунд громко чихай.", cure: "Скажи «Антидот» и надень на него маску (руки).", trap: "Без маски — заражаешься." },
+          { name: "Сломанный Дроид", glyph: "🤖", do: "Двигайся рывками, издавай звуки «бип-буп».", cure: "Скажи «Код 0» и нажми на его лоб.", trap: "Толкнёшь — станешь дроидом." },
+          { name: "Ксеноморф", glyph: "👽", do: "Прячься в тени, шипи при приближении.", cure: "Посвети фонариком и скажи «Свет раскрывает».", trap: "Пойдёшь в тень — заражаешься." },
+          { name: "Заражённый Имплант", glyph: "🔋", do: "Ты должен повторять последнюю фразу ведущего.", cure: "Скажи «Перезагрузка» и коснись уха.", trap: "Не перезагрузишь — заражаешься." },
+          { name: "Мутант-Прыгун", glyph: "🦘", do: "Передвигайся только прыжками.", cure: "Скажи «Стоп-кадр» и встань рядом.", trap: "Не остановишь — заражаешься." }
+        ],
+        dispersers: [
+          { name: "Иммунолог", glyph: "💉", do: "Найди носителя и вколи «антидот» (касание).", fail: "Без перчаток (любого предмета) — заражаешься." },
+          { name: "Инженер", glyph: "🔧", do: "Почини дроида (нажми на лоб).", fail: "Ударишь — сам станешь дроидом." },
+          { name: "Санитар", glyph: "🧼", do: "Надень маску на носителя.", fail: "Снимешь маску — заражаешься." }
+        ]
       },
-      {
-        name: "Ловец Теней",
-        glyph: "✧",
-        do: "Резко обернись, посвети фонариком на зачарованного и скажи «Тень, исчезни».",
-        fail: "Если пойдёшь за тенью — станешь тенью."
-      },
-      {
-        name: "Мастер Подношений",
-        glyph: "◈",
-        do: "Найди стража, положи к его предмету подношение и скажи «Алтарь принят».",
-        fail: "Попытка забрать предмет силой — ты становишься стражем."
-      },
-      {
-        name: "Охотник за Эхом",
-        glyph: "◉",
-        do: "Найди зачарованного с карточкой «Эхо» и скажи ему «Тишина».",
-        fail: "Перебьёшь его или не коснёшься плеча — заражаешься."
-      },
-      {
-        name: "Круг Очищения",
-        glyph: "○",
-        do: "Нарисуй круг вокруг Голема и скажи «Замри», не касаясь его.",
-        fail: "Толкнёшь Голема или войдёшь в круг — заражаешься."
+
+      mystic: {
+        possessed: [
+          { name: "Потерявший Имя", glyph: "📖", do: "Спрашивай у всех, как тебя зовут.", cure: "Назови его имя с карточки и скажи «Я помню тебя».", trap: "Скажешь неправильно — заражаешься." },
+          { name: "Слепой Проводник", glyph: "🕶️", do: "Ходи с закрытыми глазами, держись за стены.", cure: "Возьми за руку и скажи «Я вижу за тебя».", trap: "Отпустишь руку — заражаешься." },
+          { name: "Шептун", glyph: "🗣️", do: "Говори только шёпотом, на ухо.", cure: "Ответь ему громко и скажи «Слово услышано».", trap: "Ответишь шёпотом — заражаешься." },
+          { name: "Заблудшая Душа", glyph: "🕯️", do: "Стой на месте и плачь (издавай звуки).", cure: "Скажи «Дорога найдена» и укажи на дверь.", trap: "Пойдёшь мимо — заражаешься." }
+        ],
+        dispersers: [
+          { name: "Проводник", glyph: "🏮", do: "Возьми заблудшего за руку и выведи к двери.", fail: "Отпустишь — заражаешься." },
+          { name: "Хранитель Имён", glyph: "📜", do: "Назови имя потерявшего.", fail: "Ошибёшься — заражаешься." },
+          { name: "Слушатель", glyph: "👂", do: "Ответь шёптуну громко.", fail: "Ответишь шёпотом — заражаешься." }
+        ]
       }
-    ];
+    };
 
     const events = [
       {
@@ -1702,6 +1732,12 @@
     let hostExpiredNotified = false;
     let hostLastPoll = 0;
     let hostClosedRoom = false;
+    let currentTheme = DEFAULT_THEME;
+    try {
+      currentTheme = normalizeTheme(localStorage.getItem(LAST_THEME_KEY));
+    } catch (error) {
+      currentTheme = DEFAULT_THEME;
+    }
 
     const $ = (selector, root = document) => root.querySelector(selector);
     const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
@@ -1732,20 +1768,21 @@
       return { enchanted, dispersers: playerCount - enchanted };
     }
 
-    function buildAssignments(playerCount) {
+    function buildAssignments(playerCount, theme) {
       const split = splitRoles(playerCount);
+      const deck = GAME_CARDS[normalizeTheme(theme)];
       const roleDeck = shuffle([
         ...Array(split.enchanted).fill("enchanted"),
         ...Array(split.dispersers).fill("disperser")
       ]);
-      const enchantedDeck = drawCardIndexes(enchantedCards.length, split.enchanted);
-      const disperserDeck = drawCardIndexes(disperserCards.length, split.dispersers);
-      let enchantedIndex = 0;
+      const possessedDeck = drawCardIndexes(deck.possessed.length, split.enchanted);
+      const disperserDeck = drawCardIndexes(deck.dispersers.length, split.dispersers);
+      let possessedIndex = 0;
       let disperserIndex = 0;
 
       return roleDeck.map((role, index) => {
         const card = role === "enchanted"
-          ? enchantedDeck[enchantedIndex++]
+          ? possessedDeck[possessedIndex++]
           : disperserDeck[disperserIndex++];
         return { player: index + 1, role, card };
       });
@@ -1777,6 +1814,49 @@
 
     function modeConfig(value) {
       return GAME_MODES[normalizeMode(value)];
+    }
+
+    function normalizeTheme(value) {
+      const key = String(value || "").trim().toLowerCase();
+      return GAME_THEMES[key] ? key : DEFAULT_THEME;
+    }
+
+    function themeConfig(value) {
+      return GAME_THEMES[normalizeTheme(value)];
+    }
+
+    function normalizeRole(value) {
+      const key = String(value || "").trim().toLowerCase();
+      if (key === "enchanted" || key === "possessed") return "enchanted";
+      if (key === "disperser" || key === "dispersers") return "disperser";
+      return "";
+    }
+
+    function themeDeck(theme, role) {
+      const deck = GAME_CARDS[normalizeTheme(theme)];
+      return role === "enchanted" ? deck.possessed : deck.dispersers;
+    }
+
+    function applyThemeChrome(theme) {
+      const key = normalizeTheme(theme);
+      const config = GAME_THEMES[key];
+      const hero = $(".hero-title");
+      if (hero) hero.innerHTML = config.heroHtml;
+      const lead = $(".hero-lead");
+      if (lead) lead.innerHTML = config.leadHtml;
+      const brand = $(".brand-name");
+      if (brand) brand.textContent = config.name;
+      const brandLink = $(".brand");
+      if (brandLink) brandLink.setAttribute("aria-label", config.name + " — на главную");
+      const label = $("#themeLabel");
+      if (label) label.textContent = config.label;
+      const hostFooter = $(".game-footer span");
+      if (hostFooter) hostFooter.textContent = "«" + config.name + "» · синхронизация через сервер";
+      const playerFooter = $(".player-footer");
+      if (playerFooter) playerFooter.textContent = config.footer;
+      $$("#themeSelector .theme-btn").forEach((button) => {
+        button.classList.toggle("active", button.dataset.theme === key);
+      });
     }
 
     function durationForMode(value) {
@@ -1881,6 +1961,21 @@
       if (playerContext && playerContext.room === room) {
         playerContext.roomState = cloneJson(state);
         if (state.mode) playerContext.mode = normalizeMode(state.mode);
+        if (state.theme && !playerContext.themePinned) {
+          const nextTheme = normalizeTheme(state.theme);
+          if (nextTheme !== playerContext.theme) {
+            const nextCards = themeDeck(nextTheme, playerContext.role);
+            if (nextCards[playerContext.cardIndex]) {
+              playerContext.theme = nextTheme;
+              playerContext.card = nextCards[playerContext.cardIndex];
+              currentTheme = nextTheme;
+              applyThemeChrome(nextTheme);
+              fillPlayerRole();
+              fillPlayerTask();
+              document.title = "Игрок " + playerContext.player + " — " + themeConfig(nextTheme).name;
+            }
+          }
+        }
         updatePlayerTimer();
         const endsAt = state.endedAt ? 0 : (state.endsAt || null);
         if (state.endedAt || (endsAt && Date.now() >= endsAt)) {
@@ -1908,6 +2003,10 @@
         const hostView = $("#hostView");
         if (hostView && !hostView.hidden && Array.isArray(state.assignments) && state.assignments.length) {
           hostState = cloneJson(state);
+          hostState.theme = normalizeTheme(hostState.theme);
+          currentTheme = hostState.theme;
+          applyThemeChrome(currentTheme);
+          document.title = themeConfig(currentTheme).name + " — экран ведущего";
           hostState.statuses = hostState.statuses || {};
           $("#setupScreen").hidden = true;
           $("#gameScreen").hidden = false;
@@ -2031,6 +2130,7 @@
       url.searchParams.set("role", assignment.role);
       url.searchParams.set("card", String(assignment.card));
       url.searchParams.set("mode", normalizeMode(hostState && hostState.mode));
+      url.searchParams.set("theme", normalizeTheme(hostState && hostState.theme ? hostState.theme : currentTheme));
       return url.toString();
     }
 
@@ -2137,7 +2237,9 @@
 
     function initHost(params) {
       setWorkingMode("host");
-      document.title = "Зачарованные — экран ведущего";
+      currentTheme = normalizeTheme(params.get("theme") || currentTheme);
+      applyThemeChrome(currentTheme);
+      document.title = themeConfig(currentTheme).name + " — экран ведущего";
 
       const countInput = $("#playerCount");
       const setupForm = $("#setupForm");
@@ -2173,9 +2275,10 @@
       function renderPreview() {
         const value = clamp(Number.parseInt(countInput.value, 10) || 8, MIN_PLAYERS, MAX_PLAYERS);
         const split = splitRoles(value);
+        const theme = themeConfig(currentTheme);
         $("#splitPreview").innerHTML =
-          '<span><i class="split-dot split-dot--red"></i>' + split.enchanted + " зачарованных</span>" +
-          '<span><i class="split-dot split-dot--blue"></i>' + split.dispersers + " рассеивателей</span>";
+          '<span><i class="split-dot split-dot--red"></i>' + split.enchanted + " " + theme.possessedPlural + "</span>" +
+          '<span><i class="split-dot split-dot--blue"></i>' + split.dispersers + " " + theme.disperserPlural + "</span>";
       }
 
       $$("[data-count-change]").forEach((button) => {
@@ -2220,6 +2323,24 @@
       });
       renderModePreview();
 
+      function selectTheme(theme, persist) {
+        currentTheme = normalizeTheme(theme);
+        applyThemeChrome(currentTheme);
+        document.title = themeConfig(currentTheme).name + " — экран ведущего";
+        renderPreview();
+        if (persist) {
+          try { localStorage.setItem(LAST_THEME_KEY, currentTheme); } catch (error) { /* optional */ }
+        }
+      }
+
+      $$("#themeSelector .theme-btn").forEach((button) => {
+        button.addEventListener("click", () => {
+          selectTheme(button.dataset.theme, true);
+          vibrate(6);
+        });
+      });
+      selectTheme(currentTheme, false);
+
       setupForm.addEventListener("submit", (event) => {
         event.preventDefault();
         const count = normalizeCount();
@@ -2242,12 +2363,14 @@
         const stored = loadRoom(queryRoom);
         if (stored && Array.isArray(stored.assignments) && stored.assignments.length) {
           hostState = stored;
+          hostState.theme = normalizeTheme(hostState.theme);
           hostState.statuses = hostState.statuses || {};
           hostState.assignments.forEach((assignment) => {
             if (!STATUS_LABELS[hostState.statuses[assignment.player]]) {
               hostState.statuses[assignment.player] = "not_joined";
             }
           });
+          selectTheme(hostState.theme, false);
           setupScreen.hidden = true;
           gameScreen.hidden = false;
           renderHostGame();
@@ -2275,8 +2398,9 @@
 
     function createHostSession(playerCount) {
       const room = generateRoomCode();
-      const assignments = buildAssignments(playerCount);
       const mode = normalizeMode($("#gameMode").value);
+      const theme = normalizeTheme(currentTheme);
+      const assignments = buildAssignments(playerCount, theme);
       const statuses = {};
       assignments.forEach((assignment) => { statuses[assignment.player] = "not_joined"; });
       hostState = {
@@ -2286,6 +2410,7 @@
         assignments,
         statuses,
         mode,
+        theme,
         durationMs: durationForMode(mode),
         createdAt: Date.now(),
         updatedAt: Date.now(),
@@ -2299,6 +2424,7 @@
       try {
         localStorage.setItem(LAST_COUNT_KEY, String(playerCount));
         localStorage.setItem(LAST_MODE_KEY, mode);
+        localStorage.setItem(LAST_THEME_KEY, theme);
       } catch (error) { /* optional */ }
       saveRoom(hostState);
       putRoomInUrl(room);
@@ -2307,7 +2433,7 @@
       $("#setupScreen").hidden = true;
       $("#gameScreen").hidden = false;
       renderHostGame();
-      showToast("Комната " + room + " создана · " + modeConfig(mode).label);
+      showToast("Комната " + room + " создана · " + modeConfig(mode).label + " · " + themeConfig(theme).label);
       vibrate([18, 35, 18]);
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
@@ -2325,10 +2451,11 @@
     function renderHostModeNote() {
       if (!hostState) return;
       const config = modeConfig(hostState.mode);
+      const theme = themeConfig(hostState.theme);
       const label = $("#timerLabel");
       const note = $("#hostModeNote");
       if (label) label.textContent = "До конца игры · " + config.short;
-      if (note) note.textContent = config.label + ": " + config.rules;
+      if (note) note.textContent = config.label + " · " + theme.label + ": " + config.rules;
       const select = $("#gameMode");
       if (select) select.value = normalizeMode(hostState.mode);
       const duration = $("#modeDuration");
@@ -2608,11 +2735,13 @@
       const room = normalizeRoom(params.get("room"));
       const rawPlayer = params.get("player");
       const rawCard = params.get("card");
-      const role = params.get("role");
+      const role = normalizeRole(params.get("role"));
       const playerNumber = /^\d+$/.test(rawPlayer || "") ? Number(rawPlayer) : NaN;
       const cardIndex = /^\d+$/.test(rawCard || "") ? Number(rawCard) : NaN;
-      const validRole = role === "enchanted" || role === "disperser";
-      const cards = role === "enchanted" ? enchantedCards : disperserCards;
+      const initialRoomState = loadRoom(room);
+      const themeFromParams = params.get("theme");
+      const theme = normalizeTheme(themeFromParams || (initialRoomState && initialRoomState.theme) || currentTheme);
+      const cards = role ? themeDeck(theme, role) : [];
 
       if (room.length < 2) {
         showFatal("Нет комнаты", "В ссылке не указана комната. Попросите ведущего показать QR-код ещё раз.");
@@ -2622,18 +2751,21 @@
         showFatal("Нет игрока", "В ссылке не указан номер игрока. Отсканируйте QR-код заново.");
         return;
       }
-      if (!validRole || !Number.isInteger(cardIndex) || cardIndex < 0 || cardIndex >= cards.length) {
+      if (!role || !Number.isInteger(cardIndex) || cardIndex < 0 || cardIndex >= cards.length) {
         showFatal("Неизвестная роль", "Ссылка не содержит корректную роль или карточку. Попросите ведущего показать QR-код ещё раз.");
         return;
       }
 
-      const initialRoomState = loadRoom(room);
+      currentTheme = theme;
+      applyThemeChrome(theme);
       playerContext = {
         room,
         player: playerNumber,
         role,
         cardIndex,
         card: cards[cardIndex],
+        theme,
+        themePinned: Boolean(themeFromParams),
         mode: normalizeMode((initialRoomState && initialRoomState.mode) || params.get("mode")),
         runtime: loadPlayerRuntime(room, playerNumber),
         roomState: initialRoomState,
@@ -2641,7 +2773,7 @@
         lastSync: 0
       };
 
-      document.title = "Игрок " + playerNumber + " — Зачарованные";
+      document.title = "Игрок " + playerNumber + " — " + themeConfig(theme).name;
       const view = $("#playerView");
       view.dataset.role = role;
       $("#playerRoom").textContent = room;
@@ -2674,8 +2806,9 @@
     function fillPlayerRole() {
       const ctx = playerContext;
       const isEnchanted = ctx.role === "enchanted";
+      const theme = themeConfig(ctx.theme);
       const roleTitle = $("#roleTitle");
-      roleTitle.textContent = isEnchanted ? "ТЫ — ЗАЧАРОВАННЫЙ" : "ТЫ — РАССЕИВАТЕЛЬ";
+      roleTitle.textContent = "ТЫ — " + (isEnchanted ? theme.possessedLabel : theme.disperserLabel);
       roleTitle.style.color = isEnchanted ? "var(--red)" : "var(--blue)";
       $("#roleKicker").textContent = isEnchanted ? "Твоя тайная роль" : "Твоя тайная роль";
       $("#roleName").textContent = ctx.card.name;
@@ -2683,7 +2816,7 @@
       $("#taskGlyph").textContent = ctx.card.glyph;
       $("#taskHeadName").textContent = ctx.card.name;
       $("#taskName").textContent = ctx.card.name;
-      $("#taskRole").textContent = isEnchanted ? "Зачарованный" : "Рассеиватель";
+      $("#taskRole").textContent = isEnchanted ? theme.possessedName : theme.disperserName;
       $("#taskKicker").textContent = isEnchanted ? "Секретное задание" : "Секретная миссия";
     }
 
@@ -2709,10 +2842,11 @@
     }
 
     function fillPlayerTask() {
+      const theme = themeConfig(playerContext.theme);
       $("#taskSections").innerHTML = getTaskSectionsHtml();
       $("#taskFoot").textContent = playerContext.role === "enchanted"
         ? "Помни: окружающие видят только твои действия, но не этот экран."
-        : "Твоя цель — раскрыть зачарованного. Ошибка может стоить тебе роли.";
+        : "Твоя цель — раскрыть " + theme.possessedTarget + ". Ошибка может стоить тебе роли.";
       const config = modeConfig(playerMode());
       const modeNote = $("#taskMode");
       if (modeNote) modeNote.textContent = "Режим «" + config.label + "» · " + config.rules;
