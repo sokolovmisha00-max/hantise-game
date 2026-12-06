@@ -1,3 +1,10 @@
+import sys
+from pathlib import Path
+# Принудительно добавляем папку с этим файлом в начало sys.path
+_file_dir = str(Path(__file__).resolve().parent)
+if _file_dir not in sys.path:
+    sys.path.insert(0, _file_dir)
+
 ﻿import streamlit as st
 import streamlit.components.v1 as components
 from pathlib import Path
