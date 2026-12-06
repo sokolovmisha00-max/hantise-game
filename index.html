@@ -3975,7 +3975,7 @@
       const locEl = document.getElementById('hostLocationsList');
       if (!introEl) return;
       
-      const themeConfig = GAME_THEMES[theme] || GAME_THEMES['enchanted'];
+      const themeConfig = (typeof GAME_THEMES !== 'undefined' && GAME_THEMES[theme]) || (typeof GAME_THEMES !== 'undefined' && GAME_THEMES['enchanted']) || { intro: 'Сюжет не задан.' };
       introEl.textContent = themeConfig.intro || 'Вступление не задано.';
       
       if (locEl) {
@@ -3989,6 +3989,7 @@
     function renderScenarioButtons(type) {
       const container = document.getElementById('scenarioButtons');
       if (!container) return;
+      if (!window.location.search.includes('player=') === false) return; // Защита от вызова на экране игрока
       container.innerHTML = '';
       
       const scenarios = type === 'filler' 
@@ -4072,6 +4073,12 @@
       });
       renderScenarioButtons(type);
       updateHostIntro(currentTheme);
+    });
+
+
+
+    window.addEventListener('error', (e) => {
+      console.warn('UI Error:', e.message);
     });
 
 </script>
