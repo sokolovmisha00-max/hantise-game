@@ -4077,17 +4077,19 @@ detective_castle: {
     function renderScenarioButtons(type) {
       const container = document.getElementById('scenarioButtons');
       if (!container) return;
+      
+      // Очищаем контейнер
       container.innerHTML = '';
       
       const scenarios = type === 'filler' 
         ? [
-            { id: 'enchanted', name: 'Фэнтези (Зачарованные)' },
-            { id: 'scifi', name: 'Sci-Fi (Заражённые)' },
-            { id: 'mystic', name: 'Мистика (Заблудшие)' }
+            { id: 'enchanted', name: 'Фэнтези' },
+            { id: 'scifi', name: 'Sci-Fi' },
+            { id: 'mystic', name: 'Мистика' }
           ]
         : [
-            { id: 'detective', name: 'Восточный экспресс' },
-            { id: 'detective_castle', name: 'Убийство в Замке' },
+            { id: 'detective', name: 'Экспресс' },
+            { id: 'detective_castle', name: 'Замок' },
             { id: 'detective_mousetrap', name: 'Мышеловка' }
           ];
           
@@ -4096,29 +4098,42 @@ detective_castle: {
         btn.className = 'theme-btn' + (currentTheme === sc.id ? ' active' : '');
         btn.dataset.theme = sc.id;
         btn.textContent = sc.name;
+        
+        // Стили
         btn.style.padding = '8px 16px';
         btn.style.borderRadius = '8px';
         btn.style.border = '2px solid ' + (currentTheme === sc.id ? '#a8dadc' : '#444');
         btn.style.background = 'transparent';
-        btn.style.color = '#fff';
+        btn.style.color = currentTheme === sc.id ? '#a8dadc' : '#fff';
         btn.style.cursor = 'pointer';
         btn.style.fontSize = '14px';
         
         btn.addEventListener('click', (ev) => {
-          // Только меняем тему, НИКАКОГО запуска игры
+          ev.preventDefault();
+          ev.stopPropagation();
+          
+          // Снимаем выделение со всех
           document.querySelectorAll('#scenarioButtons .theme-btn').forEach(b => {
             b.classList.remove('active');
             b.style.borderColor = '#444';
             b.style.color = '#fff';
           });
+          
+          // Выделяем текущую
           ev.currentTarget.classList.add('active');
           ev.currentTarget.style.borderColor = '#a8dadc';
           ev.currentTarget.style.color = '#a8dadc';
           
+          // Меняем тему ТОЛЬКО в переменной и localStorage
           currentTheme = sc.id;
           if (typeof localStorage !== 'undefined') localStorage.setItem('lastTheme', currentTheme);
+          
+          // Обновляем текст сюжета, но НЕ ЗАПУСКАЕМ ИГРУ
           if (typeof updateHostIntro === 'function') updateHostIntro(currentTheme);
+          
+          // ВАЖНО: здесь нет вызовов startHostGame, createHostSession и т.д.
         });
+        
         container.appendChild(btn);
       });
     }
