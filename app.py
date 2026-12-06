@@ -72,18 +72,10 @@ if not player_id:
         
         render_host_panel()
 
-    try:
-        from game_component import game_component
-        game_component(patched_html, room_id=room_id or "default", role="host", player_id="host")
-    except ImportError:
-        components.html(patched_html, height=900, scrolling=True)
+    components.html(patched_html, height=900, scrolling=True)
 
 else:
     if room_id:
         game_store.register_player(room_id, player_id)
     
-    try:
-        from game_component import game_component
-        game_component(patched_html, room_id=room_id or "default", role="player", player_id=player_id)
-    except ImportError:
-        components.html(patched_html, height=900, scrolling=True)
+    components.html(patched_html, height=900, scrolling=True)
