@@ -1349,11 +1349,12 @@
               <button class="theme-btn active" type="button" data-theme="enchanted">Фэнтези<br>(Зачарованные)</button>
               <button class="theme-btn" type="button" data-theme="scifi">Sci-Fi<br>(Заражённые)</button>
               <button class="theme-btn" type="button" data-theme="mystic">Мистика<br>(Заблудшие)</button>
+              <button class="theme-btn" type="button" data-theme="detective">Детектив<br>(Восточный экспресс)</button>
             </div>
             <button class="btn btn--primary btn--wide" type="submit" id="generateBtn">
               Сгенерировать QR-коды
             </button>
-            <p class="setup-hint">Роли распределятся случайно: около 60% зачарованных и 40% рассеивателей.</p>
+            <p class="setup-hint" id="setupHint">Роли распределятся случайно: около 60% зачарованных и 40% рассеивателей.</p>
           </form>
           <div class="hosting-warning" id="hostingWarning" hidden></div>
         </div>
@@ -1616,6 +1617,21 @@
         disperserPlural: "проводников",
         possessedTarget: "заблудшего",
         footer: "Заблудшие · вернись к свету"
+      },
+      detective: {
+        label: "Детектив",
+        name: "Восточный экспресс",
+        display: "ВОСТОЧНЫЙ ЭКСПРЕСС",
+        heroHtml: "Восточный<span>экспресс</span>",
+        leadHtml: "Ночь в поезде. Один убийца. Один скрытый детектив. <strong>Свидетели</strong> знают улики — но каждый хранит и свою тайну.",
+        possessedLabel: "УБИЙЦА",
+        disperserLabel: "СВИДЕТЕЛЬ",
+        possessedName: "Убийца",
+        disperserName: "Свидетель",
+        possessedPlural: "убийца",
+        disperserPlural: "свидетелей",
+        possessedTarget: "убийцу",
+        footer: "Восточный экспресс · не выдавай себя"
       }
     };
     const DEFAULT_THEME = "enchanted";
@@ -1670,6 +1686,84 @@
           { name: "Проводник", glyph: "🏮", do: "Возьми заблудшего за руку и выведи к двери.", fail: "Отпустишь — заражаешься." },
           { name: "Хранитель Имён", glyph: "📜", do: "Назови имя потерявшего.", fail: "Ошибёшься — заражаешься." },
           { name: "Слушатель", glyph: "👂", do: "Ответь шёптуну громко.", fail: "Ответишь шёпотом — заражаешься." }
+        ]
+      },
+
+      detective: {
+        possessed: [
+          {
+            name: "Мистер Рэтчет",
+            glyph: "🔪",
+            do: "Ты убил. Твоя цель — выжить до конца игры.",
+            cure: "Если детектив обвинит тебя — ты проиграл.",
+            trap: "Ты можешь убить детектива, если останешься с ним наедине. Но ты не знаешь, кто он.",
+            motive: "Он шантажировал меня. Я потерял всё.",
+            alibi: "Я был в курительной.",
+            feature: "У меня нет часов, но я постоянно смотрю на время.",
+            goal: "Выжить и не быть обвинённым."
+          }
+        ],
+        dispersers: [
+          {
+            name: "Эркюль Пуаро",
+            glyph: "🔍",
+            do: "Ты — скрытый детектив. Найди убийцу, не выдавая себя.",
+            cure: "В конце игры обвини убийцу. Если угадаешь — победа.",
+            trap: "Если убийца поймёт, кто ты, он может убить тебя наедине.",
+            motive: "Я здесь, чтобы найти правду.",
+            alibi: "Я был в своём купе.",
+            feature: "Я замечаю всё.",
+            goal: "Найти убийцу и обвинить его.",
+            isDetective: true
+          },
+          {
+            name: "Полковник Арбэтнот",
+            glyph: "🎖️",
+            do: "Ты — гость. У тебя есть улика.",
+            cure: "Поделись уликой с детективом (если найдёшь его).",
+            trap: "Ты не должен раскрывать свою личную цель.",
+            motive: "Я ненавидел Рэтчета за то, что он разрушил мою карьеру.",
+            alibi: "Я был в баре.",
+            feature: "Я хромаю на левую ногу.",
+            clue: "Я видел, как кто-то выходил из купе Рэтчета в 23:15. У него были грязные ботинки.",
+            goal: "Найти доказательства, что Рэтчет разрушил мою карьеру."
+          },
+          {
+            name: "Мисс Марпл",
+            glyph: "🧶",
+            do: "Ты — гость. У тебя есть улика.",
+            cure: "Поделись уликой с детективом.",
+            trap: "Ты не должен раскрывать свою личную цель.",
+            motive: "Я подозреваю, что он убил мою племянницу.",
+            alibi: "Я была в библиотеке.",
+            feature: "Я вяжу и не могу остановиться.",
+            clue: "Я слышала, как кто-то спорил с Рэтчетом о деньгах в 22:50.",
+            goal: "Защитить молодого человека, который мне как сын."
+          },
+          {
+            name: "Дворецкий",
+            glyph: "🕯️",
+            do: "Ты — гость. У тебя есть улика.",
+            cure: "Поделись уликой с детективом.",
+            trap: "Ты не должен раскрывать свою личную цель.",
+            motive: "Он угрожал уволить меня без рекомендаций.",
+            alibi: "Я был на кухне.",
+            feature: "Я говорю только шёпотом.",
+            clue: "Я видел, как кто-то выходил из купе Рэтчета, и у него был красный платок.",
+            goal: "Вычислить убийцу, чтобы шантажировать его."
+          },
+          {
+            name: "Графиня",
+            glyph: "👑",
+            do: "Ты — гость. У тебя есть улика.",
+            cure: "Поделись уликой с детективом.",
+            trap: "Ты не должен раскрывать свою личную цель.",
+            motive: "Он знал о моём тёмном прошлом.",
+            alibi: "Я была в своём купе.",
+            feature: "Я не могу произносить слово 'убийство'.",
+            clue: "Я слышала, как кто-то произнёс: 'Он не должен был это видеть'.",
+            goal: "Подставить кого-то другого, чтобы скрыть своё прошлое."
+          }
         ]
       }
     };
@@ -1763,14 +1857,44 @@
       return result.slice(0, needed);
     }
 
-    function splitRoles(playerCount) {
+    function splitRoles(playerCount, theme) {
+      const normalizedTheme = normalizeTheme(theme || currentTheme);
+      if (normalizedTheme === "detective") {
+        const total = clamp(Number(playerCount) || MIN_PLAYERS, MIN_PLAYERS, MAX_PLAYERS);
+        return { enchanted: 1, dispersers: Math.max(1, total - 1), detective: 1, witnesses: Math.max(0, total - 2) };
+      }
       const enchanted = clamp(Math.round(playerCount * 0.6), 1, playerCount - 1);
       return { enchanted, dispersers: playerCount - enchanted };
     }
 
     function buildAssignments(playerCount, theme) {
-      const split = splitRoles(playerCount);
-      const deck = GAME_CARDS[normalizeTheme(theme)];
+      const normalizedTheme = normalizeTheme(theme);
+      const deck = GAME_CARDS[normalizedTheme];
+      const split = splitRoles(playerCount, normalizedTheme);
+
+      if (normalizedTheme === "detective") {
+        const roleDeck = shuffle([
+          "enchanted",
+          ...Array(split.dispersers).fill("disperser")
+        ]);
+        const witnessCount = Math.max(0, roleDeck.filter((role) => role === "disperser").length - 1);
+        const witnessIndexes = drawCardIndexes(Math.max(1, deck.dispersers.length - 1), witnessCount).map((index) => index + 1);
+        let witnessCursor = 0;
+        let detectiveAssigned = false;
+
+        return roleDeck.map((role, index) => {
+          if (role === "enchanted") {
+            return { player: index + 1, role, card: 0 };
+          }
+          if (!detectiveAssigned) {
+            detectiveAssigned = true;
+            return { player: index + 1, role, card: 0 };
+          }
+          const card = witnessIndexes[witnessCursor++] ?? 1;
+          return { player: index + 1, role, card };
+        });
+      }
+
       const roleDeck = shuffle([
         ...Array(split.enchanted).fill("enchanted"),
         ...Array(split.dispersers).fill("disperser")
@@ -1850,6 +1974,12 @@
       if (brandLink) brandLink.setAttribute("aria-label", config.name + " — на главную");
       const label = $("#themeLabel");
       if (label) label.textContent = config.label;
+      const setupHint = $("#setupHint");
+      if (setupHint) {
+        setupHint.textContent = key === "detective"
+          ? "Роли распределятся случайно: 1 убийца, 1 детектив и свидетели с уликами."
+          : "Роли распределятся случайно: около 60% зачарованных и 40% рассеивателей.";
+      }
       const hostFooter = $(".game-footer span");
       if (hostFooter) hostFooter.textContent = "«" + config.name + "» · синхронизация через сервер";
       const playerFooter = $(".player-footer");
@@ -2274,11 +2404,17 @@
 
       function renderPreview() {
         const value = clamp(Number.parseInt(countInput.value, 10) || 8, MIN_PLAYERS, MAX_PLAYERS);
-        const split = splitRoles(value);
+        const split = splitRoles(value, currentTheme);
         const theme = themeConfig(currentTheme);
+        const leftLabel = normalizeTheme(currentTheme) === "detective"
+          ? "1 убийца"
+          : split.enchanted + " " + theme.possessedPlural;
+        const rightLabel = normalizeTheme(currentTheme) === "detective"
+          ? "1 детектив · " + Math.max(0, value - 2) + " свидетелей"
+          : split.dispersers + " " + theme.disperserPlural;
         $("#splitPreview").innerHTML =
-          '<span><i class="split-dot split-dot--red"></i>' + split.enchanted + " " + theme.possessedPlural + "</span>" +
-          '<span><i class="split-dot split-dot--blue"></i>' + split.dispersers + " " + theme.disperserPlural + "</span>";
+          '<span><i class="split-dot split-dot--red"></i>' + leftLabel + "</span>" +
+          '<span><i class="split-dot split-dot--blue"></i>' + rightLabel + "</span>";
       }
 
       $$("[data-count-change]").forEach((button) => {
@@ -2452,10 +2588,15 @@
       if (!hostState) return;
       const config = modeConfig(hostState.mode);
       const theme = themeConfig(hostState.theme);
+      const isDetective = normalizeTheme(hostState.theme) === "detective";
       const label = $("#timerLabel");
       const note = $("#hostModeNote");
       if (label) label.textContent = "До конца игры · " + config.short;
-      if (note) note.textContent = config.label + " · " + theme.label + ": " + config.rules;
+      if (note) {
+        note.textContent = isDetective
+          ? config.label + " · " + theme.label + ": 1 убийца, 1 детектив, остальные — свидетели. Детектив должен обвинить убийцу до конца таймера."
+          : config.label + " · " + theme.label + ": " + config.rules;
+      }
       const select = $("#gameMode");
       if (select) select.value = normalizeMode(hostState.mode);
       const duration = $("#modeDuration");
@@ -2803,36 +2944,61 @@
       window.setInterval(playerTick, 250);
     }
 
+    function detectiveRoleLabel(card, fallback) {
+      if (card && card.isDetective) return { label: "ДЕТЕКТИВ", name: "Детектив" };
+      return { label: fallback.label, name: fallback.name };
+    }
+
     function fillPlayerRole() {
       const ctx = playerContext;
       const isEnchanted = ctx.role === "enchanted";
       const theme = themeConfig(ctx.theme);
+      const isDetectiveTheme = normalizeTheme(ctx.theme) === "detective";
+      const disperser = isDetectiveTheme
+        ? detectiveRoleLabel(ctx.card, { label: theme.disperserLabel, name: theme.disperserName })
+        : { label: theme.disperserLabel, name: theme.disperserName };
       const roleTitle = $("#roleTitle");
-      roleTitle.textContent = "ТЫ — " + (isEnchanted ? theme.possessedLabel : theme.disperserLabel);
+      roleTitle.textContent = "ТЫ — " + (isEnchanted ? theme.possessedLabel : disperser.label);
       roleTitle.style.color = isEnchanted ? "var(--red)" : "var(--blue)";
-      $("#roleKicker").textContent = isEnchanted ? "Твоя тайная роль" : "Твоя тайная роль";
+      $("#roleKicker").textContent = "Твоя тайная роль";
       $("#roleName").textContent = ctx.card.name;
       $("#roleGlyph").textContent = ctx.card.glyph;
       $("#taskGlyph").textContent = ctx.card.glyph;
       $("#taskHeadName").textContent = ctx.card.name;
       $("#taskName").textContent = ctx.card.name;
-      $("#taskRole").textContent = isEnchanted ? theme.possessedName : theme.disperserName;
-      $("#taskKicker").textContent = isEnchanted ? "Секретное задание" : "Секретная миссия";
+      $("#taskRole").textContent = isEnchanted ? theme.possessedName : disperser.name;
+      $("#taskKicker").textContent = isDetectiveTheme ? "Личное дело" : (isEnchanted ? "Секретное задание" : "Секретная миссия");
     }
 
     function getTaskSectionsHtml() {
       const ctx = playerContext;
       const isEnchanted = ctx.role === "enchanted";
-      const sections = isEnchanted
-        ? [
-            { label: "Что делать", text: ctx.card.do, extraClass: "" },
-            { label: "Как раскрыть", text: ctx.card.cure, extraClass: "" },
-            { label: "Ловушка", text: ctx.card.trap, extraClass: " task-section--trap" }
-          ]
-        : [
-            { label: "Что делать", text: ctx.card.do, extraClass: "" },
-            { label: "Провал", text: ctx.card.fail, extraClass: " task-section--trap" }
-          ];
+      const isDetectiveTheme = normalizeTheme(ctx.theme) === "detective";
+
+      let sections;
+      if (isDetectiveTheme) {
+        sections = [
+          { label: "Твоя роль", text: ctx.card.do, extraClass: "" },
+          { label: "Твоя цель", text: ctx.card.goal, extraClass: "" },
+          { label: "Мотив", text: ctx.card.motive, extraClass: "" },
+          { label: "Алиби", text: ctx.card.alibi, extraClass: "" },
+          { label: "Улика", text: ctx.card.clue, extraClass: "" },
+          { label: "Особенность", text: ctx.card.feature, extraClass: "" },
+          { label: "Важно", text: ctx.card.trap, extraClass: " task-section--trap" }
+        ].filter((section) => section.text);
+      } else if (isEnchanted) {
+        sections = [
+          { label: "Что делать", text: ctx.card.do, extraClass: "" },
+          { label: "Как раскрыть", text: ctx.card.cure, extraClass: "" },
+          { label: "Ловушка", text: ctx.card.trap, extraClass: " task-section--trap" }
+        ];
+      } else {
+        sections = [
+          { label: "Что делать", text: ctx.card.do, extraClass: "" },
+          { label: "Провал", text: ctx.card.fail, extraClass: " task-section--trap" }
+        ];
+      }
+
       return sections.map((section) => (
         '<div class="task-section' + section.extraClass + '">' +
           '<p class="task-section-label">' + escapeHtml(section.label) + "</p>" +
@@ -2843,10 +3009,20 @@
 
     function fillPlayerTask() {
       const theme = themeConfig(playerContext.theme);
+      const isDetectiveTheme = normalizeTheme(playerContext.theme) === "detective";
+      const isEnchanted = playerContext.role === "enchanted";
       $("#taskSections").innerHTML = getTaskSectionsHtml();
-      $("#taskFoot").textContent = playerContext.role === "enchanted"
-        ? "Помни: окружающие видят только твои действия, но не этот экран."
-        : "Твоя цель — раскрыть " + theme.possessedTarget + ". Ошибка может стоить тебе роли.";
+      if (isDetectiveTheme) {
+        $("#taskFoot").textContent = isEnchanted
+          ? "Скрывайся. Если детектив назовёт тебя убийцей — ты проиграл."
+          : (playerContext.card && playerContext.card.isDetective
+            ? "Наблюдай, собирай улики и не раскрывай себя. В конце ты должен назвать убийцу."
+            : "Делись уликами осторожно. Твоя личная цель — тоже часть игры.");
+      } else {
+        $("#taskFoot").textContent = isEnchanted
+          ? "Помни: окружающие видят только твои действия, но не этот экран."
+          : "Твоя цель — раскрыть " + theme.possessedTarget + ". Ошибка может стоить тебе роли.";
+      }
       const config = modeConfig(playerMode());
       const modeNote = $("#taskMode");
       if (modeNote) modeNote.textContent = "Режим «" + config.label + "» · " + config.rules;

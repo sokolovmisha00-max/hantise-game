@@ -27,7 +27,7 @@ _ROOMS: dict[str, dict[str, Any]] = {}
 VALID_STATUSES = ("not_joined", "playing", "done")
 VALID_ROLES = ("enchanted", "disperser")
 VALID_MODES = ("classic", "blitz", "hardcore")
-VALID_THEMES = ("enchanted", "scifi", "mystic")
+VALID_THEMES = ("enchanted", "scifi", "mystic", "detective")
 
 MODE_CONFIG: dict[str, dict[str, Any]] = {
     "classic": {"label": "Классика", "minutes": 30, "duration_ms": 30 * 60 * 1000},
@@ -39,6 +39,7 @@ THEME_CONFIG: dict[str, dict[str, Any]] = {
     "enchanted": {"label": "Фэнтези"},
     "scifi": {"label": "Sci-Fi"},
     "mystic": {"label": "Мистика"},
+    "detective": {"label": "Детектив"},
 }
 
 _LIFECYCLE_FIELDS = (
