@@ -54,6 +54,11 @@ _LIFECYCLE_FIELDS = (
     "startedAt",
     "endsAt",
     "endedAt",
+    "status",
+    "reason",
+    "winner",
+    "finalAssignments",
+    "finalStatuses",
     "event",
     "lastEventIndex",
     "detectiveAction",
@@ -331,6 +336,38 @@ def save_room(
             state["updatedAt"] = _now_ms()
             state["rev"] = int(state.get("rev") or 0) + 1
 
+        return copy.deepcopy(state)
+
+
+def end_game(room: Any, reason: str = "manual", winner: str | None = None) -> dict[str, Any] | None:
+    """Mark a room as ended and persist the final outcome."""
+    key = normalize_room(room)
+    if not key:
+        return None
+    with _LOCK:
+        state = _ROOMS.get(key)
+        if state is None:
+            return None
+        if state.get("status") == "ended" or state.get("endedAt"):
+            # Already ended; keep existing result but ensure status is set.
+            state["status"] = "ended"
+            state.setdefault("reason", reason or "manual")
+            if winner:
+                state.setdefault("winner", winner)
+            state["updatedAt"] = _now_ms()
+            state["rev"] = int(state.get("rev") or 0) + 1
+            return copy.deepcopy(state)
+
+        now = _now_ms()
+        state["status"] = "ended"
+        state["endedAt"] = now
+        state["reason"] = str(reason or "manual")
+        state["winner"] = str(winner) if winner else None
+        # Snapshot roles/assignments as-is (already stored) so final screen can show them.
+        state["finalAssignments"] = copy.deepcopy(state.get("assignments") or [])
+        state["finalStatuses"] = copy.deepcopy(state.get("statuses") or {})
+        state["updatedAt"] = now
+        state["rev"] = int(state.get("rev") or 0) + 1
         return copy.deepcopy(state)
 
 
