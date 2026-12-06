@@ -1618,7 +1618,8 @@
         hint: "15 минут. У каждого рассеивателя только одна попытка спасения.",
         rules: "Цель — спасти 60% зачарованных. У рассеивателя одна попытка: ошибся — заразился."
       },
-      hardcore: {
+      chaos: { duration: 30 * 60 * 1000, hint: "Хаос: Каждые 5 минут правила меняются! Следите за экраном." },
+  hardcore: {
         label: "Хардкор",
         short: "Хардкор",
         minutes: 45,
@@ -3879,6 +3880,22 @@
     // Инициализация при загрузке (если тема уже выбрана)
     // ... (можно добавить, но пока оставим так)
 
+
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const copyBtn = document.getElementById('copyLinkBtn');
+      if (copyBtn) {
+        copyBtn.addEventListener('click', () => {
+          const links = Array.from(document.querySelectorAll('.qr-code-container a')).map(a => a.href).join('\n');
+          if (!links) return alert('Сначала сгенерируйте QR-коды!');
+          navigator.clipboard.writeText(links).then(() => {
+            copyBtn.textContent = '✅ Скопировано!';
+            setTimeout(() => copyBtn.textContent = '📋 Скопировать все ссылки', 2000);
+          });
+        });
+      }
+    });
+    
 </script>
 </body>
 </html>
