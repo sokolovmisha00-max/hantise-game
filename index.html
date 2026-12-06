@@ -38,32 +38,44 @@
         }
 
     
-        let 
         let currentGameType = 'filler';
+
         document.querySelectorAll('.type-btn').forEach(btn => {
-            btn.addEventListener('click', function(e) {
+            btn.addEventListener('click', (e) => {
+                // Снимаем активный класс со всех
                 document.querySelectorAll('.type-btn').forEach(b => {
                     b.classList.remove('active');
                     b.style.borderColor = '#444';
+                    b.style.color = '#fff';
                 });
-                this.classList.add('active');
-                this.style.borderColor = '#e63946';
-                currentGameType = this.dataset.type;
                 
-                const themeButtons = document.querySelectorAll('.theme-btn');
+                // Делаем кнопку активной
+                const target = e.currentTarget;
+                target.classList.add('active');
+                target.style.borderColor = '#e63946';
+                
+                currentGameType = target.dataset.type;
+                
+                // Переключаем доступные сценарии
+                const themeButtons = document.querySelectorAll('.theme-btn, [data-theme]');
                 themeButtons.forEach(tb => {
                     const theme = tb.dataset.theme || '';
                     if (currentGameType === 'detective') {
-                        tb.style.display = theme.includes('detective') ? 'block' : 'none';
-                    } else if (currentGameType === 'survival') {
-                        tb.style.display = theme.includes('survival') ? 'block' : 'none';
+                        // Показываем только детективы
+                        if (theme.includes('detective')) {
+                            tb.style.display = 'block';
+                        } else {
+                            tb.style.display = 'none';
+                        }
                     } else {
-                        tb.style.display = (!theme.includes('detective') && !theme.includes('survival')) ? 'block' : 'none';
+                        // Показываем только филлеры
+                        if (!theme.includes('detective')) {
+                            tb.style.display = 'block';
+                        } else {
+                            tb.style.display = 'none';
+                        }
                     }
                 });
-            });
-        });
-
             });
         });
 
@@ -1679,10 +1691,6 @@
             <strong style="display: block; font-size: 16px; margin-bottom: 4px;">🕵️ Детектив</strong>
             <span style="font-size: 12px; color: #aaa;">Ролевая игра</span>
           </button>
-            <button class="type-btn" data-type="survival" style="flex: 1; padding: 15px; background: #222; border: 2px solid #444; color: #fff; border-radius: 8px; cursor: pointer; font-weight: bold; transition: 0.2s;">
-                🩸 Выживание
-                <br><span style="font-size: 12px; color: #aaa; font-weight: normal;">Хоррор</span>
-            </button>
         </div>
       </div>
 
@@ -2098,15 +2106,6 @@ detective_castle: {
     const DEFAULT_THEME = "enchanted";
 
     const GAME_CARDS = {
-    survival_camp: {
-        possessed: [ // Монстр
-            { name: "Тварь из леса", glyph: "👹", do: "Ты — Монстр. Твоя цель — устранить всех выживших.", cure: "Если выжившие найдут 3 ключа, они спасутся.", trap: "Ты не можешь бегать, только ходить." }
-        ],
-        dispersers: [ // Выжившие
-            { name: "Хранитель ключа", glyph: "🗝️", do: "Найди 3 ключа от ворот и открой их.", cure: "Ключи спрятаны в комнатах.", trap: "Если Монстр коснется тебя, ты выбываешь." },
-            { name: "Трус", glyph: "😨", do: "Помоги найти ключи.", cure: "Стой на стрёме.", trap: "Ты не можешь находиться в одной комнате с Монстром." }
-        ]
-    },
       enchanted: {
       intro: "Вы — гости на закрытом приёме в старом особняке. Свет погас на 10 секунд. Когда он зажегся, вы обнаружили, что хозяин дома исчез. Двери заперты. Одержимые (зачарованные) скрываются среди вас, а рассеиватели пытаются их спасти.",
         possessed: [
@@ -4225,34 +4224,7 @@ detective_castle: {
         document.querySelectorAll('.type-btn').forEach(b => {
           b.classList.remove('active');
           b.style.borderColor = '#444';
-        
-            // Снимаем активный класс со всех
-            document.querySelectorAll('.type-btn').forEach(b => {
-                b.classList.remove('active');
-                b.style.borderColor = '#444';
-                b.style.color = '#fff';
-            });
-            
-            // Делаем кнопку активной
-            const target = e.currentTarget;
-            target.classList.add('active');
-            target.style.borderColor = '#e63946';
-            
-            currentGameType = target.dataset.type;
-            
-            // Переключаем доступные сценарии
-            const themeButtons = document.querySelectorAll('.theme-btn');
-            themeButtons.forEach(tb => {
-                const theme = tb.dataset.theme || '';
-                if (currentGameType === 'detective') {
-                    tb.style.display = theme.includes('detective') ? 'block' : 'none';
-                } else if (currentGameType === 'survival') {
-                    tb.style.display = theme.includes('survival') ? 'block' : 'none';
-                } else {
-                    tb.style.display = (!theme.includes('detective') && !theme.includes('survival')) ? 'block' : 'none';
-                }
-            });
-});
+        });
         
         const target = e.currentTarget;
         target.classList.add('active');
@@ -4434,34 +4406,7 @@ detective_castle: {
         document.querySelectorAll('.type-btn').forEach(b => {
           b.classList.remove('active');
           b.style.borderColor = '#444';
-        
-            // Снимаем активный класс со всех
-            document.querySelectorAll('.type-btn').forEach(b => {
-                b.classList.remove('active');
-                b.style.borderColor = '#444';
-                b.style.color = '#fff';
-            });
-            
-            // Делаем кнопку активной
-            const target = e.currentTarget;
-            target.classList.add('active');
-            target.style.borderColor = '#e63946';
-            
-            currentGameType = target.dataset.type;
-            
-            // Переключаем доступные сценарии
-            const themeButtons = document.querySelectorAll('.theme-btn');
-            themeButtons.forEach(tb => {
-                const theme = tb.dataset.theme || '';
-                if (currentGameType === 'detective') {
-                    tb.style.display = theme.includes('detective') ? 'block' : 'none';
-                } else if (currentGameType === 'survival') {
-                    tb.style.display = theme.includes('survival') ? 'block' : 'none';
-                } else {
-                    tb.style.display = (!theme.includes('detective') && !theme.includes('survival')) ? 'block' : 'none';
-                }
-            });
-});
+        });
         const target = e.currentTarget;
         target.classList.add('active');
         target.style.borderColor = '#e63946';
@@ -4706,32 +4651,44 @@ detective_castle: {
         }
 
     
-        let 
         let currentGameType = 'filler';
+
         document.querySelectorAll('.type-btn').forEach(btn => {
-            btn.addEventListener('click', function(e) {
+            btn.addEventListener('click', (e) => {
+                // Снимаем активный класс со всех
                 document.querySelectorAll('.type-btn').forEach(b => {
                     b.classList.remove('active');
                     b.style.borderColor = '#444';
+                    b.style.color = '#fff';
                 });
-                this.classList.add('active');
-                this.style.borderColor = '#e63946';
-                currentGameType = this.dataset.type;
                 
-                const themeButtons = document.querySelectorAll('.theme-btn');
+                // Делаем кнопку активной
+                const target = e.currentTarget;
+                target.classList.add('active');
+                target.style.borderColor = '#e63946';
+                
+                currentGameType = target.dataset.type;
+                
+                // Переключаем доступные сценарии
+                const themeButtons = document.querySelectorAll('.theme-btn, [data-theme]');
                 themeButtons.forEach(tb => {
                     const theme = tb.dataset.theme || '';
                     if (currentGameType === 'detective') {
-                        tb.style.display = theme.includes('detective') ? 'block' : 'none';
-                    } else if (currentGameType === 'survival') {
-                        tb.style.display = theme.includes('survival') ? 'block' : 'none';
+                        // Показываем только детективы
+                        if (theme.includes('detective')) {
+                            tb.style.display = 'block';
+                        } else {
+                            tb.style.display = 'none';
+                        }
                     } else {
-                        tb.style.display = (!theme.includes('detective') && !theme.includes('survival')) ? 'block' : 'none';
+                        // Показываем только филлеры
+                        if (!theme.includes('detective')) {
+                            tb.style.display = 'block';
+                        } else {
+                            tb.style.display = 'none';
+                        }
                     }
                 });
-            });
-        });
-
             });
         });
 
