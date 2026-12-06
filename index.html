@@ -4214,6 +4214,60 @@ detective_castle: {
       }, 500); // Небольшая задержка, чтобы DOM точно построился
     });
 
+
+
+    // --- УЛЬТИМАТИВНЫЙ ФИКС ПЕРЕКЛЮЧЕНИЯ ---
+    window.addEventListener('load', () => {
+      setTimeout(() => {
+        // Находим все кнопки выбора типа
+        const typeBtns = document.querySelectorAll('.type-btn');
+        
+        typeBtns.forEach(btn => {
+          // Создаем клон, чтобы сбросить ВСЕ старые event listeners
+          const newBtn = btn.cloneNode(true);
+          newBtn.removeAttribute('onclick'); // На всякий случай
+          btn.parentNode.replaceChild(newBtn, btn);
+          
+          // Вешаем свой обработчик
+          newBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            
+            // Визуально выделяем
+            document.querySelectorAll('.type-btn').forEach(b => {
+              b.classList.remove('active');
+              b.style.borderColor = '#444';
+            });
+            newBtn.classList.add('active');
+            newBtn.style.borderColor = '#e63946';
+            
+            const type = newBtn.dataset.type;
+            const isDetectiveTheme = currentTheme === 'detective' || currentTheme === 'detective_castle' || currentTheme === 'detective_mousetrap';
+            
+            if (type === 'detective' && !isDetectiveTheme) {
+              currentTheme = 'detective';
+            } else if (type === 'filler' && isDetectiveTheme) {
+              currentTheme = 'enchanted';
+            }
+            
+            if (typeof updateHostIntro === 'function') updateHostIntro(currentTheme);
+            if (typeof renderScenarioButtons === 'function') renderScenarioButtons(type);
+          });
+        });
+        
+        // Принудительно отрисовываем кнопки сценариев при загрузке
+        const isDet = currentTheme === 'detective' || currentTheme === 'detective_castle' || currentTheme === 'detective_mousetrap';
+        if (typeof renderScenarioButtons === 'function') {
+          renderScenarioButtons(isDet ? 'detective' : 'filler');
+        }
+        
+        // Блокируем старый запуск игры, если пользователь случайно нажал не туда
+        const generateBtn = document.getElementById('generateBtn') || document.querySelector('.btn-generate') || document.querySelector('button:contains("Сгенерировать")');
+        // (Мы не трогаем кнопку генерации, но страхуемся, чтобы она не срабатывала от кликов по типу)
+        
+      }, 300); // Задержка, чтобы DOM точно построился
+    });
+
 </script>
 </body>
 </html>
