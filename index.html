@@ -3852,60 +3852,32 @@
     // Логика выбора типа игры
     document.querySelectorAll('.type-btn').forEach(btn => {
       btn.addEventListener('click', (e) => {
-        // Сбрасываем активные классы
+        // Только переключаем активный класс
         document.querySelectorAll('.type-btn').forEach(b => {
           b.classList.remove('active');
           b.style.borderColor = '#444';
         });
         
-        // Делаем кнопку активной
         const target = e.currentTarget;
         target.classList.add('active');
         target.style.borderColor = '#e63946';
         
         const type = target.dataset.type;
-        const scenarioBlock = document.getElementById('scenarioBlock');
-        const scenarioContainer = scenarioBlock.querySelector('.theme-selector');
+        const isDetectiveTheme = currentTheme === 'detective' || currentTheme === 'detective_castle';
         
-        // Очищаем старые кнопки
-        scenarioContainer.innerHTML = '';
+        // Сбрасываем тему, только если текущая НЕ подходит под выбранный тип
+        if (type === 'detective' && !isDetectiveTheme) {
+          currentTheme = 'detective';
+        } else if (type === 'filler' && isDetectiveTheme) {
+          currentTheme = 'enchanted';
+        }
         
-        // Добавляем новые кнопки в зависимости от типа
-        const scenarios = type === 'filler' 
-          ? [
-              { id: 'enchanted', name: 'Фэнтези (Зачарованные)' },
-              { id: 'scifi', name: 'Sci-Fi (Заражённые)' },
-              { id: 'mystic', name: 'Мистика (Заблудшие)' }
-            ]
-          : [
-              { id: 'detective', name: 'Восточный экспресс' },
-              { id: 'detective_castle', name: 'Убийство в Замке' }
-            ];
-            
-        scenarios.forEach(sc => {
-          const btn = document.createElement('button');
-          btn.className = 'theme-btn' + (currentTheme === sc.id ? ' active' : '');
-          btn.dataset.theme = sc.id;
-          btn.textContent = sc.name;
-          if (currentTheme === sc.id) btn.style.borderColor = '#a8dadc';
-          
-          btn.addEventListener('click', (ev) => {
-            document.querySelectorAll('.theme-btn').forEach(b => {
-              b.classList.remove('active');
-              b.style.borderColor = '#444';
-            });
-            ev.currentTarget.classList.add('active');
-            ev.currentTarget.style.borderColor = '#a8dadc';
-            currentTheme = sc.id;
-            localStorage.setItem('lastTheme', currentTheme);
-            if (typeof updateHostIntro === 'function') updateHostIntro(currentTheme);
-          });
-          
-          scenarioContainer.appendChild(btn);
-        });
+        // Обновляем localStorage и сюжет
+        if (typeof localStorage !== 'undefined') localStorage.setItem('lastTheme', currentTheme);
+        if (typeof updateHostIntro === 'function') updateHostIntro(currentTheme);
         
-        // Показываем блок со сценариями
-        scenarioBlock.style.display = 'block';
+        // Перерисовываем кнопки сценариев (но НЕ ЗАПУСКАЕМ игру)
+        if (typeof renderScenarioButtons === 'function') renderScenarioButtons(type);
       });
     });
     
@@ -4000,7 +3972,6 @@
     function renderScenarioButtons(type) {
       const container = document.getElementById('scenarioButtons');
       if (!container) return;
-      if (!window.location.search.includes('player=') === false) return; // Защита от вызова на экране игрока
       container.innerHTML = '';
       
       const scenarios = type === 'filler' 
@@ -4025,8 +3996,10 @@
         btn.style.background = 'transparent';
         btn.style.color = '#fff';
         btn.style.cursor = 'pointer';
+        btn.style.fontSize = '14px';
         
         btn.addEventListener('click', (ev) => {
+          // Только меняем тему, НИКАКОГО запуска игры
           document.querySelectorAll('#scenarioButtons .theme-btn').forEach(b => {
             b.classList.remove('active');
             b.style.borderColor = '#444';
@@ -4037,8 +4010,8 @@
           ev.currentTarget.style.color = '#a8dadc';
           
           currentTheme = sc.id;
-          localStorage.setItem('lastTheme', currentTheme);
-          updateHostIntro(currentTheme);
+          if (typeof localStorage !== 'undefined') localStorage.setItem('lastTheme', currentTheme);
+          if (typeof updateHostIntro === 'function') updateHostIntro(currentTheme);
         });
         container.appendChild(btn);
       });
