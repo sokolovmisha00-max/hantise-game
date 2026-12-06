@@ -13,6 +13,109 @@ import time
 
 import streamlit as st
 
+
+# --- КАСТОМНЫЙ ВЫВОД РЕЗУЛЬТАТОВ ---
+def render_beautiful_results(final_assignments, final_statuses, winner, reason):
+    st.markdown("""
+    <style>
+        .results-container {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            font-family: 'Inter', sans-serif;
+        }
+        .results-header {
+            font-family: 'Playfair Display', serif;
+            font-size: 24px;
+            color: #fff;
+            margin-bottom: 10px;
+        }
+        .results-winner {
+            font-size: 18px;
+            color: #e63946;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+        .results-table {
+            width: 100%;
+            border-collapse: collapse;
+            color: #ddd;
+            font-size: 14px;
+        }
+        .results-table th {
+            text-align: left;
+            padding: 10px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            color: #aaa;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .results-table td {
+            padding: 12px 10px;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        .role-killer { color: #e63946; font-weight: bold; }
+        .role-detective { color: #a8dadc; font-weight: bold; }
+        .role-witness { color: #ccc; }
+    </style>
+    """, unsafe_allow_html=True)
+    
+    winner_text = "Убийца" if winner == "killer" else "Детектив" if winner == "detective" else "Игроки"
+    
+    html = f"""
+    <div class="results-container">
+        <div class="results-header">Результаты игры</div>
+        <div class="results-winner">Победил: {winner_text} ({reason})</div>
+        <table class="results-table">
+            <thead>
+                <tr>
+                    <th>Игрок</th>
+                    <th>Персонаж</th>
+                    <th>Роль</th>
+                    <th>Статус</th>
+                </tr>
+            </thead>
+            <tbody>
+    """
+    
+    for p_id in sorted(final_assignments.keys()):
+        assignment = final_assignments[p_id]
+        card = assignment.get("card", {})
+        role = assignment.get("role", "unknown")
+        status = final_statuses.get(p_id, "connected")
+        
+        name = card.get("name", f"Игрок {p_id}")
+        
+        if role == "enchanted" or role == "killer":
+            role_display = '<span class="role-killer">Убийца</span>'
+        elif role == "disperser" and card.get("isDetective"):
+            role_display = '<span class="role-detective">Детектив</span>'
+        else:
+            role_display = '<span class="role-witness">Свидетель</span>'
+            
+        html += f"""
+        <tr>
+            <td>{p_id}</td>
+            <td>{name}</td>
+            <td>{role_display}</td>
+            <td>{status}</td>
+        </tr>
+        """
+        
+    html += """
+            </tbody>
+        </table>
+    </div>
+    """
+    st.markdown(html, unsafe_allow_html=True)
+
+# --- ВЫЗОВ ФУНКЦИИ ---
+# (Вставляем вызов там, где раньше был st.table)
+
+
 st.set_page_config(
     page_title="Зачарованные",
     page_icon="✦",
