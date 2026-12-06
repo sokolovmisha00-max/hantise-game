@@ -4283,6 +4283,39 @@ detective_castle: {
       }, 300); // Задержка, чтобы DOM точно построился
     });
 
+
+
+    // Функция для принудительного включения звука
+    function enableAudio() {
+      const audioEls = document.querySelectorAll('audio');
+      audioEls.forEach(audio => {
+        audio.muted = false;
+        audio.volume = 0.5;
+        audio.play().catch(e => console.log("Ошибка воспроизведения:", e));
+      });
+      const btn = document.getElementById('enableAudioBtn');
+      if (btn) {
+        btn.textContent = '🔊 Звук включен';
+        btn.style.opacity = '0.5';
+        btn.disabled = true;
+      }
+    }
+
+    // Вставляем кнопку на экран игрока (в лобби и в игре)
+    window.addEventListener('load', () => {
+      setTimeout(() => {
+        const playerScreen = document.getElementById('playerLobbyScreen') || document.getElementById('playerGameScreen');
+        if (playerScreen && !document.getElementById('enableAudioBtn')) {
+          const btn = document.createElement('button');
+          btn.id = 'enableAudioBtn';
+          btn.textContent = '🎵 Включить звук';
+          btn.style.cssText = 'position: fixed; bottom: 20px; right: 20px; padding: 10px 15px; background: #e63946; color: white; border: none; border-radius: 8px; cursor: pointer; z-index: 9999; font-weight: bold; box-shadow: 0 4px 12px rgba(0,0,0,0.5);';
+          btn.onclick = enableAudio;
+          document.body.appendChild(btn);
+        }
+      }, 1000);
+    });
+    
 </script>
 </body>
 </html>
