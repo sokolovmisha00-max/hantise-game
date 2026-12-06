@@ -1304,6 +1304,49 @@
       }
     </style>
 
+
+    <style>
+      /* Делаем правую панель шире и добавляем отступы */
+      .host-layout, .dashboard-grid, .main-grid, .layout-grid {
+        display: grid !important;
+        grid-template-columns: 1fr minmax(400px, 480px) !important; /* Правая колонка от 400 до 480px */
+        gap: 40px !important;
+        align-items: start !important;
+        max-width: 1600px;
+        margin: 0 auto;
+        padding: 40px 20px;
+      }
+      
+      /* Убираем жесткие ограничения ширины у правой панели, если они есть */
+      .sidebar, .right-panel, .controls-panel, .host-controls {
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        padding: 24px !important;
+        box-sizing: border-box;
+      }
+
+      /* Добавляем воздух блоку сюжета */
+      #hostIntroBlock {
+        margin-bottom: 30px !important;
+        padding: 24px !important;
+      }
+
+      /* Уменьшаем заголовок слева, чтобы он не был гигантским */
+      .hero-title, h1.hero, .main-title {
+        font-size: clamp(3rem, 6vw, 5rem) !important;
+        line-height: 1.1 !important;
+      }
+
+      /* Адаптивность для ноутбуков (если экран меньше 1200px) */
+      @media (max-width: 1200px) {
+        .host-layout, .dashboard-grid, .main-grid, .layout-grid {
+          grid-template-columns: 1fr !important; /* Складываем в одну колонку */
+          gap: 30px !important;
+        }
+      }
+    </style>
+
 </head>
 <body style="overflow-y: auto; -webkit-overflow-scrolling: touch;">
   <div class="ambient" aria-hidden="true"></div>
