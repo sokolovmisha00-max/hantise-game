@@ -47,7 +47,34 @@
                     b.classList.remove('active');
                     b.style.borderColor = '#444';
                     b.style.color = '#fff';
-                });
+                
+            // Снимаем активный класс со всех
+            document.querySelectorAll('.type-btn').forEach(b => {
+                b.classList.remove('active');
+                b.style.borderColor = '#444';
+                b.style.color = '#fff';
+            });
+            
+            // Делаем кнопку активной
+            const target = e.currentTarget;
+            target.classList.add('active');
+            target.style.borderColor = '#e63946';
+            
+            currentGameType = target.dataset.type;
+            
+            // Переключаем доступные сценарии
+            const themeButtons = document.querySelectorAll('.theme-btn');
+            themeButtons.forEach(tb => {
+                const theme = tb.dataset.theme || '';
+                if (currentGameType === 'detective') {
+                    tb.style.display = theme.includes('detective') ? 'block' : 'none';
+                } else if (currentGameType === 'survival') {
+                    tb.style.display = theme.includes('survival') ? 'block' : 'none';
+                } else {
+                    tb.style.display = (!theme.includes('detective') && !theme.includes('survival')) ? 'block' : 'none';
+                }
+            });
+});
                 
                 // Делаем кнопку активной
                 const target = e.currentTarget;
@@ -4228,7 +4255,34 @@ detective_castle: {
         document.querySelectorAll('.type-btn').forEach(b => {
           b.classList.remove('active');
           b.style.borderColor = '#444';
-        });
+        
+            // Снимаем активный класс со всех
+            document.querySelectorAll('.type-btn').forEach(b => {
+                b.classList.remove('active');
+                b.style.borderColor = '#444';
+                b.style.color = '#fff';
+            });
+            
+            // Делаем кнопку активной
+            const target = e.currentTarget;
+            target.classList.add('active');
+            target.style.borderColor = '#e63946';
+            
+            currentGameType = target.dataset.type;
+            
+            // Переключаем доступные сценарии
+            const themeButtons = document.querySelectorAll('.theme-btn');
+            themeButtons.forEach(tb => {
+                const theme = tb.dataset.theme || '';
+                if (currentGameType === 'detective') {
+                    tb.style.display = theme.includes('detective') ? 'block' : 'none';
+                } else if (currentGameType === 'survival') {
+                    tb.style.display = theme.includes('survival') ? 'block' : 'none';
+                } else {
+                    tb.style.display = (!theme.includes('detective') && !theme.includes('survival')) ? 'block' : 'none';
+                }
+            });
+});
         
         const target = e.currentTarget;
         target.classList.add('active');
@@ -4410,7 +4464,34 @@ detective_castle: {
         document.querySelectorAll('.type-btn').forEach(b => {
           b.classList.remove('active');
           b.style.borderColor = '#444';
-        });
+        
+            // Снимаем активный класс со всех
+            document.querySelectorAll('.type-btn').forEach(b => {
+                b.classList.remove('active');
+                b.style.borderColor = '#444';
+                b.style.color = '#fff';
+            });
+            
+            // Делаем кнопку активной
+            const target = e.currentTarget;
+            target.classList.add('active');
+            target.style.borderColor = '#e63946';
+            
+            currentGameType = target.dataset.type;
+            
+            // Переключаем доступные сценарии
+            const themeButtons = document.querySelectorAll('.theme-btn');
+            themeButtons.forEach(tb => {
+                const theme = tb.dataset.theme || '';
+                if (currentGameType === 'detective') {
+                    tb.style.display = theme.includes('detective') ? 'block' : 'none';
+                } else if (currentGameType === 'survival') {
+                    tb.style.display = theme.includes('survival') ? 'block' : 'none';
+                } else {
+                    tb.style.display = (!theme.includes('detective') && !theme.includes('survival')) ? 'block' : 'none';
+                }
+            });
+});
         const target = e.currentTarget;
         target.classList.add('active');
         target.style.borderColor = '#e63946';
@@ -4664,7 +4745,34 @@ detective_castle: {
                     b.classList.remove('active');
                     b.style.borderColor = '#444';
                     b.style.color = '#fff';
-                });
+                
+            // Снимаем активный класс со всех
+            document.querySelectorAll('.type-btn').forEach(b => {
+                b.classList.remove('active');
+                b.style.borderColor = '#444';
+                b.style.color = '#fff';
+            });
+            
+            // Делаем кнопку активной
+            const target = e.currentTarget;
+            target.classList.add('active');
+            target.style.borderColor = '#e63946';
+            
+            currentGameType = target.dataset.type;
+            
+            // Переключаем доступные сценарии
+            const themeButtons = document.querySelectorAll('.theme-btn');
+            themeButtons.forEach(tb => {
+                const theme = tb.dataset.theme || '';
+                if (currentGameType === 'detective') {
+                    tb.style.display = theme.includes('detective') ? 'block' : 'none';
+                } else if (currentGameType === 'survival') {
+                    tb.style.display = theme.includes('survival') ? 'block' : 'none';
+                } else {
+                    tb.style.display = (!theme.includes('detective') && !theme.includes('survival')) ? 'block' : 'none';
+                }
+            });
+});
                 
                 // Делаем кнопку активной
                 const target = e.currentTarget;
