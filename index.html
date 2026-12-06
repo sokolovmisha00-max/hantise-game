@@ -1138,6 +1138,10 @@
     .end-role-role { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #cdbf9d; text-align: right; }
     .end-role-role.is-killer { color: #ff9aa2; }
     .end-role-role.is-detective { color: #9fd3ff; }
+    .lobby-players { width: min(100%, 420px); margin: 20px auto 0; display: grid; gap: 8px; text-align: left; }
+    .lobby-player-row { display: flex; justify-content: space-between; gap: 10px; padding: 10px 12px; border: 1px solid rgba(255,255,255,0.08); border-radius: 4px; background: rgba(255,255,255,0.03); color: #efe8da; font-size: 13px; }
+    .lobby-player-row span:last-child { color: #9fd3ff; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+
     .player-footer { padding: 10px 0 calc(16px + env(safe-area-inset-bottom)); color: #5f5966; font-size: 9px; letter-spacing: 0.08em; text-align: center; text-transform: uppercase; }
 
     .fatal-view { display: grid; place-items: center; min-height: 100svh; padding: 24px; }
@@ -1450,6 +1454,22 @@
     </header>
 
     <main class="player-main">
+      <section class="player-screen lobby-screen" data-player-screen="lobby" hidden>
+        <div class="player-sigil" aria-hidden="true"><span>◎</span></div>
+        <p class="eyebrow" style="justify-content:center">Лобби</p>
+        <h1 class="player-title">Ожидание начала игры</h1>
+        <p class="player-lead">Комната собрана. Когда ведущий нажмёт «Старт», игра начнётся и откроется твоя карточка.</p>
+        <div class="end-card" style="margin-top:20px;">
+          <span>Комната <b id="lobbyRoom">—</b></span>
+          <span>Игрок <b id="lobbyPlayer">—</b></span>
+        </div>
+        <div class="lobby-players" id="lobbyPlayers"></div>
+        <div class="player-actions">
+          <button class="player-btn player-btn--solid" type="button" id="refreshLobbyBtn">Обновить</button>
+        </div>
+        <p class="player-fineprint">Список обновляется автоматически.</p>
+      </section>
+
       <section class="player-screen player-screen--welcome" data-player-screen="welcome">
         <div class="player-sigil" aria-hidden="true"><span>✦</span></div>
         <p class="eyebrow" style="justify-content:center">Секретная роль ждёт</p>
@@ -1573,6 +1593,10 @@
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <audio id="sfxWinDetective" src="sounds/win_detective.mp3" preload="none"></audio>
+  <audio id="sfxWinKiller" src="sounds/win_killer.mp3" preload="none"></audio>
+  <audio id="sfxWinPlayers" src="sounds/win_players.mp3" preload="none"></audio>
 
   <script>
     "use strict";
@@ -2252,6 +2276,16 @@
           endPlayerGame();
           return;
         }
+        if (!roomIsStarted(state)) {
+          renderLobby();
+          showPlayerScreen("lobby", false);
+          return;
+        }
+        const lobbyVisibleEl = $("#playerView [data-player-screen=\"lobby\"]");
+        if (lobbyVisibleEl && !lobbyVisibleEl.hidden) {
+          const phase = playerContext.runtime.phase || "welcome";
+          showPlayerScreen(phase === "lobby" ? "welcome" : phase, true);
+        }
         if (state.event && state.event.id !== playerContext.runtime.lastEventId) {
           playerContext.runtime.lastEventId = state.event.id;
           savePlayerRuntime(playerContext.runtime);
@@ -2688,6 +2722,8 @@
         mode,
         theme,
         durationMs: durationForMode(mode),
+        rolesAssigned: true,
+        status: "waiting",
         createdAt: Date.now(),
         updatedAt: Date.now(),
         startedAt: null,
@@ -3092,17 +3128,24 @@
       fillPlayerTask();
       bindPlayerActions();
 
-      if (playerContext.roomState && !playerContext.roomState.endedAt) {
-        const status = playerContext.runtime.completed ? "done" : "playing";
-        updatePlayerStatus(status);
+      if (playerContext.roomState && !(playerContext.roomState.endedAt || playerContext.roomState.status === "ended")) {
+        const status = (!roomIsStarted(playerContext.roomState))
+          ? "connected"
+          : (playerContext.runtime.completed ? "done" : "playing");
+        updatePlayerStatus(status, true);
       }
 
       if (checkPlayerEnding()) return;
 
-      const startScreen = playerContext.runtime.phase === "game" && !playerContext.runtime.localEndsAt
-        ? "game"
-        : playerContext.runtime.phase;
-      showPlayerScreen(startScreen, false);
+      if (playerContext.roomState && !roomIsStarted(playerContext.roomState) && !(playerContext.roomState.endedAt || playerContext.roomState.status === "ended")) {
+        renderLobby();
+        showPlayerScreen("lobby", false);
+      } else {
+        const startScreen = playerContext.runtime.phase === "game" && !playerContext.runtime.localEndsAt
+          ? "game"
+          : playerContext.runtime.phase;
+        showPlayerScreen(startScreen, false);
+      }
       updatePlayerTimer();
       syncPlayerRoom(true);
 
@@ -3141,15 +3184,14 @@
       const detectiveTheme = isDetectiveTheme(ctx.theme);
 
       let sections;
-      if (detectiveTheme) {
+            if (detectiveTheme) {
         sections = [
-          { label: "Твоя роль", text: ctx.card.do, extraClass: "" },
-          { label: "Твоя цель", text: ctx.card.goal, extraClass: "" },
-          { label: "Мотив", text: ctx.card.motive, extraClass: "" },
-          { label: "Алиби", text: ctx.card.alibi, extraClass: "" },
-          { label: "Улика", text: ctx.card.clue, extraClass: "" },
-          { label: "Особенность", text: ctx.card.feature, extraClass: "" },
-          { label: "Важно", text: ctx.card.trap, extraClass: " task-section--trap" }
+          { label: "📖 Твоя история", text: ctx.card.backstory, extraClass: " task-section--story" },
+          { label: "🎯 Твоя цель", text: ctx.card.goal, extraClass: "" },
+          { label: "💭 Мотив", text: ctx.card.motive, extraClass: "" },
+          { label: "📍 Алиби", text: ctx.card.alibi, extraClass: "" },
+          { label: "🔍 Улика", text: ctx.card.clue, extraClass: "" },
+          { label: "⚠️ Особенность", text: ctx.card.feature, extraClass: " task-section--trap" }
         ].filter((section) => section.text);
       } else if (isEnchanted) {
         sections = [
@@ -3402,6 +3444,61 @@
         ["room","player","role","card","mode","theme"].forEach((k) => url.searchParams.delete(k));
         window.location.href = url.toString();
       });
+
+      const refreshLobbyBtn = $("#refreshLobbyBtn");
+      if (refreshLobbyBtn) refreshLobbyBtn.addEventListener("click", () => {
+        syncPlayerRoom(true);
+        renderLobby();
+        showToast("Обновлено");
+      });
+    }
+
+    function roomIsStarted(state) {
+      if (!state) return false;
+      return Boolean(state.startedAt) || state.status === "playing" || state.status === "ended";
+    }
+
+    function renderLobby() {
+      if (!playerContext) return;
+      const state = getPlayerRoomState() || {};
+      const roomEl = $("#lobbyRoom");
+      const playerEl = $("#lobbyPlayer");
+      const listEl = $("#lobbyPlayers");
+      if (roomEl) roomEl.textContent = playerContext.room || "—";
+      if (playerEl) playerEl.textContent = String(playerContext.player || "—");
+      const assignments = Array.isArray(state.assignments) ? state.assignments : [];
+      const statuses = state.statuses || {};
+      if (listEl) {
+        if (!assignments.length) {
+          listEl.innerHTML = '<div class="lobby-player-row"><span>Ожидание данных комнаты...</span><span></span></div>';
+        } else {
+          listEl.innerHTML = assignments.map((a) => {
+            const p = a.player;
+            const st = statuses[String(p)] || "not_joined";
+            const label = st === "connected" ? "подключился" : (st === "playing" ? "в игре" : (st === "done" ? "готов" : "не подключился"));
+            const me = Number(p) === Number(playerContext.player) ? " (вы)" : "";
+            return '<div class="lobby-player-row"><span>Игрок ' + escapeHtml(String(p)) + me + '</span><span>' + escapeHtml(label) + '</span></div>';
+          }).join("");
+        }
+      }
+    }
+
+    function syncPlayerLobbyState() {
+      if (!playerContext || playerContext.ended) return;
+      const state = getPlayerRoomState();
+      if (!state) return;
+      if (state.status === "ended" || state.endedAt) { endPlayerGame(); return; }
+      if (!roomIsStarted(state)) {
+        renderLobby();
+        showPlayerScreen("lobby", false);
+        return;
+      }
+      // started: if currently on lobby, move to normal flow
+      const lobbyVisible = !$("#playerView [data-player-screen=\"lobby\"]").hidden;
+      if (lobbyVisible) {
+        const phase = playerContext.runtime.phase || "welcome";
+        showPlayerScreen(phase === "lobby" ? "welcome" : phase, false);
+      }
     }
 
     function showPlayerScreen(name, persist = true) {
@@ -3620,9 +3717,24 @@
       }
     }
 
+    function playFinalSound(winner) {
+      const id = winner === "detective" ? "sfxWinDetective"
+        : (winner === "players" ? "sfxWinPlayers"
+        : ((winner === "killer" || winner === "possessed") ? "sfxWinKiller" : null));
+      if (!id) return;
+      const audio = document.getElementById(id);
+      if (!audio) return;
+      try {
+        audio.currentTime = 0;
+        const p = audio.play();
+        if (p && typeof p.catch === "function") p.catch(() => {});
+      } catch (e) { /* no sound file is fine */ }
+    }
+
     function endPlayerGame() {
       if (!playerContext) return;
-      if (!playerContext.ended) {
+      const firstEnd = !playerContext.ended;
+      if (firstEnd) {
         playerContext.ended = true;
         vibrate([100, 65, 100, 65, 220]);
       }
@@ -3631,6 +3743,10 @@
       showPlayerScreen("end", false);
       updatePlayerTimer();
       document.title = "Игра окончена — " + themeConfig(playerContext.theme).name;
+      if (firstEnd) {
+        const state = getPlayerRoomState() || {};
+        playFinalSound(state.winner);
+      }
     }
 
     function openPlayerTaskModal() {

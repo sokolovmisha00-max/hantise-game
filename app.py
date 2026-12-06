@@ -413,27 +413,32 @@ def play_area(identity: dict) -> None:
                     st.session_state["_game_html_sent"] = False
                     st.rerun()
             else:
-                col1, col2 = st.columns([1, 3])
-                with col1:
+                started = bool(state.get("startedAt"))
+                c1, c2, c3 = st.columns([1, 1, 3])
+                with c1:
+                    if not started:
+                        if st.button("Старт игры", key="host_start_game", type="primary"):
+                            state = game_store.start_game(room) or state
+                            st.rerun()
+                    else:
+                        st.caption("Игра уже запущена")
+                with c2:
                     if st.button("Завершить игру", key="host_end_game"):
                         reason, winner = _compute_outcome(state)
                         action = state.get("detectiveAction") or {}
                         decisive = action.get("outcome") == "success" and action.get("type") in ("accuse", "kill")
                         if decisive:
                             reason = "accusation" if action.get("type") == "accuse" else "kill"
-                            # winner already computed
                         else:
                             if game_store.normalize_theme(state.get("theme")).startswith("detective"):
-                                # No successful accusation: treat as timer/timeout outcome (killer survives).
                                 reason = "timer"
                                 winner = "killer"
                             else:
-                                # keep heuristic winner (players/possessed)
                                 reason = "manual"
                         state = game_store.end_game(room, reason=reason, winner=winner) or state
                         st.rerun()
-                with col2:
-                    st.caption("Завершение зафиксирует результат и покажет роли всем игрокам.")
+                with c3:
+                    st.caption("Старт переведёт игроков из лобби в игру. Завершение зафиксирует результат и покажет роли.")
 
     send_html = not st.session_state.get("_game_html_sent")
     if send_html:

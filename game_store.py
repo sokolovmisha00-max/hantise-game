@@ -24,7 +24,7 @@ from typing import Any
 _LOCK = threading.RLock()
 _ROOMS: dict[str, dict[str, Any]] = {}
 
-VALID_STATUSES = ("not_joined", "playing", "done")
+VALID_STATUSES = ("not_joined", "connected", "playing", "done")
 VALID_ROLES = ("enchanted", "disperser")
 VALID_MODES = ("classic", "blitz", "hardcore")
 VALID_THEMES = ("enchanted", "scifi", "mystic", "detective", "detective_castle")
@@ -50,6 +50,7 @@ _LIFECYCLE_FIELDS = (
     "mode",
     "theme",
     "durationMs",
+    "rolesAssigned",
     "createdAt",
     "startedAt",
     "endsAt",
@@ -190,8 +191,15 @@ def register_player(
         changed = False
         player_key = str(player_number)
         statuses = state.setdefault("statuses", {})
-        if statuses.get(player_key) not in ("playing", "done"):
-            statuses[player_key] = "playing"
+        current = statuses.get(player_key)
+        desired = "playing" if state.get("startedAt") and not state.get("endedAt") else "connected"
+        if current == "done":
+            desired = "done"
+        elif current == "playing" and not state.get("startedAt"):
+            # keep playing only if actually started; otherwise normalize to connected
+            desired = "connected"
+        if current != desired:
+            statuses[player_key] = desired
             changed = True
 
         now = _now_ms()
@@ -336,6 +344,44 @@ def save_room(
             state["updatedAt"] = _now_ms()
             state["rev"] = int(state.get("rev") or 0) + 1
 
+        return copy.deepcopy(state)
+
+
+def start_game(room: Any) -> dict[str, Any] | None:
+    """Mark room as started and move connected players to playing."""
+    key = normalize_room(room)
+    if not key:
+        return None
+    with _LOCK:
+        state = _ROOMS.get(key)
+        if state is None:
+            return None
+        if state.get("endedAt") or state.get("status") == "ended":
+            return copy.deepcopy(state)
+        now = _now_ms()
+        changed = False
+        if not state.get("startedAt"):
+            state["startedAt"] = now
+            duration = int(state.get("durationMs") or MODE_CONFIG[normalize_mode(state.get("mode"))]["duration_ms"])
+            state["endsAt"] = now + duration
+            changed = True
+        if state.get("status") != "playing":
+            state["status"] = "playing"
+            changed = True
+        statuses = state.setdefault("statuses", {})
+        for k, v in list(statuses.items()):
+            if v in ("connected", "not_joined"):
+                statuses[k] = "playing"
+                changed = True
+        # also ensure all assigned players have at least playing
+        for a in (state.get("assignments") or []):
+            pk = str(a.get("player"))
+            if pk and statuses.get(pk) in (None, "not_joined", "connected"):
+                statuses[pk] = "playing"
+                changed = True
+        if changed:
+            state["updatedAt"] = now
+            state["rev"] = int(state.get("rev") or 0) + 1
         return copy.deepcopy(state)
 
 
