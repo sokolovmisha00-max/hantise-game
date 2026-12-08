@@ -7,79 +7,7 @@
   <meta name="description" content="Зачарованные — тайная игра для компании из 6–12 человек. QR-коды, секретные роли и 30 минут на игру.">
   <title>Зачарованные — игра для компании</title>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js">
-        function hidePlayerCard() {
-            // Ищем экран игрока (обычно это div с id="gamePlayerScreen" или похожий)
-            const card = document.getElementById('gamePlayerScreen') || document.querySelector('.player-screen') || document.querySelector('.player-card');
-            if (card) {
-                card.classList.add('hidden-card');
-                document.querySelector('.btn-hide').style.display = 'none';
-                document.getElementById('showCardBtn').style.display = 'block';
-            }
-        }
-
-        function showPlayerCard() {
-            const card = document.getElementById('gamePlayerScreen') || document.querySelector('.player-screen') || document.querySelector('.player-card');
-            if (card) {
-                card.classList.remove('hidden-card');
-                document.querySelector('.btn-hide').style.display = 'block';
-                document.getElementById('showCardBtn').style.display = 'none';
-            }
-        }
-
-        // Обновление таймера ведущего
-        function updateHostTimerDisplay(seconds) {
-            const display = document.getElementById('hostTimerDisplay');
-            if (display) {
-                const mins = Math.floor(seconds / 60);
-                const secs = seconds % 60;
-                display.textContent = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-            }
-        }
-
-    
-        let currentGameType = 'filler';
-
-        document.querySelectorAll('.type-btn').forEach(btn => {
-            btn.addEventListener('click', (e) => {
-                // Снимаем активный класс со всех
-                document.querySelectorAll('.type-btn').forEach(b => {
-                    b.classList.remove('active');
-                    b.style.borderColor = '#444';
-                    b.style.color = '#fff';
-                });
-                
-                // Делаем кнопку активной
-                const target = e.currentTarget;
-                target.classList.add('active');
-                target.style.borderColor = '#e63946';
-                
-                currentGameType = target.dataset.type;
-                
-                // Переключаем доступные сценарии
-                const themeButtons = document.querySelectorAll('.theme-btn, [data-theme]');
-                themeButtons.forEach(tb => {
-                    const theme = tb.dataset.theme || '';
-                    if (currentGameType === 'detective') {
-                        // Показываем только детективы
-                        if (theme.includes('detective')) {
-                            tb.style.display = 'block';
-                        } else {
-                            tb.style.display = 'none';
-                        }
-                    } else {
-                        // Показываем только филлеры
-                        if (!theme.includes('detective')) {
-                            tb.style.display = 'block';
-                        } else {
-                            tb.style.display = 'none';
-                        }
-                    }
-                });
-            });
-        });
-
-</script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <style>
     :root {
       --bg: #0a0a0f;
@@ -1459,231 +1387,172 @@
       }
     }
   
-        .btn-primary, .btn-start {
-            color: #000000 !important; 
-            font-weight: 900 !important;
-            font-size: 18px !important;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            text-shadow: none !important;
-        }
-        /* Если кнопка реализована через <button> или <a> */
-        button, a.btn, .qr-btn {
-            color: #ffffff !important;
-        }
+    /* --- Setup extras: story, game type, scenarios --- */
+    .player-card { transition: transform 0.3s ease, opacity 0.3s ease; }
+    .player-card.hidden-card { opacity: 0; transform: scale(0.9); pointer-events: none; }
+    .btn-hide {
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--muted-strong);
+      border: 1px solid var(--border);
+      padding: 10px;
+      border-radius: 10px;
+      margin-top: 15px;
+      cursor: pointer;
+      width: 100%;
+    }
+    .btn-show {
+      background: var(--red);
+      color: #fff;
+      border: none;
+      padding: 15px;
+      border-radius: 10px;
+      font-size: 1.1rem;
+      cursor: pointer;
+      width: 100%;
+      display: none;
+    }
+    .host-timer { font-size: 2.4rem; font-weight: 700; text-align: center; color: var(--red); }
 
+    .setup-intro {
+      position: relative;
+      margin: 22px 0 20px;
+      padding: 18px 18px 16px;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background:
+        linear-gradient(145deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.012) 60%, rgba(var(--red-rgb), 0.05)),
+        rgba(0, 0, 0, 0.18);
+    }
+    .setup-intro::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 16px;
+      bottom: 16px;
+      width: 3px;
+      border-radius: 0 3px 3px 0;
+      background: linear-gradient(180deg, var(--red), rgba(var(--red-rgb), 0.15));
+    }
+    .setup-intro-kicker {
+      margin: 0 0 8px;
+      color: var(--muted);
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+    .setup-intro-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 8px;
+      color: var(--text);
+      font-family: var(--display);
+      font-size: 19px;
+      font-weight: 600;
+      line-height: 1.15;
+    }
+    .setup-intro-title::before { content: "\1F4DC"; font-size: 14px; }
+    .story-text {
+      margin: 0 0 14px;
+      color: var(--muted-strong);
+      font-size: 12px;
+      line-height: 1.65;
+      font-style: italic;
+    }
+    .location-caption {
+      margin: 0 0 6px;
+      color: var(--muted);
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+    .location-list { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; }
+    .location-list li {
+      position: relative;
+      padding-left: 15px;
+      color: var(--muted-strong);
+      font-size: 11px;
+      line-height: 1.5;
+    }
+    .location-list li::before { content: "\2022"; position: absolute; left: 2px; color: var(--red); }
 
-        
+    .setup-group { margin: 20px 0; }
+    .setup-group-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 0 0 8px;
+      color: var(--muted);
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+    .setup-group-label .setup-step { color: var(--muted); font-weight: 600; letter-spacing: 0.06em; text-transform: none; }
+    .game-type-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .game-type-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      min-height: 96px;
+      padding: 12px 11px;
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      background: rgba(0, 0, 0, 0.2);
+      color: var(--muted-strong);
+      font-family: var(--sans);
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 150ms ease, background 150ms ease, color 150ms ease, transform 150ms ease, box-shadow 150ms ease;
+    }
+    .game-type-btn:hover { border-color: var(--border-strong); background: rgba(255, 255, 255, 0.05); color: var(--text); transform: translateY(-1px); }
+    .game-type-btn.active {
+      border-color: rgba(var(--red-rgb), 0.62);
+      background: rgba(var(--red-rgb), 0.09);
+      color: var(--text);
+      box-shadow: 0 10px 26px rgba(var(--red-rgb), 0.16);
+    }
+    .game-type-btn:focus-visible { outline: 2px solid rgba(var(--red-rgb), 0.55); outline-offset: 2px; }
+    .game-type-icon { font-size: 18px; line-height: 1; }
+    .game-type-title { font-size: 11px; font-weight: 800; letter-spacing: 0.02em; line-height: 1.25; }
+    .game-type-desc { font-size: 9px; line-height: 1.35; color: var(--muted); }
+    .game-type-btn.active .game-type-desc { color: var(--muted-strong); }
 
+    .scenario-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
+    .scenario-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 3px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      background: rgba(0, 0, 0, 0.18);
+      color: var(--muted-strong);
+      font-family: var(--sans);
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 150ms ease, background 150ms ease, color 150ms ease;
+    }
+    .scenario-btn:hover { border-color: var(--border-strong); background: rgba(255, 255, 255, 0.05); color: var(--text); }
+    .scenario-btn.active { border-color: rgba(var(--blue-rgb), 0.65); background: rgba(var(--blue-rgb), 0.09); color: var(--text); }
+    .scenario-btn:focus-visible { outline: 2px solid rgba(var(--blue-rgb), 0.55); outline-offset: 2px; }
+    .scenario-name { font-size: 11px; font-weight: 800; }
+    .scenario-note { font-size: 9px; line-height: 1.35; color: var(--muted); }
+    .scenario-btn.active .scenario-note { color: var(--muted-strong); }
 
-        #generateBtn {
-            font-size: 14px !important; /* Еще меньше шрифт */
-            padding: 12px 10px !important;
-            letter-spacing: 0px !important;
-            white-space: nowrap !important; /* Запрещаем перенос */
-            width: 100% !important;
-            box-sizing: border-box !important;
-            display: flex !important;
-            justify-content: center !important;
-            align-items: center !important;
-        }
+    .setup-submit { margin-top: 18px; }
 
-</style>
-
-    <style>
-      #hostIntroBlock {
-        margin: 20px 0;
-        padding: 20px;
-        background: rgba(255,255,255,0.03);
-        border-left: 4px solid #e63946;
-        border-radius: 8px;
-      }
-    
-        .btn-primary, .btn-start {
-            color: #000000 !important; 
-            font-weight: 900 !important;
-            font-size: 18px !important;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            text-shadow: none !important;
-        }
-        /* Если кнопка реализована через <button> или <a> */
-        button, a.btn, .qr-btn {
-            color: #ffffff !important;
-        }
-
-
-        
-
-
-        #generateBtn {
-            font-size: 14px !important; /* Еще меньше шрифт */
-            padding: 12px 10px !important;
-            letter-spacing: 0px !important;
-            white-space: nowrap !important; /* Запрещаем перенос */
-            width: 100% !important;
-            box-sizing: border-box !important;
-            display: flex !important;
-            justify-content: center !important;
-            align-items: center !important;
-        }
-
-</style>
-
-
-    <style>
-      /* Делаем правую панель шире и добавляем отступы */
-      .host-layout, .dashboard-grid, .main-grid, .layout-grid {
-        display: grid !important;
-        grid-template-columns: 1fr minmax(400px, 480px) !important; /* Правая колонка от 400 до 480px */
-        gap: 40px !important;
-        align-items: start !important;
-        max-width: 1600px;
-        margin: 0 auto;
-        padding: 40px 20px;
-      }
-      
-      /* Убираем жесткие ограничения ширины у правой панели, если они есть */
-      .sidebar, .right-panel, .controls-panel, .host-controls {
-        width: 100% !important;
-        max-width: 100% !important;
-        min-width: 0 !important;
-        padding: 24px !important;
-        box-sizing: border-box;
-      }
-
-      /* Добавляем воздух блоку сюжета */
-      #hostIntroBlock {
-        margin-bottom: 30px !important;
-        padding: 24px !important;
-      }
-
-      /* Уменьшаем заголовок слева, чтобы он не был гигантским */
-      .hero-title, h1.hero, .main-title {
-        font-size: clamp(3rem, 6vw, 5rem) !important;
-        line-height: 1.1 !important;
-      }
-
-      /* Адаптивность для ноутбуков (если экран меньше 1200px) */
-      @media (max-width: 1200px) {
-        .host-layout, .dashboard-grid, .main-grid, .layout-grid {
-          grid-template-columns: 1fr !important; /* Складываем в одну колонку */
-          gap: 30px !important;
-        }
-      }
-    
-        .btn-primary, .btn-start {
-            color: #000000 !important; 
-            font-weight: 900 !important;
-            font-size: 18px !important;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            text-shadow: none !important;
-        }
-        /* Если кнопка реализована через <button> или <a> */
-        button, a.btn, .qr-btn {
-            color: #ffffff !important;
-        }
-
-
-        
-
-
-        #generateBtn {
-            font-size: 14px !important; /* Еще меньше шрифт */
-            padding: 12px 10px !important;
-            letter-spacing: 0px !important;
-            white-space: nowrap !important; /* Запрещаем перенос */
-            width: 100% !important;
-            box-sizing: border-box !important;
-            display: flex !important;
-            justify-content: center !important;
-            align-items: center !important;
-        }
-
-</style>
-
-
-        <style>
-            .host-timer {
-                font-size: 3rem;
-                font-weight: bold;
-                text-align: center;
-                color: #e63946;
-                margin: 20px 0;
-                text-shadow: 0 0 10px rgba(230, 57, 70, 0.5);
-            }
-            .player-card {
-                transition: transform 0.3s ease, opacity 0.3s ease;
-            }
-            .player-card.hidden-card {
-                opacity: 0;
-                transform: scale(0.9);
-                pointer-events: none;
-            }
-            .btn-hide {
-                background: #333;
-                color: #fff;
-                border: 1px solid #555;
-                padding: 10px;
-                border-radius: 8px;
-                margin-top: 15px;
-                cursor: pointer;
-                width: 100%;
-            }
-            .btn-show {
-                background: #e63946;
-                color: #fff;
-                border: none;
-                padding: 15px;
-                border-radius: 8px;
-                font-size: 1.2rem;
-                cursor: pointer;
-                width: 100%;
-                display: none;
-            }
-        
-        .btn-primary, .btn-start {
-            color: #000000 !important; 
-            font-weight: 900 !important;
-            font-size: 18px !important;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            text-shadow: none !important;
-        }
-        /* Если кнопка реализована через <button> или <a> */
-        button, a.btn, .qr-btn {
-            color: #ffffff !important;
-        }
-
-
-        
-
-
-        #generateBtn {
-            font-size: 14px !important; /* Еще меньше шрифт */
-            padding: 12px 10px !important;
-            letter-spacing: 0px !important;
-            white-space: nowrap !important; /* Запрещаем перенос */
-            width: 100% !important;
-            box-sizing: border-box !important;
-            display: flex !important;
-            justify-content: center !important;
-            align-items: center !important;
-        }
-
+    @media (max-width: 560px) {
+      .game-type-grid { grid-template-columns: 1fr; }
+      .game-type-btn { min-height: 0; flex-direction: row; flex-wrap: wrap; align-items: center; }
+      .game-type-icon { font-size: 16px; }
+      .game-type-desc { flex-basis: 100%; padding-left: 24px; }
+    }
 </style>
 </head>
 <body style="overflow-y: auto; -webkit-overflow-scrolling: touch;">
@@ -1765,43 +1634,41 @@
               <span>Тема игры</span>
               <span id="themeLabel">Фэнтези</span>
             </label>
-            <div id="hostIntroBlock" style="margin: 20px 0; padding: 20px; background: rgba(255,255,255,0.05); border-left: 4px solid #e63946; border-radius: 8px;">
-          <h3 style="margin-top: 0; color: #e63946;">📜 Сюжет и локации</h3>
-          <p id="hostIntroText" style="font-size: 16px; line-height: 1.6; color: #ddd; font-style: italic; margin-bottom: 15px;"></p>
-          
-          <h4 style="margin-top: 15px; color: #a8dadc;">📍 Карта комнат</h4>
-          <ul id="hostLocationsList" style="color: #ccc; font-size: 14px; line-height: 1.8; margin-left: 20px;"></ul>
-        </div>
-        
-        <div class="theme-selector" style="flex-direction: column; gap: 20px; margin-bottom: 20px;">
-      <div>
-        <p style="font-size: 14px; color: #aaa; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px;">Шаг 1: Выберите тип игры</p>
-        <div style="display: flex; gap: 10px;">
-          <button class="type-btn active" data-type="filler" style="flex: 1; padding: 15px; background: #222; border: 2px solid #e63946; color: #fff; border-radius: 8px; cursor: pointer; text-align: left;">
-            <strong style="display: block; font-size: 16px; margin-bottom: 4px;">🔮 Зачарованные</strong>
-            <span style="font-size: 12px; color: #aaa;">Филлерные задания</span>
-          </button>
-          <button class="type-btn" data-type="detective" style="flex: 1; padding: 15px; background: #222; border: 2px solid #444; color: #fff; border-radius: 8px; cursor: pointer; text-align: left;">
-            <strong style="display: block; font-size: 16px; margin-bottom: 4px;">🕵️ Детектив</strong>
-            <span style="font-size: 12px; color: #aaa;">Ролевая игра</span>
-          </button>
-            <button class="type-btn" data-type="survival" style="flex: 1; padding: 15px; background: #222; border: 2px solid #444; color: #fff; border-radius: 8px; cursor: pointer; font-weight: bold; transition: 0.2s;">
-                🩸 Выживание
-                <br><span style="font-size: 12px; color: #aaa; font-weight: normal;">Хоррор</span>
-            </button>
-        </div>
-      </div>
+            <div class="setup-intro" id="hostIntroBlock">
+              <p class="setup-intro-kicker">Сюжет и локации</p>
+              <h3 class="setup-intro-title" id="hostIntroTitle">Зачарованные</h3>
+              <p class="story-text" id="hostIntroText"></p>
+              <p class="location-caption">Карта комнат</p>
+              <ul class="location-list" id="hostLocationsList"></ul>
+            </div>
 
-      <div id="scenarioBlock">
-        <p style="font-size: 14px; color: #aaa; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px;">Шаг 2: Выберите сценарий</p>
-        <div class="theme-selector" id="scenarioButtons" style="margin: 0; gap: 10px;"></div>
-      </div>
-    </div>
-            <button class="btn btn--primary btn--wide" type="submit" id="generateBtn">🚀 СГЕНЕРИРОВАТЬ QR-КОДЫ
-              <div class="host-timer" id="hostTimerDisplay">30:00</div>
+            <div class="setup-group" id="gameTypeBlock">
+              <p class="setup-group-label"><span>Шаг 1 · Тип игры</span><span class="setup-step" id="gameTypeHint">выберите формат</span></p>
+              <div class="game-type-grid" id="gameTypeButtons" role="group" aria-label="Тип игры">
+                <button class="game-type-btn active" type="button" data-type="filler" aria-pressed="true">
+                  <span class="game-type-icon" aria-hidden="true">🔮</span>
+                  <span class="game-type-title">Зачарованные</span>
+                  <span class="game-type-desc">Чары, задания, спасение</span>
+                </button>
+                <button class="game-type-btn" type="button" data-type="detective" aria-pressed="false">
+                  <span class="game-type-icon" aria-hidden="true">🕵️</span>
+                  <span class="game-type-title">Детектив</span>
+                  <span class="game-type-desc">Убийца, детектив, улики</span>
+                </button>
+                <button class="game-type-btn" type="button" data-type="survival" aria-pressed="false">
+                  <span class="game-type-icon" aria-hidden="true">🩸</span>
+                  <span class="game-type-title">Выживание</span>
+                  <span class="game-type-desc">Хоррор, тьма, последний шанс</span>
+                </button>
+              </div>
+            </div>
 
-        <button id="btnStartGame" class="btn-primary" onclick="startHostGame()" style="margin-top: 10px; background: #a8dadc; color: #0a0a0f; padding: 10px; border-radius: 8px; border: none; width: 100%; font-weight: bold;">▶ НАЧАТЬ ИГРУ</button>
-            </button>
+            <div class="setup-group" id="scenarioBlock">
+              <p class="setup-group-label"><span>Шаг 2 · Сценарий</span><span class="setup-step" id="scenarioHint">выберите локацию</span></p>
+              <div class="scenario-grid" id="scenarioButtons" role="group" aria-label="Сценарий"></div>
+            </div>
+
+            <button class="btn btn--primary btn--wide setup-submit" type="submit" id="generateBtn">Сгенерировать QR-коды</button>
             <p class="setup-hint" id="setupHint">Роли распределятся случайно: около 60% зачарованных и 40% рассеивателей.</p>
           </form>
           <div class="hosting-warning" id="hostingWarning" hidden></div>
@@ -2043,7 +1910,6 @@
         hint: "15 минут. У каждого рассеивателя только одна попытка спасения.",
         rules: "Цель — спасти 60% зачарованных. У рассеивателя одна попытка: ошибся — заразился."
       },
-      chaos: { duration: 30 * 60 * 1000, hint: "Хаос: Каждые 5 минут правила меняются! Следите за экраном." },
   hardcore: {
         label: "Хардкор",
         short: "Хардкор",
@@ -2130,63 +1996,21 @@
         footer: "Восточный экспресс · не выдавай себя"
       },
       detective_mousetrap: {
-      title: "Мышеловка",
-      intro: "Снегопад отрезал пансион от внешнего мира. В гостиной найден труп хозяйки. Убийца — один из постояльцев. У вас есть 25 минут, пока не приедет полиция. Найдите его.",
-    },
-    detective_mousetrap: {
-  possessed: [
-    {
-      name: "Миссис Бойл, 50 лет",
-      glyph: "🔪",
-      backstory: "Ты — властная хозяйка пансиона. Ты убила человека, который слишком много знал о твоём прошлом. Ты не привыкла отчитываться перед кем-либо.",
-      motive: "Он шантажировал тебя.",
-      alibi: "Я была на кухне.",
-      feature: "Ты постоянно поправляешь очки.",
-      goal: "Выжить до конца игры. Не дай себя обвинить."
-    }
-  ],
-  dispersers: [
-    {
-      name: "Сержант Троттер, 40 лет",
-      glyph: "🔍",
-      backstory: "Ты — полицейский, который прибыл на лыжах, чтобы расследовать убийство. Ты должен скрывать, кто ты, иначе убийца попытается тебя устранить.",
-      motive: "Ты здесь, чтобы найти правду.",
-      alibi: "Я прибыл на лыжах.",
-      feature: "Ты замечаешь всё, но не говоришь лишнего.",
-      goal: "Найти убийцу и обвинить его."
-    },
-    {
-      name: "Молли Рэлстон, 25 лет",
-      glyph: "🧹",
-      backstory: "Ты — молодая хозяйка пансиона. Ты видела, как кто-то выходил из гостиной, но боишься говорить.",
-      motive: "Ты хочешь защитить свою репутацию.",
-      alibi: "Я была в своей комнате.",
-      feature: "Ты постоянно нервно оглядываешься.",
-      clue: "Ты видела, как кто-то выходил из гостиной в 21:15. У него были грязные ботинки.",
-      goal: "Найди доказательства невиновности своего мужа."
-    },
-    {
-      name: "Джайлз Рэлстон, 30 лет",
-      glyph: "🎩",
-      backstory: "Ты — муж Молли. Ты слышал спор между хозяйкой и гостем, но не знаешь, кто был прав.",
-      motive: "Ты хочешь защитить жену.",
-      alibi: "Я был в подвале.",
-      feature: "Ты постоянно теребишь галстук.",
-      clue: "Ты слышал, как кто-то угрожал хозяйке в 20:50.",
-      goal: "Выясни, кто угрожал хозяйке."
-    },
-    {
-      name: "Кристофер Рен, 35 лет",
-      glyph: "📜",
-      backstory: "Ты — странный постоялец с тёмным прошлым. Ты знаешь о тайнах других гостей, но скрываешь свои.",
-      motive: "Ты хочешь скрыть своё прошлое.",
-      alibi: "Я был в своей комнате.",
-      feature: "Ты говоришь только шёпотом.",
-      clue: "Ты видел, как кто-то выходил из гостиной, и у него был красный платок.",
-      goal: "Узнай, кто из гостей знает твою тайну."
-    }
-  ]
-},
+        intro: "Снегопад отрезал пансион от внешнего мира. В гостиной найден труп хозяйки. Убийца — один из постояльцев. У вас есть 25 минут, пока не приедет полиция. Найдите его.",
+        label: "Детектив",
+        name: "Мышеловка",
+        display: "МЫШЕЛОВКА",
+        heroHtml: "Мыше<span>ловка</span>",
+        leadHtml: "Снег отрезал пансион. <strong>Убийца</strong> среди постояльцев, а <strong>детектив</strong> должен найти его до приезда полиции.",
+        possessedLabel: "УБИЙЦА",
+        disperserLabel: "СВИДЕТЕЛЬ",
+        possessedName: "Убийца",
+        disperserName: "Свидетель",
+        possessedPlural: "убийца",
+        disperserPlural: "свидетелей",
+        possessedTarget: "убийцу",
+        footer: "Мышеловка · не выдавай себя"
+      },
 detective_castle: {
       intro: "Вы — гости в старинном замке. За окном бушует буря. Хозяин замка, лорд Блэквуд, не вышел к ужину. Слуга нашёл его в библиотеке — мёртвым. Двери замка заперты, мост поднят. Убийца — среди вас.",
         label: "Детектив",
@@ -2202,6 +2026,22 @@ detective_castle: {
         disperserPlural: "свидетелей",
         possessedTarget: "убийцу",
         footer: "Убийство в Замке · найди правду"
+      },
+      survival: {
+        intro: "Вы очнулись в глухом лесу без карты и связи. Костёр почти погас, а за деревьями что-то движется. Среди вас — Тени, которые помнят эту чащу лучше живых. Выжившие должны продержаться до рассвета и найти выход из леса.",
+        label: "Выживание",
+        name: "Ночь в лесу",
+        display: "НОЧЬ В ЛЕСУ",
+        heroHtml: "Ночь в <span>лесу</span>",
+        leadHtml: "Тьма сгущается. <strong>Тени</strong> уже среди вас, а <strong>выжившие</strong> должны дожить до рассвета и найти дорогу из чащи.",
+        possessedLabel: "ТЕНЬ",
+        disperserLabel: "ВЫЖИВШИЙ",
+        possessedName: "Тень",
+        disperserName: "Выживший",
+        possessedPlural: "теней",
+        disperserPlural: "выживших",
+        possessedTarget: "тень",
+        footer: "Ночь в лесу · доживи до рассвета"
       }
     };
     const DEFAULT_THEME = "enchanted";
@@ -2427,6 +2267,128 @@ detective_castle: {
             trap: "Ты не должен раскрывать свою личную цель."
           }
         ]
+      },
+
+      detective_mousetrap: {
+        possessed: [
+          {
+            name: "Миссис Бойл, 50 лет",
+            glyph: "🔪",
+            backstory: "Ты — властная хозяйка пансиона. Ты убила человека, который слишком много знал о твоём прошлом. Ты не привыкла отчитываться перед кем-либо.",
+            motive: "Он шантажировал тебя.",
+            alibi: "Я была на кухне.",
+            feature: "Ты постоянно поправляешь очки.",
+            goal: "Выжить до конца игры. Не дай себя обвинить.",
+            do: "Ты убила. Твоя цель — выжить и не быть обвинённой.",
+            cure: "Если детектив обвинит тебя — ты проиграла.",
+            trap: "Ты можешь убить детектива, если останешься с ним наедине. Но ты не знаешь, кто он."
+          }
+        ],
+        dispersers: [
+          {
+            name: "Сержант Троттер, 40 лет",
+            glyph: "🔍",
+            backstory: "Ты — полицейский, который прибыл на лыжах, чтобы расследовать убийство. Ты должен скрывать, кто ты, иначе убийца попытается тебя устранить.",
+            motive: "Ты здесь, чтобы найти правду.",
+            alibi: "Я прибыл на лыжах.",
+            feature: "Ты замечаешь всё, но не говоришь лишнего.",
+            goal: "Найти убийцу и обвинить его.",
+            do: "Ты — скрытый детектив. Найди убийцу, не выдавая себя.",
+            cure: "В конце игры обвини убийцу. Если угадаешь — победа.",
+            trap: "Если убийца поймёт, кто ты, он может убить тебя наедине."
+          },
+          {
+            name: "Молли Рэлстон, 25 лет",
+            glyph: "🧹",
+            backstory: "Ты — молодая хозяйка пансиона. Ты видела, как кто-то выходил из гостиной, но боишься говорить.",
+            motive: "Ты хочешь защитить свою репутацию.",
+            alibi: "Я была в своей комнате.",
+            feature: "Ты постоянно нервно оглядываешься.",
+            clue: "Ты видела, как кто-то выходил из гостиной в 21:15. У него были грязные ботинки.",
+            goal: "Найди доказательства невиновности своего мужа.",
+            do: "Ты — гость. У тебя есть улика.",
+            cure: "Поделись уликой с детективом.",
+            trap: "Ты не должен раскрывать свою личную цель."
+          },
+          {
+            name: "Джайлз Рэлстон, 30 лет",
+            glyph: "🎩",
+            backstory: "Ты — муж Молли. Ты слышал спор между хозяйкой и гостем, но не знаешь, кто был прав.",
+            motive: "Ты хочешь защитить жену.",
+            alibi: "Я был в подвале.",
+            feature: "Ты постоянно теребишь галстук.",
+            clue: "Ты слышал, как кто-то угрожал хозяйке в 20:50.",
+            goal: "Выясни, кто угрожал хозяйке.",
+            do: "Ты — гость. У тебя есть улика.",
+            cure: "Поделись уликой с детективом.",
+            trap: "Ты не должен раскрывать свою личную цель."
+          },
+          {
+            name: "Кристофер Рен, 35 лет",
+            glyph: "📜",
+            backstory: "Ты — странный постоялец с тёмным прошлым. Ты знаешь о тайнах других гостей, но скрываешь свои.",
+            motive: "Ты хочешь скрыть своё прошлое.",
+            alibi: "Я был в своей комнате.",
+            feature: "Ты говоришь только шёпотом.",
+            clue: "Ты видел, как кто-то выходил из гостиной, и у него был красный платок.",
+            goal: "Узнай, кто из гостей знает твою тайну.",
+            do: "Ты — гость. У тебя есть улика.",
+            cure: "Поделись уликой с детективом.",
+            trap: "Ты не должен раскрывать свою личную цель."
+          }
+        ]
+      },
+
+      survival: {
+        possessed: [
+          {
+            name: "Тень из Чащи",
+            glyph: "🌲",
+            backstory: "Ты — древняя тень, что живёт между деревьями. Ты не помнишь, кем был, и забираешь память у тех, кто остаётся в лесу слишком долго.",
+            do: "Говори только шёпотом и повторяй последние слова собеседника.",
+            cure: "Назови её настоящее имя — «Первый Путник» — и дотронься до плеча.",
+            trap: "Ошибёшься с именем — сам теряешь память."
+          },
+          {
+            name: "Холодный След",
+            glyph: "❄️",
+            backstory: "Ты — тот, кто замёрз здесь много лет назад. Теперь ты идёшь за живыми, чтобы согреться их страхом.",
+            do: "Стой неподвижно, пока кто-то не пройдёт мимо, затем следуй за ним.",
+            cure: "Скажи «Огонь» и покажи живое пламя (спичку, фонарик).",
+            trap: "Отступишь от огня — замерзаешь сам."
+          },
+          {
+            name: "Голос в Темноте",
+            glyph: "🌑",
+            backstory: "Ты — голос, который зовёт заблудившихся с дороги. Ты обещаешь тепло и выход, но уводишь глубже в чащу.",
+            do: "Зови кого-нибудь по имени и проси подойти ближе.",
+            cure: "Ответь «Я слышу тебя» и не двигайся с места.",
+            trap: "Подойдёшь — заблудишься окончательно."
+          }
+        ],
+        dispersers: [
+          {
+            name: "Светоносный",
+            glyph: "🔦",
+            backstory: "Ты — хранитель фонаря. Пока горит твой свет, лес не может забрать всех сразу.",
+            do: "Освети Тень из Чащи и назови её имя.",
+            fail: "Не успеешь — тьма забирает твой свет."
+          },
+          {
+            name: "Следопыт",
+            glyph: "🧭",
+            backstory: "Ты — тот, кто читает следы как книгу. Ты знаешь, куда идти, но не всегда успеваешь.",
+            do: "Покажи Холодному Следу верную дорогу и назови направление.",
+            fail: "Собьёшься — сам пойдёшь по кругу."
+          },
+          {
+            name: "Хранитель Огня",
+            glyph: "🔥",
+            backstory: "Ты — тот, кто поддерживает костёр у лагеря. Твой огонь — единственное, чего боится темнота.",
+            do: "Скажи Голосу в Темноте «Огонь зовёт» и удержи его взгляд.",
+            fail: "Отведёшь взгляд — голос уводит тебя."
+          }
+        ]
       }
     };
     const events = [
@@ -2474,6 +2436,7 @@ detective_castle: {
 
     const STATUS_LABELS = {
       not_joined: "не подключился",
+      connected: "подключился",
       playing: "в игре",
       done: "выполнил"
     };
@@ -2643,7 +2606,7 @@ detective_castle: {
       if (setupHint) {
         setupHint.textContent = isDetectiveTheme(key)
           ? "Роли распределятся случайно: 1 убийца, 1 детектив и свидетели с уликами."
-          : "Роли распределятся случайно: около 60% зачарованных и 40% рассеивателей.";
+          : "Роли распределятся случайно: " + config.possessedPlural + " и " + config.disperserPlural + ".";
       }
       const hostFooter = $(".game-footer span");
       if (hostFooter) hostFooter.textContent = "«" + config.name + "» · синхронизация через сервер";
@@ -3144,6 +3107,7 @@ detective_castle: {
           try { localStorage.setItem(LAST_THEME_KEY, currentTheme); } catch (error) { /* optional */ }
         }
       }
+      window.__hostSelectTheme = selectTheme;
 
       $$("#themeSelector .theme-btn").forEach((button) => {
         button.addEventListener("click", () => {
@@ -3355,7 +3319,7 @@ detective_castle: {
     function cyclePlayerStatus(playerNumber) {
       if (!hostState) return;
       const current = hostState.statuses[playerNumber] || "not_joined";
-      const order = ["not_joined", "playing", "done"];
+      const order = ["not_joined", "connected", "playing", "done"];
       const next = order[(order.indexOf(current) + 1) % order.length];
       hostState.statuses[playerNumber] = next;
       saveRoom(hostState, { statusOverrides: { [playerNumber]: next } });
@@ -4329,40 +4293,6 @@ detective_castle: {
     }
   
 
-    // Логика выбора типа игры
-    document.querySelectorAll('.type-btn').forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        // Только переключаем активный класс
-        document.querySelectorAll('.type-btn').forEach(b => {
-          b.classList.remove('active');
-          b.style.borderColor = '#444';
-        });
-        
-        const target = e.currentTarget;
-        target.classList.add('active');
-        target.style.borderColor = '#e63946';
-        
-        const type = target.dataset.type;
-        const isDetectiveTheme = currentTheme === 'detective' || currentTheme === 'detective_castle';
-        
-        // Сбрасываем тему, только если текущая НЕ подходит под выбранный тип
-        if (type === 'detective' && !isDetectiveTheme) {
-          currentTheme = 'detective';
-        } else if (type === 'filler' && isDetectiveTheme) {
-          currentTheme = 'enchanted';
-        }
-        
-        // Обновляем localStorage и сюжет
-        if (typeof localStorage !== 'undefined') localStorage.setItem('lastTheme', currentTheme);
-        if (typeof updateHostIntro === 'function') updateHostIntro(currentTheme);
-        
-        // Перерисовываем кнопки сценариев (но НЕ ЗАПУСКАЕМ игру)
-        if (typeof renderScenarioButtons === 'function') renderScenarioButtons(type);
-      });
-    });
-    
-    // Инициализация при загрузке (если тема уже выбрана)
-    // ... (можно добавить, но пока оставим так)
 
 
 
@@ -4430,130 +4360,137 @@ detective_castle: {
       scifi: "Гостиная — Мостик. Кухня — Реактор. Спальня — Медотсек.",
       mystic: "Гостиная — Лабиринт. Кухня — Тупик. Спальня — Выход.",
       detective: "Кухня — Бар/Курительная. Гостиная — Купе Рэтчета. Спальня — Купе пассажиров. Коридор — Тамбур.",
-      detective_castle: "Гостиная — Библиотека. Кухня — Кухня замка. Спальня — Покои гостей. Коридор — Холл."
+      detective_castle: "Гостиная — Библиотека. Кухня — Кухня замка. Спальня — Покои гостей. Коридор — Холл.",
+      detective_mousetrap: "Гостиная — Общая комната. Кухня — Кухня пансиона. Спальня — Комната Молли. Коридор — Лестница.",
+      survival: "Гостиная — Лагерь у костра. Кухня — Заброшенная сторожка. Спальня — Палатка. Коридор — Тропа в чаще."
     };
 
+    const GAME_TYPES = {
+      filler: {
+        label: "Зачарованные",
+        hint: "чары и задания",
+        themes: [
+          { id: "enchanted", name: "Фэнтези", note: "Особняк, ритуал, спасение" },
+          { id: "scifi", name: "Sci-Fi", note: "Станция, вирус, антидот" },
+          { id: "mystic", name: "Мистика", note: "Лабиринт, души, выход" }
+        ]
+      },
+      detective: {
+        label: "Детектив",
+        hint: "расследование",
+        themes: [
+          { id: "detective", name: "Экспресс", note: "Поезд, Рэтчетт, улики" },
+          { id: "detective_castle", name: "Замок", note: "Буря, лорд, наследство" },
+          { id: "detective_mousetrap", name: "Мышеловка", note: "Пансион, снег, постояльцы" }
+        ]
+      },
+      survival: {
+        label: "Выживание",
+        hint: "хоррор",
+        themes: [
+          { id: "survival", name: "Ночь в лесу", note: "Тьма, монстр, рассвет" }
+        ]
+      }
+    };
+
+    function gameTypeForTheme(theme) {
+      const key = normalizeTheme(theme);
+      if (key.startsWith("detective")) return "detective";
+      if (key === "survival") return "survival";
+      return "filler";
+    }
+
     function updateHostIntro(theme) {
-      const introEl = document.getElementById('hostIntroText');
-      const locEl = document.getElementById('hostLocationsList');
-      if (!introEl) return;
-      
-      const themeConfig = (typeof GAME_THEMES !== 'undefined' && GAME_THEMES[theme]) || (typeof GAME_THEMES !== 'undefined' && GAME_THEMES['enchanted']) || { intro: 'Сюжет не задан.' };
-      introEl.textContent = themeConfig.intro || 'Вступление не задано.';
-      
+      const introEl = document.getElementById("hostIntroText");
+      const locEl = document.getElementById("hostLocationsList");
+      const titleEl = document.getElementById("hostIntroTitle");
+      const config = themeConfig(theme);
+      if (titleEl) titleEl.textContent = config.name || config.label || "Сюжет";
+      if (introEl) introEl.textContent = config.intro || "Вступление не задано.";
       if (locEl) {
-        const locText = THEME_LOCATIONS[theme] || "Локации не заданы.";
-        locEl.innerHTML = locText.split('. ').map(item => `<li>${item}</li>`).join('');
+        const locText = THEME_LOCATIONS[normalizeTheme(theme)] || "Локации не заданы.";
+        locEl.innerHTML = locText.split(". ").map(function (item) {
+          return "<li>" + escapeHtml(item.trim()) + "</li>";
+        }).join("");
       }
     }
 
-
-
-    function renderScenarioButtons(type) {
-      const container = document.getElementById('scenarioButtons');
-      if (!container) return;
-      
-      // Очищаем контейнер
-      container.innerHTML = '';
-      
-      const scenarios = type === 'filler' 
-        ? [
-            { id: 'enchanted', name: 'Фэнтези' },
-            { id: 'scifi', name: 'Sci-Fi' },
-            { id: 'mystic', name: 'Мистика' }
-          ]
-        : [
-            { id: 'detective', name: 'Экспресс' },
-            { id: 'detective_castle', name: 'Замок' },
-            { id: 'detective_mousetrap', name: 'Мышеловка' }
-          ];
-          
-      scenarios.forEach(sc => {
-        const btn = document.createElement('button');
-        btn.className = 'theme-btn' + (currentTheme === sc.id ? ' active' : '');
-        btn.dataset.theme = sc.id;
-        btn.textContent = sc.name;
-        
-        // Стили
-        btn.style.padding = '8px 16px';
-        btn.style.borderRadius = '8px';
-        btn.style.border = '2px solid ' + (currentTheme === sc.id ? '#a8dadc' : '#444');
-        btn.style.background = 'transparent';
-        btn.style.color = currentTheme === sc.id ? '#a8dadc' : '#fff';
-        btn.style.cursor = 'pointer';
-        btn.style.fontSize = '14px';
-        
-        btn.addEventListener('click', (ev) => {
-          ev.preventDefault();
-          ev.stopPropagation();
-          
-          // Снимаем выделение со всех
-          document.querySelectorAll('#scenarioButtons .theme-btn').forEach(b => {
-            b.classList.remove('active');
-            b.style.borderColor = '#444';
-            b.style.color = '#fff';
-          });
-          
-          // Выделяем текущую
-          ev.currentTarget.classList.add('active');
-          ev.currentTarget.style.borderColor = '#a8dadc';
-          ev.currentTarget.style.color = '#a8dadc';
-          
-          // Меняем тему ТОЛЬКО в переменной и localStorage
-          currentTheme = sc.id;
-          if (typeof localStorage !== 'undefined') localStorage.setItem('lastTheme', currentTheme);
-          
-          // Обновляем текст сюжета, но НЕ ЗАПУСКАЕМ ИГРУ
-          if (typeof updateHostIntro === 'function') updateHostIntro(currentTheme);
-          
-          // ВАЖНО: здесь нет вызовов startHostGame, createHostSession и т.д.
-        });
-        
-        container.appendChild(btn);
+    function syncGameTypeButtons() {
+      const activeType = gameTypeForTheme(currentTheme);
+      document.querySelectorAll(".game-type-btn").forEach(function (button) {
+        const isActive = button.dataset.type === activeType;
+        button.classList.toggle("active", isActive);
+        button.setAttribute("aria-pressed", isActive ? "true" : "false");
       });
+      const hint = document.getElementById("gameTypeHint");
+      if (hint) hint.textContent = (GAME_TYPES[activeType] || GAME_TYPES.filler).hint;
     }
 
-    document.querySelectorAll('.type-btn').forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        document.querySelectorAll('.type-btn').forEach(b => {
-          b.classList.remove('active');
-          b.style.borderColor = '#444';
+    function renderScenarioButtons(type) {
+      const container = document.getElementById("scenarioButtons");
+      if (!container) return;
+      const config = GAME_TYPES[type] || GAME_TYPES.filler;
+      container.innerHTML = "";
+      const activeTheme = normalizeTheme(currentTheme);
+      config.themes.forEach(function (scenario) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "scenario-btn" + (activeTheme === scenario.id ? " active" : "");
+        button.dataset.theme = scenario.id;
+        button.innerHTML =
+          '<span class="scenario-name">' + escapeHtml(scenario.name) + "</span>" +
+          '<span class="scenario-note">' + escapeHtml(scenario.note) + "</span>";
+        button.addEventListener("click", function () {
+          if (typeof window.__hostSelectTheme === "function") {
+            window.__hostSelectTheme(scenario.id, true);
+          } else {
+            currentTheme = normalizeTheme(scenario.id);
+          }
+          updateHostIntro(currentTheme);
+          renderScenarioButtons(gameTypeForTheme(currentTheme));
+          syncGameTypeButtons();
+          if (typeof vibrate === "function") vibrate(6);
         });
-        const target = e.currentTarget;
-        target.classList.add('active');
-        target.style.borderColor = '#e63946';
-        
-        const type = target.dataset.type;
-        renderScenarioButtons(type);
-        
-        const isDetectiveTheme = currentTheme === 'detective' || currentTheme === 'detective_castle';
-        if (type === 'detective' && !isDetectiveTheme) {
-          currentTheme = 'detective';
-        } else if (type === 'filler' && isDetectiveTheme) {
-          currentTheme = 'enchanted';
-        }
-        
-        localStorage.setItem('lastTheme', currentTheme);
-        updateHostIntro(currentTheme);
-        renderScenarioButtons(type);
+        container.appendChild(button);
       });
-    });
+      const hint = document.getElementById("scenarioHint");
+      if (hint) hint.textContent = config.hint;
+    }
 
-    document.addEventListener('DOMContentLoaded', () => {
-      const isDetectiveTheme = currentTheme === 'detective' || currentTheme === 'detective_castle';
-      const type = isDetectiveTheme ? 'detective' : 'filler';
-      document.querySelectorAll('.type-btn').forEach(b => {
-        if (b.dataset.type === type) {
-          b.classList.add('active');
-          b.style.borderColor = '#e63946';
-        } else {
-          b.classList.remove('active');
-          b.style.borderColor = '#444';
-        }
-      });
-      renderScenarioButtons(type);
+    function selectGameType(type) {
+      const config = GAME_TYPES[type];
+      if (!config) return;
+      const current = normalizeTheme(currentTheme);
+      const keepCurrent = config.themes.some(function (scenario) { return scenario.id === current; });
+      const nextTheme = keepCurrent ? current : config.themes[0].id;
+      if (typeof window.__hostSelectTheme === "function") {
+        window.__hostSelectTheme(nextTheme, true);
+      } else {
+        currentTheme = nextTheme;
+      }
       updateHostIntro(currentTheme);
-    });
+      syncGameTypeButtons();
+      renderScenarioButtons(type);
+      if (typeof vibrate === "function") vibrate(6);
+    }
+
+    function initGameTypeSelector() {
+      const group = document.getElementById("gameTypeButtons");
+      if (!group) return;
+      group.querySelectorAll(".game-type-btn").forEach(function (button) {
+        button.addEventListener("click", function () { selectGameType(button.dataset.type); });
+      });
+      syncGameTypeButtons();
+      renderScenarioButtons(gameTypeForTheme(currentTheme));
+      updateHostIntro(currentTheme);
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", initGameTypeSelector);
+    } else {
+      initGameTypeSelector();
+    }
+
 
 
 
@@ -4563,100 +4500,6 @@ detective_castle: {
 
 
 
-    // Ждем полной загрузки страницы
-    window.addEventListener('load', () => {
-      setTimeout(() => {
-        const typeBtns = document.querySelectorAll('.type-btn');
-        typeBtns.forEach(oldBtn => {
-          // Клонируем кнопку, чтобы удалить все старые обработчики событий
-          const newBtn = oldBtn.cloneNode(true);
-          oldBtn.parentNode.replaceChild(newBtn, oldBtn);
-          
-          // Вешаем наш обработчик
-          newBtn.addEventListener('click', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            
-            // Сброс активных классов
-            document.querySelectorAll('.type-btn').forEach(b => {
-              b.classList.remove('active');
-              b.style.borderColor = '#444';
-            });
-            
-            newBtn.classList.add('active');
-            newBtn.style.borderColor = '#e63946';
-            
-            const type = newBtn.dataset.type;
-            const isDetectiveTheme = currentTheme === 'detective' || currentTheme === 'detective_castle';
-            
-            if (type === 'detective' && !isDetectiveTheme) currentTheme = 'detective';
-            else if (type === 'filler' && isDetectiveTheme) currentTheme = 'enchanted';
-            
-            if (typeof localStorage !== 'undefined') localStorage.setItem('lastTheme', currentTheme);
-            if (typeof updateHostIntro === 'function') updateHostIntro(currentTheme);
-            if (typeof renderScenarioButtons === 'function') renderScenarioButtons(type);
-          });
-        });
-        
-        // Принудительно отрисовываем кнопки при старте
-        const isDet = currentTheme === 'detective' || currentTheme === 'detective_castle';
-        if (typeof renderScenarioButtons === 'function') renderScenarioButtons(isDet ? 'detective' : 'filler');
-      }, 500); // Небольшая задержка, чтобы DOM точно построился
-    });
-
-
-
-    // --- УЛЬТИМАТИВНЫЙ ФИКС ПЕРЕКЛЮЧЕНИЯ ---
-    window.addEventListener('load', () => {
-      setTimeout(() => {
-        // Находим все кнопки выбора типа
-        const typeBtns = document.querySelectorAll('.type-btn');
-        
-        typeBtns.forEach(btn => {
-          // Создаем клон, чтобы сбросить ВСЕ старые event listeners
-          const newBtn = btn.cloneNode(true);
-          newBtn.removeAttribute('onclick'); // На всякий случай
-          btn.parentNode.replaceChild(newBtn, btn);
-          
-          // Вешаем свой обработчик
-          newBtn.addEventListener('click', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            
-            // Визуально выделяем
-            document.querySelectorAll('.type-btn').forEach(b => {
-              b.classList.remove('active');
-              b.style.borderColor = '#444';
-            });
-            newBtn.classList.add('active');
-            newBtn.style.borderColor = '#e63946';
-            
-            const type = newBtn.dataset.type;
-            const isDetectiveTheme = currentTheme === 'detective' || currentTheme === 'detective_castle' || currentTheme === 'detective_mousetrap';
-            
-            if (type === 'detective' && !isDetectiveTheme) {
-              currentTheme = 'detective';
-            } else if (type === 'filler' && isDetectiveTheme) {
-              currentTheme = 'enchanted';
-            }
-            
-            if (typeof updateHostIntro === 'function') updateHostIntro(currentTheme);
-            if (typeof renderScenarioButtons === 'function') renderScenarioButtons(type);
-          });
-        });
-        
-        // Принудительно отрисовываем кнопки сценариев при загрузке
-        const isDet = currentTheme === 'detective' || currentTheme === 'detective_castle' || currentTheme === 'detective_mousetrap';
-        if (typeof renderScenarioButtons === 'function') {
-          renderScenarioButtons(isDet ? 'detective' : 'filler');
-        }
-        
-        // Блокируем старый запуск игры, если пользователь случайно нажал не туда
-        const generateBtn = document.getElementById('generateBtn') || document.querySelector('.btn-generate') || document.querySelector('button:contains("Сгенерировать")');
-        // (Мы не трогаем кнопку генерации, но страхуемся, чтобы она не срабатывала от кликов по типу)
-        
-      }, 300); // Задержка, чтобы DOM точно построился
-    });
 
 
 
@@ -4676,81 +4519,19 @@ detective_castle: {
       }
     }
 
-    // Вставляем кнопку на экран игрока (в лобби и в игре)
-    window.addEventListener('load', () => {
-      setTimeout(() => {
-        const playerScreen = document.getElementById('playerLobbyScreen') || document.getElementById('playerGameScreen');
-        if (playerScreen && !document.getElementById('enableAudioBtn')) {
-          const btn = document.createElement('button');
-          btn.id = 'enableAudioBtn';
-          btn.textContent = '🎵 Включить звук';
-          btn.style.cssText = 'position: fixed; bottom: 20px; right: 20px; padding: 10px 15px; background: #e63946; color: white; border: none; border-radius: 8px; cursor: pointer; z-index: 9999; font-weight: bold; box-shadow: 0 4px 12px rgba(0,0,0,0.5);';
-          btn.onclick = enableAudio;
-          document.body.appendChild(btn);
-        }
-      }, 1000);
-    });
-    
-
-
-    // --- ГЛОБАЛЬНАЯ КНОПКА ВКЛЮЧЕНИЯ ЗВУКА ---
+    // Одна кнопка включения звука на экране игрока
     document.addEventListener('DOMContentLoaded', () => {
-      // Создаем кнопку
+      const playerScreen = document.getElementById('playerLobbyScreen') || document.getElementById('playerGameScreen');
+      if (!playerScreen || document.getElementById('enableAudioBtn')) return;
       const btn = document.createElement('button');
       btn.id = 'enableAudioBtn';
       btn.textContent = '🎵 Включить звук';
       btn.style.cssText = 'position: fixed; bottom: 20px; right: 20px; padding: 12px 20px; background: #e63946; color: white; border: none; border-radius: 8px; cursor: pointer; z-index: 99999; font-weight: bold; font-size: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.5); display: block;';
-      
-      // Добавляем на страницу
+      btn.addEventListener('click', enableAudio);
       document.body.appendChild(btn);
-      
-      // Вешаем обработчик
-      btn.addEventListener('click', () => {
-        // Ищем все аудио-теги на странице
-        const audioEls = document.querySelectorAll('audio');
-        
-        if (audioEls.length === 0) {
-          alert('Аудио-файлы не найдены на странице. Возможно, они не загрузились.');
-          return;
-        }
-        
-        // Разблокируем и включаем
-        audioEls.forEach(audio => {
-          audio.muted = false;
-          audio.volume = 0.5;
-          audio.play().catch(e => {
-            console.log("Ошибка воспроизведения:", e);
-          });
-        });
-        
-        // Меняем вид кнопки
-        btn.textContent = '🔊 Звук включен';
-        btn.style.background = '#333';
-        btn.style.color = '#aaa';
-        btn.style.cursor = 'default';
-        btn.disabled = true;
-      });
     });
 
 
-        function hidePlayerCard() {
-            // Ищем экран игрока (обычно это div с id="gamePlayerScreen" или похожий)
-            const card = document.getElementById('gamePlayerScreen') || document.querySelector('.player-screen') || document.querySelector('.player-card');
-            if (card) {
-                card.classList.add('hidden-card');
-                document.querySelector('.btn-hide').style.display = 'none';
-                document.getElementById('showCardBtn').style.display = 'block';
-            }
-        }
-
-        function showPlayerCard() {
-            const card = document.getElementById('gamePlayerScreen') || document.querySelector('.player-screen') || document.querySelector('.player-card');
-            if (card) {
-                card.classList.remove('hidden-card');
-                document.querySelector('.btn-hide').style.display = 'block';
-                document.getElementById('showCardBtn').style.display = 'none';
-            }
-        }
 
         // Обновление таймера ведущего
         function updateHostTimerDisplay(seconds) {
@@ -4763,46 +4544,6 @@ detective_castle: {
         }
 
     
-        let currentGameType = 'filler';
-
-        document.querySelectorAll('.type-btn').forEach(btn => {
-            btn.addEventListener('click', (e) => {
-                // Снимаем активный класс со всех
-                document.querySelectorAll('.type-btn').forEach(b => {
-                    b.classList.remove('active');
-                    b.style.borderColor = '#444';
-                    b.style.color = '#fff';
-                });
-                
-                // Делаем кнопку активной
-                const target = e.currentTarget;
-                target.classList.add('active');
-                target.style.borderColor = '#e63946';
-                
-                currentGameType = target.dataset.type;
-                
-                // Переключаем доступные сценарии
-                const themeButtons = document.querySelectorAll('.theme-btn, [data-theme]');
-                themeButtons.forEach(tb => {
-                    const theme = tb.dataset.theme || '';
-                    if (currentGameType === 'detective') {
-                        // Показываем только детективы
-                        if (theme.includes('detective')) {
-                            tb.style.display = 'block';
-                        } else {
-                            tb.style.display = 'none';
-                        }
-                    } else {
-                        // Показываем только филлеры
-                        if (!theme.includes('detective')) {
-                            tb.style.display = 'block';
-                        } else {
-                            tb.style.display = 'none';
-                        }
-                    }
-                });
-            });
-        });
 
 </script>
 <!-- force reboot for survival -->
