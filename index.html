@@ -3273,7 +3273,11 @@ detective_castle: {
     }
 
     function getPlayerUrl(room, assignment) {
-      const url = window.__gameBaseUrl || window.location.origin;
+      let base = window.__gameBaseUrl || window.location.href;
+      if (!base || base.startsWith("about:")) {
+          base = "https://hantise-game-jzqyk2mgpzvzg2aedrpmk.streamlit.app/"; // Fallback для iframe
+      }
+      const url = new URL(base);
       url.hash = "";
       url.search = "";
       url.searchParams.set("room", room);
