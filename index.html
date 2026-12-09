@@ -5062,7 +5062,8 @@ detective_castle: {
     function boot() {
       syncGlobalListeners();
       const params = getBootParams();
-      const isPlayerLink = params.has("player") || params.has("role") || params.has("card");
+      const role = (params.get("role") || "").toLowerCase();
+      const isPlayerLink = params.has("player") || params.has("card") || role === "enchanted" || role === "disperser";
       if (isPlayerLink) {
         initPlayer(params);
       } else {
