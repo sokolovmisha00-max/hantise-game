@@ -27,7 +27,7 @@ _ROOMS: dict[str, dict[str, Any]] = {}
 VALID_STATUSES = ("not_joined", "connected", "playing", "done")
 VALID_ROLES = ("enchanted", "disperser")
 VALID_MODES = ("classic", "blitz", "hardcore")
-VALID_THEMES = ("enchanted", "scifi", "mystic", "detective", "detective_castle")
+VALID_THEMES = ("enchanted", "scifi", "mystic", "detective", "detective_castle", "detective_mousetrap", "detective_radio", "detective_cyber", "survival")
 
 MODE_CONFIG: dict[str, dict[str, Any]] = {
     "classic": {"label": "Классика", "minutes": 30, "duration_ms": 30 * 60 * 1000},
@@ -41,6 +41,10 @@ THEME_CONFIG: dict[str, dict[str, Any]] = {
     "mystic": {"label": "Мистика"},
     "detective": {"label": "Детектив"},
     "detective_castle": {"label": "Детектив (Замок)"},
+    "detective_mousetrap": {"label": "Детектив (Мышеловка)"},
+    "detective_radio": {"label": "Детектив (Последний эфир)"},
+    "detective_cyber": {"label": "Детектив (Сбой в системе)"},
+    "survival": {"label": "Выживание"},
 }
 
 _LIFECYCLE_FIELDS = (
@@ -63,6 +67,10 @@ _LIFECYCLE_FIELDS = (
     "event",
     "lastEventIndex",
     "detectiveAction",
+    "actionLog",
+    "playerNames",
+    "newYear",
+    "investigation",
 )
 
 
@@ -84,21 +92,33 @@ def normalize_theme(value: Any) -> str:
     return theme if theme in VALID_THEMES else "enchanted"
 
 
+VALID_ACTION_TYPES = ("kill", "accuse", "steal", "accuse_thief", "witness", "search")
+
+
 def normalize_detective_action(value: Any) -> dict[str, Any] | None:
     if not isinstance(value, dict):
         return None
     action_type = str(value.get("type") or "").strip().lower()
-    if action_type not in ("kill", "accuse"):
+    if action_type not in VALID_ACTION_TYPES:
         return None
     try:
         by_player = int(value.get("byPlayer"))
-        target_player = int(value.get("targetPlayer"))
     except (TypeError, ValueError):
         return None
-    if by_player < 1 or target_player < 1 or by_player == target_player:
+    if by_player < 1:
         return None
+    target_player_raw = value.get("targetPlayer")
+    target_player = None
+    if target_player_raw is not None and target_player_raw != "":
+        try:
+            target_player = int(target_player_raw)
+        except (TypeError, ValueError):
+            target_player = None
+    if action_type in ("kill", "accuse", "steal", "accuse_thief"):
+        if target_player is None or target_player < 1 or by_player == target_player:
+            return None
     outcome = str(value.get("outcome") or "").strip().lower()
-    if outcome not in ("success", "fail"):
+    if outcome not in ("success", "fail", "done"):
         outcome = ""
     result = {
         "type": action_type,
@@ -107,13 +127,72 @@ def normalize_detective_action(value: Any) -> dict[str, Any] | None:
         "outcome": outcome or None,
         "at": int(value.get("at") or _now_ms()),
     }
-    target_name = value.get("targetName")
-    if isinstance(target_name, str) and target_name.strip():
-        result["targetName"] = target_name.strip()[:80]
-    by_name = value.get("byName")
-    if isinstance(by_name, str) and by_name.strip():
-        result["byName"] = by_name.strip()[:80]
+    for key_src, key_dst, limit in (("targetName", "targetName", 80), ("byName", "byName", 80), ("label", "label", 120), ("message", "message", 240), ("room", "room", 60)):
+        val = value.get(key_src)
+        if isinstance(val, str) and val.strip():
+            result[key_dst] = val.strip()[:limit]
+    found = value.get("found")
+    if isinstance(found, bool):
+        result["found"] = found
     return result
+
+
+def normalize_action_log(value: Any) -> list[dict[str, Any]]:
+    if not isinstance(value, list):
+        return []
+    out = []
+    for item in value[-80:]:
+        normalized = normalize_detective_action(item)
+        if normalized:
+            out.append(normalized)
+    return out
+
+
+def normalize_player_names(value: Any) -> dict[str, str]:
+    if not isinstance(value, dict):
+        return {}
+    out = {}
+    for k, v in value.items():
+        key = str(k).strip()
+        if not key.isdigit():
+            continue
+        name = str(v or "").strip()[:80]
+        if name:
+            out[key] = name
+    return out
+
+
+def normalize_investigation(value: Any) -> dict[str, Any]:
+    if not isinstance(value, dict):
+        return {}
+    out = {}
+    for k, v in value.items():
+        key = str(k).strip()
+        if not key.isdigit() or not isinstance(v, dict):
+            continue
+        found = v.get("found")
+        found_list = []
+        if isinstance(found, list):
+            for item in found[:20]:
+                if isinstance(item, str) and item.strip():
+                    found_list.append(item.strip()[:80])
+                elif isinstance(item, dict):
+                    room = str(item.get("room") or "").strip()[:60]
+                    text = str(item.get("text") or "").strip()[:240]
+                    if room or text:
+                        found_list.append({"room": room, "text": text, "at": int(item.get("at") or _now_ms())})
+        try:
+            count = int(v.get("count"))
+        except (TypeError, ValueError):
+            count = len(v.get("log") or []) if isinstance(v.get("log"), list) else 0
+        log = []
+        if isinstance(v.get("log"), list):
+            for item in v["log"][-20:]:
+                if isinstance(item, dict):
+                    room = str(item.get("room") or "").strip()[:60]
+                    log.append({"room": room, "found": bool(item.get("found")), "at": int(item.get("at") or _now_ms())})
+        out[key] = {"count": max(0, min(10, count)), "found": found_list, "log": log}
+    return out
 
 
 def _blank_room(room: str) -> dict[str, Any]:
@@ -333,12 +412,43 @@ def save_room(
                         }
                         changed = True
 
+            # Generic action log append (kill/accuse/steal/witness) - idempotent per (type, byPlayer)
             if "detectiveAction" in incoming:
                 action = normalize_detective_action(incoming.get("detectiveAction"))
-                # Only allow the acting player to submit their own action once.
-                if action and action.get("byPlayer") == player_number and state.get("detectiveAction") is None:
-                    state["detectiveAction"] = action
-                    changed = True
+                if action and action.get("byPlayer") == player_number:
+                    log = normalize_action_log(state.get("actionLog"))
+                    key = (action.get("type"), action.get("byPlayer"))
+                    exists = any((a.get("type"), a.get("byPlayer")) == key for a in log)
+                    if not exists:
+                        log.append(action)
+                        state["actionLog"] = log
+                        changed = True
+                    # Backward compat: first kill/accuse fills legacy field
+                    if action.get("type") in ("kill", "accuse", "accuse_thief") and state.get("detectiveAction") is None:
+                        state["detectiveAction"] = action
+                        changed = True
+
+            # Player can publish own displayed name (character name)
+            if "playerNames" in incoming and isinstance(incoming.get("playerNames"), dict):
+                pnames = normalize_player_names(state.get("playerNames"))
+                incoming_name = incoming["playerNames"].get(player_key)
+                if isinstance(incoming_name, str) and incoming_name.strip():
+                    clean = incoming_name.strip()[:80]
+                    if pnames.get(player_key) != clean:
+                        pnames[player_key] = clean
+                        state["playerNames"] = pnames
+                        changed = True
+
+            # Player can publish own investigation result (merge by player key)
+            if "investigation" in incoming and isinstance(incoming.get("investigation"), dict):
+                inv = normalize_investigation(state.get("investigation"))
+                incoming_inv = incoming["investigation"].get(player_key)
+                if isinstance(incoming_inv, dict):
+                    norm = normalize_investigation({player_key: incoming_inv}).get(player_key)
+                    if norm is not None and inv.get(player_key) != norm:
+                        inv[player_key] = norm
+                        state["investigation"] = inv
+                        changed = True
 
         if changed:
             state["updatedAt"] = _now_ms()

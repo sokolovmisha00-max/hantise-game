@@ -1,81 +1,77 @@
 import streamlit as st
 import streamlit.components.v1 as components
 from pathlib import Path
-import threading
+import json
+import game_store
 
-class GameStore:
-    def __init__(self):
-        self._lock = threading.RLock()
-        self._rooms = {}
+st.set_page_config(page_title="Зачарованные", layout="wide")
 
-    def get_room(self, room_id):
-        with self._lock:
-            return self._rooms.get(room_id, {"status": "waiting", "players": {}, "timer": 0}).copy()
+html_path = Path(__file__).parent / "index.html"
+html_content = html_path.read_text(encoding="utf-8")
 
-    def save_room(self, room_id, state, sender_role, sender_player):
-        with self._lock:
-            if room_id not in self._rooms:
-                self._rooms[room_id] = {"status": "waiting", "players": {}, "timer": 0}
-            room = self._rooms[room_id]
-            if sender_role == "host":
-                room.update(state)
-            elif sender_role == "player" and sender_player:
-                if "players" not in room:
-                    room["players"] = {}
-                p_status = state.get("players", {}).get(str(sender_player), "in_game")
-                room["players"][str(sender_player)] = p_status
+params = st.query_params
+room_id = str(params.get("room", "DEFAULT") or "DEFAULT")
+player_id = params.get("player")
+role = str(params.get("role", "host") or "host")
 
-    def register_player(self, room_id, player_id):
-        with self._lock:
-            if room_id not in self._rooms:
-                self._rooms[room_id] = {"status": "waiting", "players": {}, "timer": 0}
-            if "players" not in self._rooms[room_id]:
-                self._rooms[room_id]["players"] = {}
-            self._rooms[room_id]["players"][str(player_id)] = "connected"
+component_html = f"""
+<script>
+    const _roomId = {repr(room_id)};
+    const _isHost = {repr(role == 'host')};
+    const _playerId = {repr(player_id)};
+    window.__serverRoom = _roomId;
+    window.__serverPlayer = _playerId;
+    window.__serverRole = {repr(role)};
+    window.__componentMode = true;
+</script>
+{html_content}
+<script>
+    const _origGet = localStorage.getItem.bind(localStorage);
+    const _origSet = localStorage.setItem.bind(localStorage);
+    localStorage.getItem = function(key) {{
+        if (key.startsWith("zacharovannye-room-")) {{
+            return window.__serverState || _origGet(key);
+        }}
+        return _origGet(key);
+    }};
+    localStorage.setItem = function(key, value) {{
+        _origSet(key, value);
+        if (key.startsWith("zacharovannye-room-")) {{
+            window.__serverState = value;
+            window.parent.postMessage({{
+                type: "streamlit:setComponentValue",
+                value: JSON.stringify({{room: _roomId, state: value, role: {repr(role)}, player: _playerId}})
+            }}, "*");
+        }}
+    }};
+</script>
+"""
 
-game_store = GameStore()
+result = components.html(component_html, height=900, scrolling=True)
 
-st.set_page_config(layout="wide", page_title="Зачарованные")
+if result:
+    try:
+        data = json.loads(result)
+        if data.get("room") and data.get("state"):
+            state_obj = json.loads(data["state"]) if isinstance(data["state"], str) else data["state"]
+            player_num = None
+            if data.get("player") is not None:
+                try:
+                    player_num = int(str(data.get("player")))
+                except Exception:
+                    player_num = None
+            sender_role = "player" if str(data.get("role")) == "player" else "host"
+            if isinstance(state_obj, dict):
+                game_store.save_room(data["room"], state_obj, sender_role=sender_role, player=player_num)
+    except Exception:
+        pass
 
-hide_streamlit_style = """
-            <style>
-            #MainMenu {visibility: hidden;}
-            footer {visibility: hidden;}
-            header {visibility: hidden;}
-            .block-container {padding-top: 0rem; padding-bottom: 0rem; padding-left: 0rem; padding-right: 0rem;}
-            </style>
-            """
-st.markdown(hide_streamlit_style, unsafe_allow_html=True)
+if role == "player" and player_id:
+    try:
+        game_store.register_player(room_id, int(str(player_id)))
+    except Exception:
+        pass
 
-html_path = Path(__file__).resolve().parent / "index.html"
-raw_html = html_path.read_text(encoding="utf-8")
-
-patched_html = raw_html.replace(
-    "localStorage.getItem", "window.__serverState"
-).replace(
-    "localStorage.setItem", "window.parent.postMessage({type: 'room-save', room_id: window.__serverRoom, state: window.__serverState, role: window.__senderRole, player: window.__senderPlayer}, '*');"
-)
-
-query_params = st.query_params
-room_id = query_params.get("room")
-player_id = query_params.get("player")
-
-if not player_id:
-    if room_id:
-        game_store.save_room(room_id, {"status": "waiting", "players": {}}, "host", None)
-
-    with st.container():
-        @st.fragment(run_every="2s")
-        def render_host_panel():
-            if room_id:
-                state = game_store.get_room(room_id)
-        
-        render_host_panel()
-
-    components.html(patched_html, height=900, scrolling=True)
-
-else:
-    if room_id:
-        game_store.register_player(room_id, player_id)
-    
-    components.html(patched_html, height=900, scrolling=True)
+if role == "player":
+    state = game_store.get_room(room_id)
+    st.json(state or {}, expanded=False)
