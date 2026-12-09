@@ -5004,9 +5004,64 @@ detective_castle: {
       vibrate([40, 55, 40]);
     }
 
+    function getBootParams() {
+      const candidates = [];
+      if (window.__gameSearch) candidates.push(String(window.__gameSearch));
+      try { candidates.push(String(location.search || "")); } catch (error) { /* ignore */ }
+
+      // In iframe/srcdoc the real URL params may be on parent/top (same-origin) or in referrer.
+      try {
+        if (window.parent && window.parent !== window && window.parent.location) {
+          candidates.push(String(window.parent.location.search || ""));
+          candidates.push(String(window.parent.location.href || ""));
+        }
+      } catch (error) { /* cross-origin */ }
+      try {
+        if (window.top && window.top !== window && window.top.location) {
+          candidates.push(String(window.top.location.search || ""));
+          candidates.push(String(window.top.location.href || ""));
+        }
+      } catch (error) { /* cross-origin */ }
+      try { if (document.referrer) candidates.push(String(document.referrer)); } catch (error) { /* ignore */ }
+
+      for (const candidate of candidates) {
+        if (!candidate) continue;
+        let search = candidate;
+        try {
+          if (search.includes("?")) {
+            // Accept full URL or raw query string.
+            search = search.startsWith("?") ? search : search.slice(search.indexOf("?"));
+            search = search.split("#")[0];
+          } else {
+            continue;
+          }
+          const p = new URLSearchParams(search);
+          if (p.has("player") || p.has("role") || p.has("card")) return p;
+          // keep room-only candidate as weak fallback by continuing
+          if (!candidates.__roomOnly && p.has("room")) candidates.__roomOnly = p;
+        } catch (error) { /* ignore bad candidate */ }
+      }
+
+      // Reliable fallback for Streamlit iframe: app.py injects server vars.
+      try {
+        const injected = new URLSearchParams();
+        if (window.__serverRoom) injected.set("room", String(window.__serverRoom));
+        if (window.__serverPlayer != null && String(window.__serverPlayer) !== "None" && String(window.__serverPlayer) !== "") {
+          injected.set("player", String(window.__serverPlayer));
+        }
+        if (window.__serverRole) injected.set("role", String(window.__serverRole));
+        if (injected.has("player") || injected.has("role") || injected.has("card")) return injected;
+        if (candidates.__roomOnly) return candidates.__roomOnly;
+        if (injected.has("room")) return injected;
+      } catch (error) { /* ignore */ }
+
+      try { return new URLSearchParams(window.__gameSearch || location.search || ""); }
+      catch (error) { return new URLSearchParams(""); }
+    }
+
     function boot() {
       syncGlobalListeners();
-      const params = new URLSearchParams(window.__gameSearch || location.search);
+      const params = getBootParams();
       const isPlayerLink = params.has("player") || params.has("role") || params.has("card");
       if (isPlayerLink) {
         initPlayer(params);

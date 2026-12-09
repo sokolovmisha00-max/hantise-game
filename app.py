@@ -13,6 +13,21 @@ params = st.query_params
 room_id = str(params.get("room", "DEFAULT") or "DEFAULT")
 player_id = params.get("player")
 role = str(params.get("role", "host") or "host")
+raw_qs = ""
+try:
+    # Preserve real query params for iframe boot (components.html has empty location.search).
+    from urllib.parse import urlencode
+    items = []
+    for k in params.keys():
+        v = params.get(k)
+        if isinstance(v, list):
+            for vv in v:
+                items.append((k, vv))
+        else:
+            items.append((k, v))
+    raw_qs = urlencode([(k, v) for k, v in items if v is not None])
+except Exception:
+    raw_qs = ""
 
 # Best-effort public base URL for QR links (components.html runs in an iframe/srcdoc).
 base_url = "https://hantise-game.streamlit.app/"
@@ -36,6 +51,7 @@ component_html = f"""
     window.__serverRole = {repr(role)};
     window.__componentMode = true;
     window.__gameBaseUrl = {repr(base_url)};
+    window.__gameSearch = {repr(("?" + raw_qs) if raw_qs else "")};
 </script>
 {html_content}
 <script>
