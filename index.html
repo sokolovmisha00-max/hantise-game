@@ -3273,7 +3273,7 @@ detective_castle: {
     }
 
     function getPlayerUrl(room, assignment) {
-      const url = new URL(window.__gameBaseUrl || location.href);
+      const url = window.__gameBaseUrl || window.location.origin;
       url.hash = "";
       url.search = "";
       url.searchParams.set("room", room);
