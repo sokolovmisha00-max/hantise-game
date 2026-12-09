@@ -3272,11 +3272,59 @@ detective_castle: {
         || ["localhost", "127.0.0.1", "::1"].includes(location.hostname);
     }
 
-    function getPlayerUrl(room, assignment) {
-      let base = window.__gameBaseUrl || window.location.href;
-      if (!base || base.startsWith("about:")) {
-          base = "https://hantise-game-jzqyk2mgpzvzg2aedrpmk.streamlit.app/"; // Fallback для iframe
+    function resolveGameBaseUrl() {
+      const candidates = [];
+
+      // 1) Explicit base URL passed by app.py (most reliable on Streamlit Cloud).
+      if (window.__gameBaseUrl) candidates.push(String(window.__gameBaseUrl));
+
+      // 2) Parent/top URLs (works when same-origin; safely ignored on cross-origin).
+      try {
+        if (window.parent && window.parent !== window && window.parent.location) {
+          candidates.push(window.parent.location.origin + window.parent.location.pathname);
+          candidates.push(window.parent.location.href);
+        }
+      } catch (error) { /* cross-origin parent */ }
+      try {
+        if (window.top && window.top !== window && window.top.location) {
+          candidates.push(window.top.location.origin + window.top.location.pathname);
+          candidates.push(window.top.location.href);
+        }
+      } catch (error) { /* cross-origin top */ }
+
+      // 3) ancestorOrigins/referrer are often available for iframe srcdoc/components.
+      try {
+        if (window.location && window.location.ancestorOrigins && window.location.ancestorOrigins.length) {
+          candidates.push(String(window.location.ancestorOrigins[0]) + "/");
+        }
+      } catch (error) { /* optional */ }
+      if (document && document.referrer) candidates.push(String(document.referrer));
+
+      // 4) Current location (last resort; filtered if about/srcdoc/blob/data).
+      if (window.location && window.location.href) candidates.push(String(window.location.href));
+
+      for (const candidate of candidates) {
+        if (!candidate) continue;
+        const raw = String(candidate).trim();
+        if (!raw) continue;
+        if (raw.startsWith("about:") || raw.startsWith("blob:") || raw.startsWith("data:") || raw.startsWith("srcdoc:")) continue;
+        try {
+          const url = new URL(raw, "https://hantise-game.streamlit.app/");
+          if (!/^https?:$/.test(url.protocol)) continue;
+          // Do not use internal Streamlit component URLs as player links.
+          if (url.pathname.includes("/component/")) continue;
+          url.hash = "";
+          url.search = "";
+          return url.toString();
+        } catch (error) { /* ignore bad candidate */ }
       }
+
+      // Final fallback: canonical Streamlit Cloud app URL.
+      return "https://hantise-game.streamlit.app/";
+    }
+
+    function getPlayerUrl(room, assignment) {
+      const base = resolveGameBaseUrl();
       const url = new URL(base);
       url.hash = "";
       url.search = "";
@@ -3284,8 +3332,8 @@ detective_castle: {
       url.searchParams.set("player", String(assignment.player));
       url.searchParams.set("role", assignment.role);
       url.searchParams.set("card", String(assignment.card));
-      url.searchParams.set("mode", normalizeMode(hostState && hostState.mode));
-      url.searchParams.set("theme", normalizeTheme(hostState && hostState.theme ? hostState.theme : currentTheme));
+      url.searchParams.set("theme", normalizeTheme(assignment.theme || (hostState && hostState.theme)));
+      if (hostState && hostState.newYear) url.searchParams.set("ny", "1");
       return url.toString();
     }
 

@@ -14,6 +14,18 @@ room_id = str(params.get("room", "DEFAULT") or "DEFAULT")
 player_id = params.get("player")
 role = str(params.get("role", "host") or "host")
 
+# Best-effort public base URL for QR links (components.html runs in an iframe/srcdoc).
+base_url = "https://hantise-game.streamlit.app/"
+try:
+    headers = dict(getattr(st, "context", None).headers) if getattr(st, "context", None) and getattr(st.context, "headers", None) else {}
+except Exception:
+    headers = {}
+host = headers.get("Host") or headers.get("host")
+proto = headers.get("X-Forwarded-Proto") or headers.get("x-forwarded-proto") or "https"
+if host:
+    # Streamlit Cloud / reverse proxy host.
+    base_url = f"{proto}://{host}/"
+
 component_html = f"""
 <script>
     const _roomId = {repr(room_id)};
@@ -23,6 +35,7 @@ component_html = f"""
     window.__serverPlayer = _playerId;
     window.__serverRole = {repr(role)};
     window.__componentMode = true;
+    window.__gameBaseUrl = {repr(base_url)};
 </script>
 {html_content}
 <script>
