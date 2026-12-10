@@ -23,6 +23,7 @@ def game_component(
     sender_player: int | None,
     server_state: dict[str, Any] | None,
     server_rev: int,
+    base_url: str = "",
     key: str,
 ):
     """Render the game and return the latest value sent by its bridge."""
@@ -33,5 +34,6 @@ def game_component(
         senderPlayer=sender_player,
         serverState=server_state,
         serverRev=server_rev,
+        baseUrl=base_url,
         key=key,
     )

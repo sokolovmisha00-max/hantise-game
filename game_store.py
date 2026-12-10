@@ -71,6 +71,7 @@ _LIFECYCLE_FIELDS = (
     "playerNames",
     "newYear",
     "investigation",
+    "crimeType",
 )
 
 

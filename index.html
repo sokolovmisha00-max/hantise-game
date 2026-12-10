@@ -2863,30 +2863,79 @@ detective_castle: {
       return { enchanted, dispersers: playerCount - enchanted };
     }
 
-    function buildAssignments(playerCount, theme) {
+    function normalizeCrimeType(value) {
+      return value === "theft" ? "theft" : "murder";
+    }
+
+    function randomCrimeType() {
+      return Math.random() < 0.5 ? "murder" : "theft";
+    }
+
+    function detectiveCrimeType(state) {
+      if (!state) return "murder";
+      const explicit = normalizeCrimeType(state.crimeType);
+      if (state.crimeType === "murder" || state.crimeType === "theft") return explicit;
+      // Legacy fallback: infer from assignments.
+      const assignments = Array.isArray(state.assignments) ? state.assignments : [];
+      for (const a of assignments) {
+        if (a && a.role === "disperser") {
+          const card = (themeDeck(state.theme, "disperser") || [])[Number(a.card)] || null;
+          if (card && card.isThief) return "theft";
+        }
+      }
+      return "murder";
+    }
+
+    function buildAssignments(playerCount, theme, options) {
       const normalizedTheme = normalizeTheme(theme);
       const deck = GAME_CARDS[normalizedTheme];
       const split = splitRoles(playerCount, normalizedTheme);
 
       if (isDetectiveTheme(normalizedTheme)) {
+        const crimeType = normalizeCrimeType(options && options.crimeType);
+        const disperserCards = Array.isArray(deck.dispersers) ? deck.dispersers : [];
+        const detectiveIndex = disperserCards.findIndex((card) => card && card.isDetective);
+        const thiefIndex = disperserCards.findIndex((card) => card && card.isThief);
+        const safeDetectiveIndex = detectiveIndex >= 0 ? detectiveIndex : 0;
+        const safeThiefIndex = (crimeType === "theft" && thiefIndex >= 0 && thiefIndex !== safeDetectiveIndex) ? thiefIndex : -1;
+
+        const witnessPool = disperserCards
+          .map((_, index) => index)
+          .filter((index) => index !== safeDetectiveIndex && index !== safeThiefIndex);
+        const witnessCount = Math.max(0, split.dispersers - (crimeType === "theft" ? 2 : 1));
+        const witnessIndexes = drawCardIndexes(witnessPool.length, Math.min(witnessCount, witnessPool.length))
+          .map((pick) => witnessPool[pick]);
+
         const roleDeck = shuffle([
           "enchanted",
           ...Array(split.dispersers).fill("disperser")
         ]);
-        const witnessCount = Math.max(0, roleDeck.filter((role) => role === "disperser").length - 1);
-        const witnessIndexes = drawCardIndexes(Math.max(1, deck.dispersers.length - 1), witnessCount).map((index) => index + 1);
+
         let witnessCursor = 0;
         let detectiveAssigned = false;
+        let thiefAssigned = false;
 
         return roleDeck.map((role, index) => {
           if (role === "enchanted") {
+            // In theft mode the "enchanted" slot becomes a regular witness (no killer in the game).
+            if (crimeType === "theft") {
+              const card = witnessIndexes[witnessCursor++] ?? (witnessPool[0] ?? safeDetectiveIndex);
+              return { player: index + 1, role: "disperser", card };
+            }
             return { player: index + 1, role, card: 0 };
           }
+
           if (!detectiveAssigned) {
             detectiveAssigned = true;
-            return { player: index + 1, role, card: 0 };
+            return { player: index + 1, role, card: safeDetectiveIndex };
           }
-          const card = witnessIndexes[witnessCursor++] ?? 1;
+
+          if (crimeType === "theft" && !thiefAssigned && safeThiefIndex >= 0) {
+            thiefAssigned = true;
+            return { player: index + 1, role, card: safeThiefIndex };
+          }
+
+          const card = witnessIndexes[witnessCursor++] ?? (witnessPool[0] ?? safeDetectiveIndex);
           return { player: index + 1, role, card };
         });
       }
@@ -2977,7 +3026,7 @@ detective_castle: {
       const setupHint = $("#setupHint");
       if (setupHint) {
         setupHint.textContent = isDetectiveTheme(key)
-          ? "Роли распределятся случайно: 1 убийца, 1 детектив и свидетели с уликами."
+          ? "Роли распределятся случайно: 1 детектив, свидетели и 1 тайный преступник (убийца ИЛИ вор). Тип преступления выбирается случайно при старте."
           : "Роли распределятся случайно: " + config.possessedPlural + " и " + config.disperserPlural + ".";
       }
       const hostFooter = $(".game-footer span");
@@ -3035,6 +3084,23 @@ detective_castle: {
       }
       return { room: null, state: null, rev: 0 };
     })();
+
+    function isComponentMode() {
+      return !!window.__componentMode;
+    }
+
+    function componentSenderRole() {
+      if (window.__senderRole) return String(window.__senderRole);
+      if (window.__serverRole) return String(window.__serverRole);
+      return (playerContext && !hostState) ? "player" : "host";
+    }
+
+    function componentSenderPlayer() {
+      if (window.__senderPlayer != null && window.__senderPlayer !== "") return Number(window.__senderPlayer);
+      if (window.__serverPlayer != null && window.__serverPlayer !== "" && window.__serverPlayer !== "None") return Number(window.__serverPlayer);
+      if (playerContext) return Number(playerContext.player);
+      return null;
+    }
 
     function cloneJson(value) {
       try {
@@ -3275,10 +3341,10 @@ detective_castle: {
     function resolveGameBaseUrl() {
       const candidates = [];
 
-      // 1) Explicit base URL passed by app.py (most reliable on Streamlit Cloud).
+      // 1) Explicit base URL passed by app/bridge (most reliable in Streamlit).
       if (window.__gameBaseUrl) candidates.push(String(window.__gameBaseUrl));
 
-      // 2) Parent/top URLs (works when same-origin; safely ignored on cross-origin).
+      // 2) Parent/top URLs (same-origin when available).
       try {
         if (window.parent && window.parent !== window && window.parent.location) {
           candidates.push(window.parent.location.origin + window.parent.location.pathname);
@@ -3292,7 +3358,7 @@ detective_castle: {
         }
       } catch (error) { /* cross-origin top */ }
 
-      // 3) ancestorOrigins/referrer are often available for iframe srcdoc/components.
+      // 3) ancestorOrigins/referrer are often available for iframe/srcdoc/components.
       try {
         if (window.location && window.location.ancestorOrigins && window.location.ancestorOrigins.length) {
           candidates.push(String(window.location.ancestorOrigins[0]) + "/");
@@ -3311,15 +3377,15 @@ detective_castle: {
         try {
           const url = new URL(raw, "https://hantise-game.streamlit.app/");
           if (!/^https?:$/.test(url.protocol)) continue;
-          // Do not use internal Streamlit component URLs as player links.
-          if (url.pathname.includes("/component/")) continue;
+          // Never use internal Streamlit component iframe URLs for player QR links.
+          if (url.pathname.includes("/~/component/") || url.pathname.includes("/component/")) continue;
           url.hash = "";
           url.search = "";
           return url.toString();
         } catch (error) { /* ignore bad candidate */ }
       }
 
-      // Final fallback: canonical Streamlit Cloud app URL.
+      // Final fallback: canonical public Streamlit Cloud app URL.
       return "https://hantise-game.streamlit.app/";
     }
 
@@ -3332,6 +3398,8 @@ detective_castle: {
       url.searchParams.set("player", String(assignment.player));
       url.searchParams.set("role", assignment.role);
       url.searchParams.set("card", String(assignment.card));
+      const mode = normalizeMode((hostState && hostState.mode) || DEFAULT_MODE);
+      url.searchParams.set("mode", mode);
       url.searchParams.set("theme", normalizeTheme(assignment.theme || (hostState && hostState.theme)));
       if (hostState && hostState.newYear) url.searchParams.set("ny", "1");
       return url.toString();
@@ -3620,7 +3688,8 @@ detective_castle: {
       const room = generateRoomCode();
       const mode = normalizeMode($("#gameMode").value);
       const theme = normalizeTheme(currentTheme);
-      const assignments = buildAssignments(playerCount, theme);
+      const crimeType = isDetectiveTheme(theme) ? randomCrimeType() : null;
+      const assignments = buildAssignments(playerCount, theme, { crimeType });
       const statuses = {};
       assignments.forEach((assignment) => { statuses[assignment.player] = "not_joined"; });
       hostState = {
@@ -3631,6 +3700,7 @@ detective_castle: {
         statuses,
         mode,
         theme,
+        crimeType,
         durationMs: durationForMode(mode),
         rolesAssigned: true,
         status: "waiting",
@@ -3743,9 +3813,15 @@ detective_castle: {
       const note = $("#hostModeNote");
       if (label) label.textContent = "До конца игры · " + config.short;
       if (note) {
-        note.textContent = isDetective
-          ? config.label + " · " + theme.label + ": 1 убийца, 1 детектив, остальные — свидетели. Детектив должен обвинить убийцу до конца таймера."
-          : config.label + " · " + theme.label + ": " + config.rules;
+        if (isDetective) {
+          const crimeType = detectiveCrimeType(hostState);
+          const crimeText = crimeType === "theft"
+            ? "преступление этого раунда: КРАЖА (активен только вор). Детектив должен обвинить вора."
+            : "преступление этого раунда: УБИЙСТВО (активен только убийца). Детектив должен обвинить убийцу.";
+          note.textContent = config.label + " · " + theme.label + ": " + crimeText + " Одновременно убийца и вор не активны.";
+        } else {
+          note.textContent = config.label + " · " + theme.label + ": " + config.rules;
+        }
       }
       const select = $("#gameMode");
       if (select) select.value = normalizeMode(hostState.mode);
@@ -3867,7 +3943,23 @@ detective_castle: {
 
       if (!hostState || hostState.startedAt || hostState.endedAt) return;
       hostState.mode = normalizeMode(hostState.mode);
+      hostState.theme = normalizeTheme(hostState.theme);
       hostState.durationMs = durationForMode(hostState.mode);
+      if (isDetectiveTheme(hostState.theme)) {
+        // Crime type is chosen at room creation so QR/assignments stay consistent.
+        if (hostState.crimeType !== "murder" && hostState.crimeType !== "theft") {
+          hostState.crimeType = randomCrimeType();
+          hostState.assignments = buildAssignments(hostState.playerCount || (hostState.assignments ? hostState.assignments.length : 6), hostState.theme, { crimeType: hostState.crimeType });
+          const statuses = {};
+          (hostState.assignments || []).forEach((a) => { statuses[a.player] = (hostState.statuses && hostState.statuses[a.player]) || "not_joined"; });
+          hostState.statuses = statuses;
+        }
+        hostState.detectiveAction = null;
+        hostState.actionLog = hostState.actionLog || [];
+        hostState.investigation = hostState.investigation || {};
+      } else {
+        hostState.crimeType = null;
+      }
       hostState.startedAt = Date.now();
       hostState.endsAt = hostState.startedAt + hostState.durationMs;
       hostState.timeUpNotified = false;
@@ -4164,8 +4256,10 @@ detective_castle: {
       window.setInterval(playerTick, 250);
     }
 
-    function detectiveRoleLabel(card, fallback) {
+    function detectiveRoleLabel(card, fallback, state) {
       if (card && card.isDetective) return { label: "ДЕТЕКТИВ", name: "Детектив" };
+      const crimeType = detectiveCrimeType(state || (playerContext && playerContext.roomState) || {});
+      if (card && card.isThief && crimeType === "theft") return { label: "ВОР", name: "Вор" };
       return { label: fallback.label, name: fallback.name };
     }
 
@@ -4175,7 +4269,7 @@ detective_castle: {
       const theme = themeConfig(ctx.theme);
       const detectiveTheme = isDetectiveTheme(ctx.theme);
       const disperser = detectiveTheme
-        ? detectiveRoleLabel(ctx.card, { label: theme.disperserLabel, name: theme.disperserName })
+        ? detectiveRoleLabel(ctx.card, { label: theme.disperserLabel, name: theme.disperserName }, ctx.roomState)
         : { label: theme.disperserLabel, name: theme.disperserName };
       const roleTitle = $("#roleTitle");
       roleTitle.textContent = "ТЫ — " + (isEnchanted ? theme.possessedLabel : disperser.label);
@@ -4285,10 +4379,12 @@ detective_castle: {
     function detectiveActionAllowed() {
       if (!playerContext || playerContext.ended) return false;
       if (!isDetectiveTheme(playerContext.theme)) return false;
-      const isKiller = !!(playerContext.card && playerContext.card.isKiller) || (playerContext.role === "enchanted");
+      const state = getPlayerRoomState() || playerContext.roomState || {};
+      const crimeType = detectiveCrimeType(state);
       const isDetective = !!(playerContext.card && playerContext.card.isDetective);
-      const isThief = !!(playerContext.card && playerContext.card.isThief);
-      return { isKiller, isDetective, isThief, allowed: isKiller || isDetective || isThief };
+      const isKiller = (crimeType === "murder") && (playerContext.role === "enchanted" || !!(playerContext.card && playerContext.card.isKiller));
+      const isThief = (crimeType === "theft") && !!(playerContext.card && playerContext.card.isThief);
+      return { isKiller, isDetective, isThief, crimeType, allowed: isKiller || isDetective || isThief };
     }
 
     function getInvestigationForMe() {
@@ -4459,10 +4555,17 @@ detective_castle: {
         else title.textContent = "Действие";
       }
       if (note) {
-        if (perm.isDetective) note.textContent = "Выберите подозреваемого. Вы можете обвинить убийцу и/или вора (по одному разу).";
-        else if (perm.isKiller) note.textContent = "Выберите игрока и нажмите «Убить». Это действие можно сделать один раз.";
-        else if (perm.isThief) note.textContent = "Вы можете тайно украсть важную улику один раз. Нажмите «Украсть».";
-        else note.textContent = "";
+        if (perm.isDetective) {
+          note.textContent = perm.crimeType === "theft"
+            ? "Выберите подозреваемого и обвините вора. Это действие можно сделать один раз."
+            : "Выберите подозреваемого и обвините убийцу. Это действие можно сделать один раз.";
+        } else if (perm.isKiller) {
+          note.textContent = "Выберите игрока и нажмите «Убить». Это действие можно сделать один раз.";
+        } else if (perm.isThief) {
+          note.textContent = "Вы можете тайно украсть важную улику один раз. Нажмите «Украсть».";
+        } else {
+          note.textContent = "";
+        }
       }
 
       if (select) {
@@ -4475,18 +4578,19 @@ detective_castle: {
           });
         select.innerHTML = options.length ? options : '<option value="">Нет целей</option>';
         if (previous && Array.from(select.options).some(o => o.value === previous)) select.value = previous;
-        const needsTarget = perm.isKiller || perm.isDetective;
+        const needsTarget = perm.isKiller || (perm.isDetective && (perm.crimeType === "murder" || perm.crimeType === "theft"));
         select.disabled = !needsTarget;
-        select.parentElement && (select.style.display = needsTarget ? '' : '');
         select.style.display = needsTarget ? '' : 'none';
         const label = panel.querySelector('label[for="detectiveTargetSelect"]');
         if (label) label.style.display = needsTarget ? '' : 'none';
       }
 
+      const canAccuseKiller = perm.isDetective && perm.crimeType === "murder";
+      const canAccuseThief = perm.isDetective && perm.crimeType === "theft";
       if (killBtn) { killBtn.hidden = !perm.isKiller; killBtn.disabled = hasMyAction("kill"); }
-      if (accuseBtn) { accuseBtn.hidden = !perm.isDetective; accuseBtn.disabled = hasMyAction("accuse"); }
+      if (accuseBtn) { accuseBtn.hidden = !canAccuseKiller; accuseBtn.disabled = hasMyAction("accuse"); }
       if (stealBtn) { stealBtn.hidden = !perm.isThief; stealBtn.disabled = hasMyAction("steal"); }
-      if (accuseThiefBtn) { accuseThiefBtn.hidden = !perm.isDetective; accuseThiefBtn.disabled = hasMyAction("accuse_thief"); }
+      if (accuseThiefBtn) { accuseThiefBtn.hidden = !canAccuseThief; accuseThiefBtn.disabled = hasMyAction("accuse_thief"); }
 
       if (result) {
         result.className = "detective-action-result";
@@ -4883,14 +4987,16 @@ detective_castle: {
       }[reason] || "Игра завершена.";
     }
 
-    function roleNameForAssignment(assignment, theme) {
+    function roleNameForAssignment(assignment, theme, state) {
       const t = normalizeTheme(theme);
       const role = assignment.role;
       const cardIndex = Number(assignment.card);
       if (isDetectiveTheme(t)) {
         if (role === "enchanted") return "Убийца";
         const card = (themeDeck(t, "disperser") || [])[cardIndex];
-        return card && card.isDetective ? "Детектив" : "Свидетель";
+        if (card && card.isDetective) return "Детектив";
+        if (card && card.isThief && detectiveCrimeType(state || hostState || {} ) === "theft") return "Вор";
+        return "Свидетель";
       }
       const conf = themeConfig(t);
       return role === "enchanted" ? conf.possessedName : conf.disperserName;
@@ -4929,7 +5035,7 @@ detective_castle: {
       const assignments = (state.finalAssignments && state.finalAssignments.length ? state.finalAssignments : state.assignments) || [];
       if (rolesEl) {
         rolesEl.innerHTML = assignments.map((a) => {
-          const role = roleNameForAssignment(a, theme);
+          const role = roleNameForAssignment(a, theme, state);
           const name = cardNameForAssignment(a, theme);
           const killer = a.role === "enchanted";
           const detective = isDetectiveTheme(theme) && a.role === "disperser" && Number(a.card) === 0;
@@ -5334,6 +5440,23 @@ detective_castle: {
     
 
 </script>
+<!-- force reboot for survival -->
+</body>
+</html>
+
+
+play.textContent = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+            }
+        }
+
+    
+
+</script>
+<!-- force reboot for survival -->
+</body>
+</html>
+
+
 <!-- force reboot for survival -->
 </body>
 </html>

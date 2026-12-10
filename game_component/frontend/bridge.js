@@ -55,26 +55,36 @@
     sendStreamlit("streamlit:setComponentValue", { value: value });
   }
 
-  function readLocation() {
+  function readLocation(args) {
     var href = location.href;
     var search = location.search || "";
     try {
       href = window.parent.location.href;
       search = window.parent.location.search || "";
     } catch (error) { /* keep own location */ }
-    var base = href;
+    var base = (args && args.baseUrl) ? String(args.baseUrl) : "";
+    if (!base) {
+      try {
+        var parsed = new URL(href);
+        parsed.hash = "";
+        parsed.search = "";
+        base = parsed.toString();
+      } catch (error) { base = href; }
+    }
     try {
-      var parsed = new URL(href);
-      parsed.hash = "";
-      parsed.search = "";
-      base = parsed.toString();
-    } catch (error) { /* keep raw */ }
-    return { base: base, search: search };
+      var b = new URL(base, "https://hantise-game.streamlit.app/");
+      if (b.pathname.indexOf("/~/component/") !== -1 || b.pathname.indexOf("/component/") !== -1) {
+        base = "https://hantise-game.streamlit.app/";
+      } else {
+        b.hash = ""; b.search = ""; base = b.toString();
+      }
+    } catch (e) { base = "https://hantise-game.streamlit.app/"; }
+    return { base: base || "https://hantise-game.streamlit.app/", search: search };
   }
 
   function bootGame(html, args) {
     if (errorBox) errorBox.classList.remove("is-visible");
-    var locationInfo = readLocation();
+    var locationInfo = readLocation(args || {});
     var params = new URLSearchParams(locationInfo.search || "");
     role = args.senderRole || (params.has("player") || params.has("role") || params.has("card") ? "player" : "host");
     player = args.senderPlayer != null
