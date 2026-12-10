@@ -4,6 +4,10 @@ from pathlib import Path
 
 import streamlit as st
 
+# ЖЕСТКИЙ URL ДЛЯ QR-КОДОВ
+PUBLIC_APP_URL = "https://hantise-game.streamlit.app/"
+
+
 import game_store
 from game_component import game_component
 
@@ -53,7 +57,18 @@ def render_game():
     room_state = game_store.get_room(room_id)
     rev = int((room_state or {}).get("rev") or 0)
     # Public app base URL for QR links (never use internal Streamlit component iframe URL).
-    base_url = "https://hantise-game.streamlit.app/"
+    # Can be overridden in Streamlit secrets/env: PUBLIC_APP_URL="https://...streamlit.app/"
+    base_url = ""
+    try:
+        base_url = str(st.secrets.get("PUBLIC_APP_URL", "") or "").strip()
+    except Exception:
+        base_url = ""
+    if not base_url:
+        base_url = str(__import__("os").environ.get("PUBLIC_APP_URL", "") or "").strip()
+    if not base_url:
+        base_url = "https://hantise-game.streamlit.app/"
+    if not base_url.endswith("/"):
+        base_url += "/"
     payload = game_component(
         html=html_content,
         room=room_id,
