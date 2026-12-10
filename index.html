@@ -3892,9 +3892,17 @@ detective_castle: {
       list.innerHTML = hostState.assignments.map((assignment) => {
         const status = hostState.statuses[assignment.player] || "not_joined";
         const displayName = getPlayerDisplayName(assignment.player);
+        const roleLabel = getPlayerRoleLabel(assignment.player);
+        const hasJoined = status !== "not_joined";
+        const title = hasJoined
+          ? ("Игрок " + assignment.player + ": " + displayName + (roleLabel ? " (" + roleLabel + ")" : ""))
+          : ("Игрок " + assignment.player + " (подключен)");
+        const subtitle = hasJoined
+          ? ((roleLabel ? roleLabel + " · " : "") + "ID " + assignment.player)
+          : "Ожидает подключения";
         return '<li class="player-row">' +
           '<span class="player-index">' + String(assignment.player).padStart(2, "0") + "</span>" +
-          '<span class="player-name">' + escapeHtml(displayName) + ' <span style="opacity:.55">(Игрок ' + assignment.player + ')</span></span>' +
+          '<span class="player-name">' + escapeHtml(title) + ' <span style="opacity:.55; display:block; font-size:12px; margin-top:2px;">' + escapeHtml(subtitle) + '</span></span>' +
           '<button class="status-pill" type="button" data-status="' + status + '" data-player="' + assignment.player + '" ' +
           'aria-label="Игрок ' + assignment.player + ', статус: ' + STATUS_LABELS[status] + '. Нажмите, чтобы изменить">' +
           '<span class="status-dot"></span>' + STATUS_LABELS[status] + "</button></li>";
@@ -3927,20 +3935,6 @@ detective_castle: {
     }
 
     function startHostGame() {
-    // --- Логика таймера ведущего ---
-    if (window.hostTimerInterval) clearInterval(window.hostTimerInterval);
-    let timeLeft = 30 * 60; // 30 минут по умолчанию
-    updateHostTimerDisplay(timeLeft);
-    window.hostTimerInterval = setInterval(() => {
-        timeLeft--;
-        updateHostTimerDisplay(timeLeft);
-        if (timeLeft <= 0) {
-            clearInterval(window.hostTimerInterval);
-            // Автоматическое завершение, если нужно
-        }
-    }, 1000);
-    // -------------------------------
-
       if (!hostState || hostState.startedAt || hostState.endedAt) return;
       hostState.mode = normalizeMode(hostState.mode);
       hostState.theme = normalizeTheme(hostState.theme);
@@ -4048,20 +4042,30 @@ detective_castle: {
 
     function getThemeEvents() {
       const theme = normalizeTheme(hostState && hostState.theme);
-      const base = Array.isArray(events) ? events.slice() : [];
+      const baseHantise = [
+        { title: "Отключился свет", text: "Все закрывают глаза на 5 секунд. Зачарованные меняются местами.", icon: "💡" },
+        { title: "Звонок в дверь", text: "Срочное дело! Игрок справа от тебя должен немедленно назвать своё алиби.", icon: "🚪" },
+        { title: "Проверка", text: "Суматоха. Все игроки по очереди показывают, что у них в руках прямо сейчас.", icon: "🔍" },
+        { title: "Крик совы", text: "Испуг! Первый, кто издаст звук после этого события — вызывает подозрения.", icon: "🦉" },
+        { title: "Шёпот духов", text: "Зачарованные могут шептаться 10 секунд. Рассеиватели стараются их услышать.", icon: "👻" },
+        { title: "Лунный свет", text: "Свет падает на тебя. Расскажи группе, где ты был последние 10 минут.", icon: "🌕" },
+        { title: "Падение книги", text: "Громкий звук! Все замирают. Ведущий выбирает, кто должен оправдаться первым.", icon: "📚" },
+        { title: "Холодный сквозняк", text: "Дрожь. Все одновременно указывают пальцем на самого подозрительного игрока.", icon: "❄️" }
+      ];
       const detective = [
-        { title: "Отключили свет", text: "На 10 секунд тишина. Каждый может сказать только одну фразу.", icon: "💡" },
-        { title: "Найдено письмо", text: "Ведущий объявляет: найдено письмо. У кого есть улика — намекните на неё.", icon: "✉️" },
-        { title: "Паника", text: "Все одновременно показывают на подозреваемого. Обсудите выбор.", icon: "😱" },
-        { title: "Стук в дверь", text: "Кто-то пытался сбежать. Все остаются на местах 20 секунд.", icon: "🚪" }
+        { title: "Отключился свет", text: "Свет мигает 10 секунд. Все замирают и не меняются местами.", icon: "💡" },
+        { title: "Найдена улика", text: "Ведущий объявляет: найден след. Каждый игрок называет одну улику или алиби.", icon: "🕵️" },
+        { title: "Подозреваемый пытается сбежать", text: "Один игрок должен сразу объяснить, где он был в момент преступления.", icon: "🏃" },
+        { title: "Срочный звонок", text: "Детектив задаёт один вопрос любому подозреваемому прямо сейчас.", icon: "📞" },
+        { title: "Шум в коридоре", text: "Все молчат 10 секунд, затем называют самого подозрительного игрока.", icon: "👂" },
+        { title: "Проверка алиби", text: "Каждый по кругу коротко говорит своё алиби. Без повторов.", icon: "📋" }
       ];
       const holiday = [
-        { title: "Хлопушка!", text: "Новогодняя хлопушка! Все замолкают на 10 секунд, потом говорят по очереди.", icon: "🎉" },
-        { title: "Бой курантов", text: "Куранты бьют! Каждый за 10 секунд называет свою главную версию.", icon: "🕛" },
-        { title: "Снежная буря", text: "Буря усилилась. Можно задать только один вопрос любому игроку.", icon: "❄️" }
+        { title: "Хлопушка!", text: "Новый год! Все хлопают 10 секунд, затем называют подозреваемого.", icon: "🎉" },
+        { title: "Новогодний тост", text: "Праздничный тост! Каждый 10 секунд говорит что-нибудь праздничное.", icon: "🥂" },
+        { title: "Подарок судьбы", text: "Ведущий выбирает игрока. Тот публично оправдывается.", icon: "🎁" }
       ];
-      let list = base;
-      if (isDetectiveTheme(theme)) list = list.concat(detective);
+      let list = isDetectiveTheme(theme) ? detective.slice() : baseHantise.slice();
       if (hostState && hostState.newYear) list = list.concat(holiday);
       return list;
     }
@@ -5428,37 +5432,8 @@ detective_castle: {
 
 
         // Обновление таймера ведущего
-        function updateHostTimerDisplay(seconds) {
-            const display = document.getElementById('hostTimerDisplay');
-            if (display) {
-                const mins = Math.floor(seconds / 60);
-                const secs = seconds % 60;
-                display.textContent = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-            }
-        }
-
-    
 
 </script>
 <!-- force reboot for survival -->
 </body>
 </html>
-
-
-play.textContent = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-            }
-        }
-
-    
-
-</script>
-<!-- force reboot for survival -->
-</body>
-</html>
-
-
-<!-- force reboot for survival -->
-</body>
-</html>
-
-

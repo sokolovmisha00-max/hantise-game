@@ -296,6 +296,19 @@ def register_player(
             "lastSeenAt": now,
         }
 
+        # If assignments are known, store a readable player name for host UI.
+        try:
+            assignments = state.get("assignments") if isinstance(state.get("assignments"), list) else []
+            assignment = next((a for a in assignments if str(a.get("player")) == player_key), None)
+            if isinstance(assignment, dict):
+                pnames = state.setdefault("playerNames", {})
+                if not str(pnames.get(player_key) or "").strip():
+                    # Keep a stable fallback label; UI can resolve full role/card name from assignments.
+                    pnames[player_key] = f"Игрок {player_number}"
+                    changed = True
+        except Exception:
+            pass
+
         # The host decides the mode. Only adopt the player hint while the room
         # has no host-created configuration yet.
         if mode and not state.get("assignments"):
@@ -413,13 +426,21 @@ def save_room(
                         }
                         changed = True
 
-            # Generic action log append (kill/accuse/steal/witness) - idempotent per (type, byPlayer)
+            # Generic action log append - idempotent per (type, byPlayer), except search (max 2 attempts).
             if "detectiveAction" in incoming:
                 action = normalize_detective_action(incoming.get("detectiveAction"))
                 if action and action.get("byPlayer") == player_number:
                     log = normalize_action_log(state.get("actionLog"))
-                    key = (action.get("type"), action.get("byPlayer"))
-                    exists = any((a.get("type"), a.get("byPlayer")) == key for a in log)
+                    action_type = action.get("type")
+                    if action_type == "search":
+                        same_player_searches = [a for a in log if a.get("type") == "search" and a.get("byPlayer") == action.get("byPlayer")]
+                        exists = any(
+                            a.get("room") == action.get("room") and abs(int(a.get("at") or 0) - int(action.get("at") or 0)) < 5000
+                            for a in same_player_searches
+                        ) or len(same_player_searches) >= 2
+                    else:
+                        key = (action_type, action.get("byPlayer"))
+                        exists = any((a.get("type"), a.get("byPlayer")) == key for a in log)
                     if not exists:
                         log.append(action)
                         state["actionLog"] = log

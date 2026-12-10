@@ -58,7 +58,10 @@ if player_id is not None:
 # Register player presence early (idempotent).
 if role == "player" and player_id is not None:
     try:
-        game_store.register_player(room_id, player_id)
+        card_raw = params.get("card")
+        card_id = int(str(card_raw).strip()) if card_raw is not None and str(card_raw).strip().isdigit() else None
+        role_raw = str(params.get("role", "disperser") or "disperser").strip().lower()
+        game_store.register_player(room_id, player_id, role=role_raw, card=card_id)
     except Exception:
         pass
 
