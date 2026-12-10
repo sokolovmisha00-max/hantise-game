@@ -1,18 +1,35 @@
 import json
-import time
+import os
 from pathlib import Path
 
 import streamlit as st
 
-# ЖЕСТКИЙ URL ДЛЯ QR-КОДОВ
-PUBLIC_APP_URL = "https://hantise-game.streamlit.app/"
-
-
 import game_store
 from game_component import game_component
 
+# Public URL used for QR codes (must be the real Streamlit app URL, public app).
+DEFAULT_PUBLIC_APP_URL = "https://hantise-test.streamlit.app/"
+
+
+def get_public_base_url() -> str:
+    # Priority: Streamlit secrets -> env var -> default constant.
+    base_url = ""
+    try:
+        base_url = str(st.secrets.get("PUBLIC_APP_URL", "") or "").strip()
+    except Exception:
+        base_url = ""
+    if not base_url:
+        base_url = str(os.environ.get("PUBLIC_APP_URL", "") or "").strip()
+    if not base_url:
+        base_url = DEFAULT_PUBLIC_APP_URL
+    if not base_url.endswith("/"):
+        base_url += "/"
+    return base_url
+
+
 st.set_page_config(page_title="Зачарованные", layout="wide")
 
+# Minimal chrome hiding; keep rendering simple for both host and player links.
 st.markdown(
     """
     <style>
@@ -57,18 +74,7 @@ def render_game():
     room_state = game_store.get_room(room_id)
     rev = int((room_state or {}).get("rev") or 0)
     # Public app base URL for QR links (never use internal Streamlit component iframe URL).
-    # Can be overridden in Streamlit secrets/env: PUBLIC_APP_URL="https://...streamlit.app/"
-    base_url = ""
-    try:
-        base_url = str(st.secrets.get("PUBLIC_APP_URL", "") or "").strip()
-    except Exception:
-        base_url = ""
-    if not base_url:
-        base_url = str(__import__("os").environ.get("PUBLIC_APP_URL", "") or "").strip()
-    if not base_url:
-        base_url = "https://hantise-game.streamlit.app/"
-    if not base_url.endswith("/"):
-        base_url += "/"
+    base_url = get_public_base_url()
     payload = game_component(
         html=html_content,
         room=room_id,
