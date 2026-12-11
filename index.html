@@ -1083,6 +1083,20 @@
     .investigation-btn { min-height:44px; border-radius:4px; border:1px solid rgba(var(--gold-rgb),0.35); background:rgba(var(--gold-rgb),0.06); color:#f0d79a; font:inherit; font-size:12px; font-weight:700; cursor:pointer; padding:8px; }
     .investigation-btn:disabled { opacity:.45; cursor:default; }
     .investigation-result { margin:0; min-height:1.2em; font-size:13px; line-height:1.7; color:#efe6d2; }
+    .location-map { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:10px 0 12px; }
+    .location-card { min-height:72px; border-radius:14px; border:1px solid rgba(255,255,255,0.14); background:linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.02)); color:var(--text); padding:12px; display:flex; align-items:center; gap:10px; cursor:pointer; text-align:left; transition:transform .12s ease,border-color .12s ease,background .12s ease; width:100%; }
+    .location-card:hover { transform:translateY(-1px); border-color:rgba(255,255,255,0.32); }
+    .location-card.is-active { border-color:rgba(212,175,55,.75); background:linear-gradient(180deg, rgba(212,175,55,.18), rgba(255,255,255,.03)); box-shadow:0 0 0 1px rgba(212,175,55,.25) inset; }
+    .location-card__icon { font-size:22px; line-height:1; flex:0 0 auto; }
+    .location-card__name { font-size:14px; font-weight:600; line-height:1.3; }
+    .location-card__hint { display:block; font-size:11px; color:var(--muted); margin-top:2px; font-weight:400; }
+    .detective-notebook { margin-top:12px; padding:12px; border-radius:14px; border:1px solid rgba(255,255,255,0.1); background:rgba(0,0,0,0.18); }
+    .detective-notebook label { display:block; font-size:12px; color:var(--muted-strong); margin-bottom:8px; letter-spacing:.03em; }
+    .detective-notebook textarea { width:100%; min-height:96px; resize:vertical; border-radius:10px; border:1px solid rgba(255,255,255,0.14); background:rgba(255,255,255,0.04); color:var(--text); padding:10px 12px; font:inherit; font-size:14px; line-height:1.45; }
+    .detective-notebook textarea::placeholder { color:rgba(255,255,255,.35); }
+    .sound-toggle-btn { position:fixed; top:14px; right:14px; z-index:1200; min-height:44px; padding:8px 12px; border-radius:999px; border:1px solid rgba(255,255,255,0.18); background:rgba(10,10,15,0.72); backdrop-filter: blur(8px); color:#fff; font-size:13px; cursor:pointer; box-shadow:0 6px 18px rgba(0,0,0,.28); }
+    .sound-toggle-btn[aria-pressed="true"] { border-color:rgba(212,175,55,.55); }
+    @media (max-width:420px){ .location-map{ grid-template-columns:1fr 1fr; gap:8px; } .location-card{ min-height:68px; padding:10px; } .location-card__name{ font-size:13px; } }
 
     .witness-action { width:min(100%,370px); margin:14px auto 0; padding:14px 16px; border:1px solid rgba(var(--blue-rgb),0.25); border-radius:4px; background:rgba(var(--blue-rgb),0.05); display:grid; gap:8px; text-align:left; }
     .witness-action[hidden] { display:none !important; }
@@ -1596,7 +1610,9 @@
 </style>
 </head>
 <body style="overflow-y: auto; -webkit-overflow-scrolling: touch;">
-  <div class="ambient" aria-hidden="true"></div>
+    <audio id="bgAudio" loop preload="none"></audio>
+  <button class="sound-toggle-btn" type="button" id="soundToggleBtn" aria-pressed="false" title="Включить звук">🔊 Включить звук</button>
+<div class="ambient" aria-hidden="true"></div>
   <div class="snow-layer" id="snowLayer" aria-hidden="true"></div>
 
   <div class="host-view" id="hostView" hidden>
@@ -1740,6 +1756,7 @@
             <div class="timer-actions">
               <button class="btn btn--primary" type="button" id="startBtn">Старт игры</button>
               <button class="btn btn--event" type="button" id="eventBtn">Событие</button>
+              <button class="btn btn--event" type="button" id="noiseBtn">📻 Помеха</button>
               <button class="btn btn--danger" type="button" id="endBtn" hidden>Завершить игру</button>
             </div>
             <label class="newyear-toggle"><span>🎄 Новогодний режим</span><input type="checkbox" id="newYearToggle"></label>
@@ -1882,14 +1899,18 @@
           </div>
         </div>
 
-        <div class="investigation-panel" id="investigationPanel" hidden>
-          <p class="investigation-title">🔍 Расследование</p>
-          <p class="investigation-note" id="investigationNote">У вас есть 2 попытки осмотра за игру. Ищите в той локации, которая связана с вашей ролью.</p>
+                <div class="investigation-panel" id="investigationPanel" hidden>
+          <p class="investigation-title">🔍 Осмотр места</p>
+          <p class="investigation-note" id="investigationNote">У тебя есть 2 попытки осмотреть комнату. Подсказка даётся, только если ты в своей зоне.</p>
+          <div class="location-map" id="locationMap" aria-label="Карта локаций"></div>
           <div class="investigation-rooms" id="investigationRooms"></div>
           <p class="investigation-result" id="investigationResult" aria-live="polite"></p>
           <div id="investigationNotebook" style="font-size:13px; line-height:1.7; color:#d8d1c4;"></div>
+          <div class="detective-notebook" id="detectiveNotebookWrap" hidden>
+            <label for="detectiveNotesInput">📝 Блокнот Детектива</label>
+            <textarea id="detectiveNotesInput" placeholder="Запиши подозреваемого..."></textarea>
+          </div>
         </div>
-
         <p id="playerCrimeTypeBannerTask" style="display:none; margin:10px 0 0; padding:10px 12px; border-radius:12px; font-weight:700; font-size:15px; line-height:1.35; text-align:center;"></p>
         <div class="detective-actions" id="detectiveActions" hidden>
           <p class="detective-actions-title" id="detectiveActionsTitle">Действие</p>
@@ -1925,6 +1946,10 @@
           <span>Игрок: <b id="endPlayer"></b></span>
         </div>
         <div class="end-roles" id="endRoles"></div>
+        <div id="endDetectiveNotesWrap">
+          <h3 style="margin:18px 0 8px; font-size:14px; letter-spacing:.04em; text-transform:uppercase; opacity:.85;">📝 Блокнот детектива</h3>
+          <div class="end-roles"><div class="end-role-row"><span id="endDetectiveNotes">Записей нет.</span><span class="end-role-badge">notes</span></div></div>
+        </div>
         <h3 style="margin:18px 0 8px; font-size:14px; letter-spacing:.04em; text-transform:uppercase; opacity:.85;">Журнал действий</h3>
         <div class="end-roles" id="endActionLog"></div>
         <div class="player-actions" style="margin-top:22px;">
@@ -3525,6 +3550,9 @@ detective_castle: {
     }
 
     function initHost(params) {
+      bindSoundToggleOnce();
+      updateBgAudioSource();
+      syncSoundToggleButton();
       setWorkingMode("host");
       currentTheme = normalizeTheme(params.get("theme") || currentTheme);
       applyThemeChrome(currentTheme);
@@ -3651,6 +3679,8 @@ detective_castle: {
 
       $("#startBtn").addEventListener("click", startHostGame);
       $("#eventBtn").addEventListener("click", publishEvent);
+      const noiseBtn = $("#noiseBtn");
+      if (noiseBtn) noiseBtn.addEventListener("click", publishNoiseEvent);
       $("#endBtn").addEventListener("click", confirmEndGame);
       const nyToggle = $("#newYearToggle");
       if (nyToggle) nyToggle.addEventListener("change", (e) => {
@@ -3910,6 +3940,88 @@ detective_castle: {
       return list;
     }
 
+    function getThemeMusicSrc(theme) {
+      const t = normalizeTheme(theme);
+      const map = {
+        detective: "sounds/express.mp3",
+        detective_castle: "sounds/castle.mp3",
+        detective_mousetrap: "sounds/castle.mp3",
+        detective_radio: "sounds/radio.mp3",
+        detective_cyber: "sounds/cyber.mp3"
+      };
+      return map[t] || "";
+    }
+    function updateBgAudioSource() {
+      const audio = $("#bgAudio");
+      if (!audio) return;
+      const theme = (playerContext && playerContext.theme) || (hostState && hostState.theme) || currentTheme;
+      const src = getThemeMusicSrc(theme);
+      if (!src) return;
+      const abs = new URL(src, window.location.href).href;
+      if (audio.dataset.src !== abs) {
+        audio.dataset.src = abs;
+        audio.src = abs;
+        audio.addEventListener("error", () => {
+          const btn = $("#soundToggleBtn");
+          if (btn) { btn.textContent = "🔇 Звук недоступен"; btn.setAttribute("aria-pressed", "false"); }
+        }, { once: true });
+      }
+    }
+    function syncSoundToggleButton() {
+      const btn = $("#soundToggleBtn");
+      const audio = $("#bgAudio");
+      if (!btn) return;
+      const hasSrc = !!(audio && (audio.dataset.src || audio.getAttribute("src")));
+      const playing = !!(audio && !audio.paused && !audio.muted);
+      btn.hidden = !hasSrc && !(playerContext || hostState);
+      btn.setAttribute("aria-pressed", playing ? "true" : "false");
+      btn.textContent = playing ? "🔊 Звук включен" : "🔊 Включить звук";
+    }
+    async function toggleBackgroundSound() {
+      const audio = $("#bgAudio");
+      const btn = $("#soundToggleBtn");
+      if (!audio) return;
+      updateBgAudioSource();
+      if (!audio.getAttribute("src")) {
+        if (btn) btn.textContent = "🔇 Нет трека";
+        return;
+      }
+      if (audio.paused) {
+        try {
+          audio.muted = false;
+          audio.volume = 0.35;
+          await audio.play();
+        } catch (e) {
+          if (btn) btn.textContent = "🔇 Нажми ещё раз";
+        }
+      } else {
+        audio.pause();
+      }
+      syncSoundToggleButton();
+    }
+    function publishNoiseEvent() {
+      if (!hostState || hostState.endedAt) return;
+      const noises = [
+        { title: "Странный шум", text: "Ты слышишь странный шум в стене. Все замирают и прислушиваются.", icon: "🔊" },
+        { title: "Записка под столом", text: "Кто-то находит записку под столом. Прочитать её можно только вслух.", icon: "📝" },
+        { title: "Чужой взгляд", text: "Ты чувствуешь, что за тобой следят. Назови, кто вызывает у тебя подозрение.", icon: "👀" },
+        { title: "Скрип пола", text: "В коридоре скрипит пол. Игрок слева должен объяснить, где он был.", icon: "🚪" }
+      ];
+      const chosen = noises[Math.floor(Math.random() * noises.length)];
+      const event = {
+        id: Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7),
+        title: chosen.title,
+        text: chosen.text,
+        icon: chosen.icon,
+        at: Date.now(),
+        kind: "noise"
+      };
+      hostState.event = event;
+      saveRoom(hostState);
+      showHostEvent(event);
+      vibrate([20, 40, 20]);
+    }
+
     function publishEvent() {
       if (!hostState || hostState.endedAt) return;
       const pool = getThemeEvents();
@@ -4000,6 +4112,14 @@ detective_castle: {
       const state = hostState;
       if (winnerEl) winnerEl.textContent = winnerLabelJS(state.winner || null, theme);
       if (summaryEl) summaryEl.textContent = buildEndSummary(state, theme);
+      const notesEl = $("#endDetectiveNotes");
+      const notesWrap = $("#endDetectiveNotesWrap");
+      if (notesEl) {
+        const notes = loadDetectiveNotes();
+        const isDetective = !!(playerContext && playerContext.card && playerContext.card.isDetective);
+        if (notesWrap) notesWrap.hidden = !(isDetective || notes);
+        notesEl.textContent = notes ? notes : "Записей нет.";
+      }
       const roles = Array.isArray(state.finalAssignments) && state.finalAssignments.length ? state.finalAssignments : (state.assignments || []);
       if (rolesEl) {
         rolesEl.innerHTML = roles.map((a) => {
@@ -4086,6 +4206,9 @@ detective_castle: {
     }
 
     function initPlayer(params) {
+      bindSoundToggleOnce();
+      updateBgAudioSource();
+      syncSoundToggleButton();
       setWorkingMode("player");
       const room = normalizeRoom(params.get("room"));
       const rawPlayer = params.get("player");
@@ -4362,6 +4485,55 @@ detective_castle: {
       return merged;
     }
 
+    function getCurrentPlayerLocation() {
+      if (!playerContext) return "";
+      return String((playerContext.runtime && playerContext.runtime.currentLocation) || "");
+    }
+    function setCurrentPlayerLocation(room) {
+      if (!playerContext) return;
+      playerContext.runtime = playerContext.runtime || {};
+      playerContext.runtime.currentLocation = String(room || "");
+      savePlayerRuntime(playerContext.runtime);
+    }
+    function locationIconFor(name) {
+      const n = String(name || "").toLowerCase();
+      if (n.includes("гостин")) return "🚪";
+      if (n.includes("кухн")) return "🍳";
+      if (n.includes("спальн")) return "🛏️";
+      if (n.includes("кладов") || n.includes("склад")) return "🧹";
+      if (n.includes("кабин")) return "🗂️";
+      if (n.includes("корид")) return "🚶";
+      if (n.includes("вагон") || n.includes("купе")) return "🚆";
+      if (n.includes("радио")) return "📻";
+      if (n.includes("сцена")) return "🎭";
+      if (n.includes("сервер")) return "🖥️";
+      if (n.includes("офис")) return "💼";
+      return "📍";
+    }
+    function detectiveNotesKey() {
+      if (!playerContext) return "detectiveNotes_unknown";
+      return "detectiveNotes_" + String(playerContext.room || "room") + "_" + String(playerContext.player || "0");
+    }
+    function loadDetectiveNotes() {
+      try { return localStorage.getItem(detectiveNotesKey()) || ""; } catch (e) { return ""; }
+    }
+    function saveDetectiveNotes(value) {
+      try { localStorage.setItem(detectiveNotesKey(), String(value || "")); } catch (e) { /* optional */ }
+    }
+    function renderDetectiveNotebook() {
+      const wrap = $("#detectiveNotebookWrap");
+      const input = $("#detectiveNotesInput");
+      const isDetective = !!(playerContext && playerContext.card && playerContext.card.isDetective);
+      if (wrap) wrap.hidden = !isDetective;
+      if (!isDetective || !input) return;
+      if (input.dataset.bound !== "1") {
+        input.dataset.bound = "1";
+        input.addEventListener("input", () => saveDetectiveNotes(input.value));
+      }
+      const saved = loadDetectiveNotes();
+      if (input.value !== saved) input.value = saved;
+    }
+
     function renderInvestigationPanel() {
       const panel = $("#investigationPanel");
       if (!panel) return;
@@ -4370,18 +4542,42 @@ detective_castle: {
       const theme = themeConfig(playerContext.theme);
       const rooms = Array.isArray(theme.searchLocations) && theme.searchLocations.length
         ? theme.searchLocations
-        : ["Гостиная", "Спальня", "Кухня", "Коридор"];
+        : ["Гостиная", "Кухня", "Спальня", "Кладовая"];
       const inv = getInvestigationForMe();
       const left = Math.max(0, 2 - Number(inv.count || 0));
+      const currentLoc = getCurrentPlayerLocation();
       const note = $("#investigationNote");
-      if (note) note.textContent = "У вас есть " + left + " попытки осмотра за игру. Ищите в локации, связанной с вашей ролью.";
+      if (note) note.textContent = "У тебя осталось " + left + " попытки. Выбери локацию на карте и осмотри её. Подсказка даётся, только если ты в своей зоне.";
+
+      const map = $("#locationMap");
+      if (map) {
+        map.innerHTML = rooms.map((room) => {
+          const active = currentLoc === room;
+          return '<button type="button" class="location-card' + (active ? ' is-active' : '') + '" data-location-pick="' + escapeHtml(room) + '" aria-pressed="' + (active ? 'true' : 'false') + '">' +
+            '<span class="location-card__icon">' + locationIconFor(room) + '</span>' +
+            '<span><span class="location-card__name">' + escapeHtml(room) + '</span><span class="location-card__hint">' + (active ? 'Ты здесь' : 'Перейти сюда') + '</span></span>' +
+          '</button>';
+        }).join("");
+        map.querySelectorAll("[data-location-pick]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const room = btn.getAttribute("data-location-pick") || "";
+            setCurrentPlayerLocation(room);
+            renderInvestigationPanel();
+          });
+        });
+      }
+
       const wrap = $("#investigationRooms");
       if (wrap) {
-        wrap.innerHTML = rooms.map((room) => '<button class="investigation-btn" type="button" data-search-room="' + escapeHtml(room) + '"' + (left <= 0 ? ' disabled' : '') + '>🔍 Осмотреть ' + escapeHtml(room) + '</button>').join('');
+        wrap.innerHTML = rooms.map((room) => {
+          const active = currentLoc === room;
+          return '<button class="investigation-btn" type="button" data-search-room="' + escapeHtml(room) + '"' + (left <= 0 ? ' disabled' : '') + '>' + (active ? '🔎 Осмотреть здесь: ' : 'Осмотреть: ') + escapeHtml(room) + '</button>';
+        }).join('');
         wrap.querySelectorAll('[data-search-room]').forEach((btn) => {
           btn.addEventListener('click', () => submitRoomSearch(btn.getAttribute('data-search-room')));
         });
       }
+
       const result = $("#investigationResult");
       if (result) {
         const storedLeft = localStorage.getItem(searchesLeftStorageKey());
@@ -4408,6 +4604,7 @@ detective_castle: {
           notebook.innerHTML = '<div class="notebook-empty">Пока улик нет.</div>';
         }
       }
+      renderDetectiveNotebook();
     }
 
     async function submitRoomSearch(room) {
@@ -4418,11 +4615,18 @@ detective_castle: {
       const theme = themeConfig(playerContext.theme);
       const rooms = Array.isArray(theme.searchLocations) ? theme.searchLocations : [];
       const safeRoom = rooms.includes(room) ? room : (rooms[0] || room);
+      const activeLoc = getCurrentPlayerLocation();
+      if (activeLoc && activeLoc !== safeRoom) {
+        showToast("Ты сейчас в другой локации. Сначала выбери нужную комнату на карте.");
+        return;
+      }
+      setCurrentPlayerLocation(safeRoom);
       const roleRoom = playerContext.card && playerContext.card.searchRoom ? String(playerContext.card.searchRoom) : "";
       const foundList = Array.isArray(inv.found) ? inv.found.slice() : [];
       let foundNow = false;
       let clueText = "";
-      if (roleRoom && safeRoom === roleRoom && !foundList.length) {
+      const isInRoleZone = !!roleRoom && safeRoom === roleRoom;
+      if (isInRoleZone && !foundList.length) {
         foundNow = Math.random() < 0.5;
         if (foundNow) {
           clueText = (playerContext.card && playerContext.card.clue) ? String(playerContext.card.clue) : "Вы нашли подозрительную улику.";
@@ -5415,36 +5619,6 @@ detective_castle: {
 
 
     // Функция для принудительного включения звука
-    function enableAudio() {
-      const audioEls = document.querySelectorAll('audio');
-      audioEls.forEach(audio => {
-        audio.muted = false;
-        audio.volume = 0.5;
-        audio.play().catch(e => console.log("Ошибка воспроизведения:", e));
-      });
-      const btn = document.getElementById('enableAudioBtn');
-      if (btn) {
-        btn.textContent = '🔊 Звук включен';
-        btn.style.opacity = '0.5';
-        btn.disabled = true;
-      }
-    }
-
-    // Одна кнопка включения звука на экране игрока
-    document.addEventListener('DOMContentLoaded', () => {
-      const playerScreen = document.getElementById('playerLobbyScreen') || document.getElementById('playerGameScreen');
-      if (!playerScreen || document.getElementById('enableAudioBtn')) return;
-      const btn = document.createElement('button');
-      btn.id = 'enableAudioBtn';
-      btn.textContent = '🎵 Включить звук';
-      btn.style.cssText = 'position: fixed; bottom: 20px; right: 20px; padding: 12px 20px; background: #e63946; color: white; border: none; border-radius: 8px; cursor: pointer; z-index: 99999; font-weight: bold; font-size: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.5); display: block;';
-      btn.addEventListener('click', enableAudio);
-      document.body.appendChild(btn);
-    });
-
-
-
-        // Обновление таймера ведущего
 
 </script>
 <!-- force reboot for survival -->
