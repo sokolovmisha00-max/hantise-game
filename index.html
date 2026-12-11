@@ -1735,6 +1735,7 @@
             </div>
             <div class="timer-display" id="timerDisplay" role="timer" aria-label="Оставшееся время">30:00</div>
             <div class="timer-progress" aria-hidden="true"><span id="timerBar"></span></div>
+            <p id="hostCrimeTypeBanner" style="display:none; margin:8px 0 0; padding:10px 12px; border-radius:12px; font-weight:700; font-size:14px; line-height:1.35; text-align:center;"></p>
             <p class="mode-note" id="hostModeNote">Классика: спасите 60% зачарованных.</p>
             <div class="timer-actions">
               <button class="btn btn--primary" type="button" id="startBtn">Старт игры</button>
@@ -1759,6 +1760,12 @@
             </div>
           </aside>
         </div>
+            <div class="host-log-panel" id="hostEndPanel" hidden style="margin-top:14px;">
+              <p class="host-log-title">Итоги игры</p>
+              <p id="hostEndWinner" style="margin:0 0 8px; font-weight:700;"></p>
+              <p id="hostEndSummary" style="margin:0 0 10px; font-size:13px; line-height:1.5; opacity:.92;"></p>
+              <div id="hostEndRoles" style="display:grid; gap:8px; font-size:13px;"></div>
+            </div>
 
         <section class="qr-section" aria-labelledby="qrTitle">
           <div class="section-head">
@@ -1820,6 +1827,7 @@
       </section>
 
       <section class="player-screen role-screen" data-player-screen="role" hidden>
+        <p id="playerCrimeTypeBanner" style="display:none; margin:0 0 14px; padding:10px 12px; border-radius:12px; font-weight:700; font-size:15px; line-height:1.35; text-align:center;"></p>
         <div class="role-glyph" id="roleGlyph" aria-hidden="true">✦</div>
         <p class="role-kicker" id="roleKicker">Твоя роль</p>
         <h1 class="role-title" id="roleTitle">ТЫ — ЗАЧАРОВАННЫЙ</h1>
@@ -1882,6 +1890,7 @@
           <div id="investigationNotebook" style="font-size:13px; line-height:1.7; color:#d8d1c4;"></div>
         </div>
 
+        <p id="playerCrimeTypeBannerTask" style="display:none; margin:10px 0 0; padding:10px 12px; border-radius:12px; font-weight:700; font-size:15px; line-height:1.35; text-align:center;"></p>
         <div class="detective-actions" id="detectiveActions" hidden>
           <p class="detective-actions-title" id="detectiveActionsTitle">Действие</p>
           <p class="detective-actions-note" id="detectiveActionsNote"></p>
@@ -1910,11 +1919,14 @@
         <h1 class="end-title" id="endTitle">Игра окончена</h1>
         <p class="end-text" id="endReason">Время вышло.</p>
         <p class="end-winner" id="endWinner"></p>
+        <p id="endSummary" style="margin:10px 0 0; font-size:14px; line-height:1.55; opacity:.92; text-align:center;"></p>
         <div class="end-card">
-          <span>Комната <b id="endRoom">—</b></span>
-          <span>Игрок <b id="endPlayer">—</b></span>
+          <span>Комната: <b id="endRoom"></b></span>
+          <span>Игрок: <b id="endPlayer"></b></span>
         </div>
         <div class="end-roles" id="endRoles"></div>
+        <h3 style="margin:18px 0 8px; font-size:14px; letter-spacing:.04em; text-transform:uppercase; opacity:.85;">Журнал действий</h3>
+        <div class="end-roles" id="endActionLog"></div>
         <div class="player-actions" style="margin-top:22px;">
           <button class="player-btn player-btn--solid" type="button" id="backToLobbyBtn">Вернуться в лобби</button>
         </div>
@@ -3174,6 +3186,7 @@ detective_castle: {
             }
           }
         }
+        renderCrimeTypeBanners();
         updatePlayerTimer();
         renderDetectiveActions();
         renderInvestigationPanel();
@@ -3209,13 +3222,18 @@ detective_castle: {
         hostState.investigation = cloneJson(state.investigation) || hostState.investigation || {};
         hostState.detectiveAction = state.detectiveAction || hostState.detectiveAction || null;
         hostState.event = state.event || hostState.event || null;
+        hostState.lastEventIndex = (state.lastEventIndex != null) ? state.lastEventIndex : hostState.lastEventIndex;
         hostState.rev = incomingRev;
         hostState.updatedAt = Math.max(Number(hostState.updatedAt) || 0, Number(state.updatedAt) || 0);
+        applyNewYearMode(!!hostState.newYear);
+        renderHostModeNote();
+        renderCrimeTypeBanners();
         renderPlayers();
         renderHostControls();
         updateHostTimer();
-        renderHostModeNote();
         renderActionLog();
+        renderHostOutcome();
+        maybePlayHostEvent(state.event);
       } else if (!hostState && !playerContext && !hostClosedRoom) {
         const hostView = $("#hostView");
         if (hostView && !hostView.hidden && Array.isArray(state.assignments) && state.assignments.length) {
@@ -3741,8 +3759,10 @@ detective_castle: {
       renderPlayers();
       renderHostControls();
       renderHostModeNote();
+      renderCrimeTypeBanners();
       updateHostTimer();
       renderActionLog();
+      renderHostOutcome();
       applyNewYearMode(!!hostState.newYear);
     }
 
@@ -3804,6 +3824,40 @@ detective_castle: {
       return "Игрок " + playerNumber;
     }
 
+    function renderCrimeTypeBanners() {
+      const hostCrime = (hostState && isDetectiveTheme(hostState.theme)) ? detectiveCrimeType(hostState, hostState.theme) : null;
+      const hostBanner = $("#hostCrimeTypeBanner");
+      if (hostBanner) {
+        if (hostCrime) {
+          const isMurder = hostCrime !== "theft";
+          hostBanner.style.display = "block";
+          hostBanner.style.background = isMurder ? "rgba(120,20,20,.35)" : "rgba(120,90,20,.28)";
+          hostBanner.style.border = isMurder ? "1px solid rgba(255,90,90,.45)" : "1px solid rgba(255,210,90,.45)";
+          hostBanner.style.color = isMurder ? "#ffb3b3" : "#ffe08a";
+          hostBanner.textContent = isMurder ? "🔪 ТИП ПРЕСТУПЛЕНИЯ: УБИЙСТВО" : "💰 ТИП ПРЕСТУПЛЕНИЯ: КРАЖА";
+        } else {
+          hostBanner.style.display = "none";
+          hostBanner.textContent = "";
+        }
+      }
+      const playerCrime = (playerContext && isDetectiveTheme(playerContext.theme)) ? detectiveCrimeType(getPlayerRoomState() || hostState || {}, playerContext.theme) : null;
+      ["#playerCrimeTypeBanner", "#playerCrimeTypeBannerTask"].forEach((sel) => {
+        const el = $(sel);
+        if (!el) return;
+        if (playerCrime) {
+          const isMurder = playerCrime !== "theft";
+          el.style.display = "block";
+          el.style.background = isMurder ? "rgba(120,20,20,.35)" : "rgba(120,90,20,.28)";
+          el.style.border = isMurder ? "1px solid rgba(255,90,90,.45)" : "1px solid rgba(255,210,90,.45)";
+          el.style.color = isMurder ? "#ffb3b3" : "#ffe08a";
+          el.textContent = isMurder ? "🔪 ТИП ПРЕСТУПЛЕНИЯ: УБИЙСТВО" : "💰 ТИП ПРЕСТУПЛЕНИЯ: КРАЖА";
+        } else {
+          el.style.display = "none";
+          el.textContent = "";
+        }
+      });
+    }
+
     function renderHostModeNote() {
       if (!hostState) return;
       const config = modeConfig(hostState.mode);
@@ -3811,233 +3865,19 @@ detective_castle: {
       const isDetective = isDetectiveTheme(hostState.theme);
       const label = $("#timerLabel");
       const note = $("#hostModeNote");
-      if (label) label.textContent = "До конца игры · " + config.short;
+      if (label) label.textContent = "Режим игры: " + config.short;
       if (note) {
         if (isDetective) {
           const crimeType = detectiveCrimeType(hostState);
           const crimeText = crimeType === "theft"
-            ? "преступление этого раунда: КРАЖА (активен только вор). Детектив должен обвинить вора."
-            : "преступление этого раунда: УБИЙСТВО (активен только убийца). Детектив должен обвинить убийцу.";
-          note.textContent = config.label + " · " + theme.label + ": " + crimeText + " Одновременно убийца и вор не активны.";
+            ? "Тип преступления: кража (активен только вор). Убийца спит."
+            : "Тип преступления: убийство (активен только убийца). Вор спит.";
+          note.textContent = "Сценарий: " + theme.name + ". " + crimeText + " Лимит осмотров: 2 на игрока. " + theme.goal;
         } else {
-          note.textContent = config.label + " · " + theme.label + ": " + config.rules;
+          note.textContent = theme.name + ". " + config.description;
         }
       }
-      const select = $("#gameMode");
-      if (select) select.value = normalizeMode(hostState.mode);
-      const duration = $("#modeDuration");
-      if (duration) duration.textContent = config.minutes + " минут";
-    }
-
-    function renderQRGrid() {
-      const grid = $("#qrGrid");
-      grid.innerHTML = "";
-      const qrAvailable = typeof window.QRCode === "function";
-
-      hostState.assignments.forEach((assignment) => {
-        const card = document.createElement("article");
-        card.className = "qr-card";
-        const box = document.createElement("div");
-        box.className = "qr-box";
-        const label = document.createElement("div");
-        label.className = "qr-player";
-        label.textContent = "Игрок " + assignment.player;
-        const sub = document.createElement("div");
-        sub.className = "qr-sub";
-        sub.textContent = "отсканируйте камерой";
-        card.append(box, label, sub);
-        grid.appendChild(card);
-
-        const playerUrl = getPlayerUrl(hostState.room, assignment);
-        if (qrAvailable) {
-          try {
-            new window.QRCode(box, {
-              text: playerUrl,
-              width: 280,
-              height: 280,
-              colorDark: "#0d0d12",
-              colorLight: "#ffffff",
-              correctLevel: window.QRCode.CorrectLevel.M,
-              alt: "QR-код игрока " + assignment.player
-            });
-          } catch (error) {
-            renderQrFallback(box, playerUrl);
-          }
-        } else {
-          renderQrFallback(box, playerUrl);
-        }
-      });
-    }
-
-    function renderQrFallback(box, link) {
-      const wrap = document.createElement("div");
-      wrap.className = "qr-fallback";
-      wrap.textContent = "QR-библиотека не загрузилась. ";
-      const anchor = document.createElement("a");
-      anchor.href = link;
-      anchor.target = "_blank";
-      anchor.rel = "noopener";
-      anchor.textContent = "Открыть ссылку игрока";
-      wrap.appendChild(anchor);
-      box.appendChild(wrap);
-    }
-
-    function renderPlayers() {
-      if (!hostState) return;
-      const list = $("#playerList");
-      const doneCount = hostState.assignments.filter((assignment) => hostState.statuses[assignment.player] === "done").length;
-      const total = hostState.assignments.length;
-      $("#playersCount").textContent = doneCount + " / " + total + " выполнили";
-      $("#playersMeter").style.width = (total ? (doneCount / total) * 100 : 0) + "%";
-      list.innerHTML = hostState.assignments.map((assignment) => {
-        const status = hostState.statuses[assignment.player] || "not_joined";
-        const displayName = getPlayerDisplayName(assignment.player);
-        const roleLabel = getPlayerRoleLabel(assignment.player);
-        const hasJoined = status !== "not_joined";
-        const title = hasJoined
-          ? ("Игрок " + assignment.player + ": " + displayName + (roleLabel ? " (" + roleLabel + ")" : ""))
-          : ("Игрок " + assignment.player + " (подключен)");
-        const subtitle = hasJoined
-          ? ((roleLabel ? roleLabel + " · " : "") + "ID " + assignment.player)
-          : "Ожидает подключения";
-        return '<li class="player-row">' +
-          '<span class="player-index">' + String(assignment.player).padStart(2, "0") + "</span>" +
-          '<span class="player-name">' + escapeHtml(title) + ' <span style="opacity:.55; display:block; font-size:12px; margin-top:2px;">' + escapeHtml(subtitle) + '</span></span>' +
-          '<button class="status-pill" type="button" data-status="' + status + '" data-player="' + assignment.player + '" ' +
-          'aria-label="Игрок ' + assignment.player + ', статус: ' + STATUS_LABELS[status] + '. Нажмите, чтобы изменить">' +
-          '<span class="status-dot"></span>' + STATUS_LABELS[status] + "</button></li>";
-      }).join("");
-    }
-
-    function cyclePlayerStatus(playerNumber) {
-      if (!hostState) return;
-      const current = hostState.statuses[playerNumber] || "not_joined";
-      const order = ["not_joined", "connected", "playing", "done"];
-      const next = order[(order.indexOf(current) + 1) % order.length];
-      hostState.statuses[playerNumber] = next;
-      saveRoom(hostState, { statusOverrides: { [playerNumber]: next } });
-      renderPlayers();
-      showToast("Игрок " + playerNumber + " — " + STATUS_LABELS[next]);
-      vibrate(8);
-    }
-
-    function renderHostControls() {
-      if (!hostState) return;
-      const startButton = $("#startBtn");
-      const eventButton = $("#eventBtn");
-      const endButton = $("#endBtn");
-      const hasStarted = Boolean(hostState.startedAt);
-      const hasEnded = Boolean(hostState.endedAt);
-      startButton.disabled = hasStarted || hasEnded;
-      startButton.textContent = hasStarted ? "Игра идёт" : "Старт игры";
-      eventButton.disabled = hasEnded;
-      endButton.hidden = !hasStarted || hasEnded;
-    }
-
-    function startHostGame() {
-      if (!hostState || hostState.startedAt || hostState.endedAt) return;
-      hostState.mode = normalizeMode(hostState.mode);
-      hostState.theme = normalizeTheme(hostState.theme);
-      hostState.durationMs = durationForMode(hostState.mode);
-      if (isDetectiveTheme(hostState.theme)) {
-        // Crime type is chosen at room creation so QR/assignments stay consistent.
-        if (hostState.crimeType !== "murder" && hostState.crimeType !== "theft") {
-          hostState.crimeType = randomCrimeType();
-          hostState.assignments = buildAssignments(hostState.playerCount || (hostState.assignments ? hostState.assignments.length : 6), hostState.theme, { crimeType: hostState.crimeType });
-          const statuses = {};
-          (hostState.assignments || []).forEach((a) => { statuses[a.player] = (hostState.statuses && hostState.statuses[a.player]) || "not_joined"; });
-          hostState.statuses = statuses;
-        }
-        hostState.detectiveAction = null;
-        hostState.actionLog = hostState.actionLog || [];
-        hostState.investigation = hostState.investigation || {};
-      } else {
-        hostState.crimeType = null;
-      }
-      hostState.startedAt = Date.now();
-      hostState.endsAt = hostState.startedAt + hostState.durationMs;
-      hostState.timeUpNotified = false;
-      hostExpiredNotified = false;
-      hostState.newYear = !!hostState.newYear;
-      saveRoom(hostState);
-      renderHostControls();
-      renderHostModeNote();
-      updateHostTimer();
-      const config = modeConfig(hostState.mode);
-      showToast("Игра началась. У вас " + config.minutes + " минут");
-      vibrate([30, 45, 30]);
-    }
-
-    function hostTick() {
-      if (!hostState) return;
-      updateHostTimer();
-    }
-
-    function updateHostTimer() {
-      if (!hostState) return;
-      const display = $("#timerDisplay");
-      const bar = $("#timerBar");
-      const stateLabel = $("#timerState");
-      const mode = normalizeMode(hostState.mode);
-      const duration = durationForMode(mode);
-      const config = modeConfig(mode);
-      const now = Date.now();
-      let remaining = duration;
-      let fraction = 1;
-      let stateText = "Ожидание";
-      let stateClass = "";
-      let displayText = formatTime(duration);
-
-      if (hostState.endedAt) {
-        remaining = 0;
-        fraction = 0;
-        stateText = "Завершено";
-        stateClass = "is-over";
-        displayText = "00:00";
-      } else if (hostState.startedAt && hostState.endsAt) {
-        remaining = Math.max(0, hostState.endsAt - now);
-        fraction = clamp(remaining / duration, 0, 1);
-        displayText = formatTime(remaining);
-        stateText = remaining > 0 ? "Игра идёт" : "Время вышло";
-        stateClass = remaining > 0 ? "is-running" : "is-over";
-        if (remaining <= 0 && !hostExpiredNotified) {
-          hostExpiredNotified = true;
-          showToast("Время игры вышло");
-          vibrate([90, 55, 90, 55, 180]);
-        }
-      }
-
-      const label = $("#timerLabel");
-      if (label) label.textContent = "До конца игры · " + config.short;
-      display.textContent = displayText;
-      display.setAttribute("aria-label", "Оставшееся время: " + displayText);
-      bar.style.width = (fraction * 100) + "%";
-      bar.classList.toggle("is-low", fraction <= 0.2);
-      stateLabel.textContent = stateText;
-      stateLabel.className = "timer-state " + stateClass;
-      if (stateText === "Время вышло" || stateText === "Завершено") {
-        $("#startBtn").disabled = true;
-        $("#eventBtn").disabled = stateText === "Завершено";
-        $("#endBtn").hidden = stateText === "Завершено";
-      }
-    }
-
-    function computeHostOutcome(state) {
-      const theme = normalizeTheme(state.theme);
-      const action = state.detectiveAction || {};
-      if (isDetectiveTheme(theme)) {
-        if (action.type === "accuse" && action.outcome === "success") return { reason: "accusation", winner: "detective" };
-        if (action.type === "kill" && action.outcome === "success") return { reason: "kill", winner: "killer" };
-        return { reason: "timer", winner: "killer" };
-      }
-      const assignments = Array.isArray(state.assignments) ? state.assignments : [];
-      const statuses = state.statuses || {};
-      const dispersers = assignments.filter((a) => a.role !== "enchanted");
-      const done = dispersers.filter((a) => statuses[String(a.player)] === "done").length;
-      if (dispersers.length && done >= Math.max(1, Math.ceil(dispersers.length / 2))) {
-        return { reason: "tasks", winner: "players" };
-      }
-      return { reason: "timeout", winner: "possessed" };
+      renderCrimeTypeBanners();
     }
 
     function getThemeEvents() {
@@ -4107,6 +3947,70 @@ detective_castle: {
       });
     }
 
+    function computeHostOutcome(state) {
+      const theme = normalizeTheme(state && state.theme);
+      const action = (state && state.detectiveAction) || {};
+      if (isDetectiveTheme(theme)) {
+        const crimeType = detectiveCrimeType(state || {}, theme);
+        if (crimeType === "theft") {
+          if (action.type === "accuse_thief" && action.outcome === "success") return { reason: "accusation", winner: "detective" };
+          if (action.type === "steal") return { reason: "theft", winner: "killer" };
+          return { reason: "timeout", winner: "killer" };
+        }
+        if (action.type === "accuse" && action.outcome === "success") return { reason: "accusation", winner: "detective" };
+        if (action.type === "kill" && action.outcome === "success") return { reason: "kill", winner: "killer" };
+        return { reason: "timer", winner: "killer" };
+      }
+      const assignments = Array.isArray(state && state.assignments) ? state.assignments : [];
+      const statuses = (state && state.statuses) || {};
+      const dispersers = assignments.filter((a) => a.role !== "enchanted");
+      const done = dispersers.filter((a) => statuses[String(a.player)] === "done").length;
+      if (dispersers.length && done >= Math.max(1, Math.ceil(dispersers.length * 0.6))) {
+        return { reason: "tasks", winner: "players" };
+      }
+      return { reason: "timeout", winner: "possessed" };
+    }
+
+    function renderHostControls() {
+      if (!hostState) return;
+      const startBtn = $("#startBtn");
+      const eventBtn = $("#eventBtn");
+      const endBtn = $("#endBtn");
+      const newGameBtn = $("#newGameBtn");
+      const ended = !!hostState.endedAt;
+      const started = !!hostState.startedAt;
+      if (startBtn) startBtn.disabled = started || ended;
+      if (eventBtn) eventBtn.disabled = ended || !started;
+      if (endBtn) { endBtn.hidden = !started || ended; endBtn.disabled = ended; }
+      if (newGameBtn) newGameBtn.disabled = false;
+      syncHostStartButton();
+    }
+
+    function renderHostOutcome() {
+      if (!hostState) return;
+      const panel = $("#hostEndPanel");
+      const winnerEl = $("#hostEndWinner");
+      const summaryEl = $("#hostEndSummary");
+      const rolesEl = $("#hostEndRoles");
+      if (!panel) return;
+      const ended = !!hostState.endedAt;
+      panel.hidden = !ended;
+      if (!ended) return;
+      const theme = normalizeTheme(hostState.theme);
+      const state = hostState;
+      if (winnerEl) winnerEl.textContent = winnerLabelJS(state.winner || null, theme);
+      if (summaryEl) summaryEl.textContent = buildEndSummary(state, theme);
+      const roles = Array.isArray(state.finalAssignments) && state.finalAssignments.length ? state.finalAssignments : (state.assignments || []);
+      if (rolesEl) {
+        rolesEl.innerHTML = roles.map((a) => {
+          const deck = (a.role === "enchanted") ? themeDeck(theme, "enchanted") : themeDeck(theme, "disperser");
+          const card = deck && deck[Number(a.card)] ? deck[Number(a.card)] : { name: "Неизвестно" };
+          const roleLabel = roleNameForAssignment(a, theme, state);
+          return '<div style="display:flex; justify-content:space-between; gap:10px; padding:8px 10px; border:1px solid rgba(255,255,255,.08); border-radius:10px;"><span><strong>Игрок ' + a.player + ':</strong> ' + escapeHtml(card.name) + '</span><span style="opacity:.85">' + escapeHtml(roleLabel) + '</span></div>';
+        }).join("") || '<div style="opacity:.75">Роли недоступны.</div>';
+      }
+    }
+
     function confirmEndGame() {
       if (!hostState || hostState.endedAt) return;
       openModal({
@@ -4131,6 +4035,8 @@ detective_castle: {
           renderHostControls();
           updateHostTimer();
           renderPlayers();
+          renderActionLog();
+          renderHostOutcome();
           showToast("Игра завершена");
           vibrate([80, 55, 80]);
         }
@@ -4234,6 +4140,10 @@ detective_castle: {
 
       fillPlayerRole();
       fillPlayerTask();
+      renderCrimeTypeBanners();
+      renderDetectiveActions();
+      renderWitnessAction();
+      renderInvestigationPanel();
       bindPlayerActions();
 
       if (playerContext.roomState && !(playerContext.roomState.endedAt || playerContext.roomState.status === "ended")) {
@@ -4268,6 +4178,7 @@ detective_castle: {
     }
 
     function fillPlayerRole() {
+      renderCrimeTypeBanners();
       const ctx = playerContext;
       const isEnchanted = ctx.role === "enchanted";
       const theme = themeConfig(ctx.theme);
@@ -4391,10 +4302,64 @@ detective_castle: {
       return { isKiller, isDetective, isThief, crimeType, allowed: isKiller || isDetective || isThief };
     }
 
+    function investigationStorageKey() {
+      if (!playerContext) return "foundClues_unknown";
+      return "foundClues_" + String(playerContext.room || "room") + "_" + String(playerContext.player || "0");
+    }
+    function searchesLeftStorageKey() {
+      if (!playerContext) return "searchesLeft_unknown";
+      return "searchesLeft_" + String(playerContext.room || "room") + "_" + String(playerContext.player || "0");
+    }
+    function loadLocalInvestigation() {
+      try {
+        const keys = [];
+        if (playerContext) keys.push("foundClues_" + String(playerContext.player || "0"));
+        keys.push(investigationStorageKey());
+        let parsed = null;
+        for (const k of keys) {
+          const raw = localStorage.getItem(k);
+          if (!raw) continue;
+          try { parsed = JSON.parse(raw); } catch (e) { parsed = null; }
+          if (parsed && typeof parsed === "object") break;
+        }
+        if (!parsed || typeof parsed !== "object") return null;
+        const searchesLeftRaw = playerContext ? localStorage.getItem("searchesLeft_" + String(playerContext.player || "0")) : null;
+        const countFromLeft = (searchesLeftRaw == null || searchesLeftRaw === "") ? null : (2 - Number(searchesLeftRaw));
+        const count = Number.isFinite(Number(parsed.count)) ? Number(parsed.count) : (Number.isFinite(countFromLeft) ? countFromLeft : 0);
+        return {
+          count: Math.max(0, Math.min(2, count)),
+          found: Array.isArray(parsed.found) ? parsed.found : [],
+          log: Array.isArray(parsed.log) ? parsed.log : []
+        };
+      } catch (e) { return null; }
+    }
+    function saveLocalInvestigation(inv) {
+      try {
+        const safe = {
+          count: Math.max(0, Math.min(2, Number(inv && inv.count || 0))),
+          found: Array.isArray(inv && inv.found) ? inv.found.slice(0, 10) : [],
+          log: Array.isArray(inv && inv.log) ? inv.log.slice(-10) : []
+        };
+        const payload = JSON.stringify(safe);
+        localStorage.setItem(investigationStorageKey(), payload);
+        if (playerContext) localStorage.setItem("foundClues_" + String(playerContext.player || "0"), payload);
+        const left = String(Math.max(0, 2 - safe.count));
+        localStorage.setItem(searchesLeftStorageKey(), left);
+        if (playerContext) localStorage.setItem("searchesLeft_" + String(playerContext.player || "0"), left);
+      } catch (e) { /* optional */ }
+    }
     function getInvestigationForMe() {
       const state = getPlayerRoomState() || {};
-      const inv = state.investigation && state.investigation[String(playerContext.player)];
-      return inv || { count: 0, found: [], log: [] };
+      const serverInv = (state.investigation && state.investigation[String(playerContext.player)]) || {};
+      const localInv = loadLocalInvestigation() || {};
+      const merged = {
+        count: Math.max(Number(serverInv.count || 0), Number(localInv.count || 0)),
+        found: (Array.isArray(serverInv.found) && serverInv.found.length ? serverInv.found : (Array.isArray(localInv.found) ? localInv.found : [])),
+        log: (Array.isArray(serverInv.log) && serverInv.log.length ? serverInv.log : (Array.isArray(localInv.log) ? localInv.log : []))
+      };
+      // Persist merged view so iframe reload keeps notebook/attempts.
+      saveLocalInvestigation(merged);
+      return merged;
     }
 
     function renderInvestigationPanel() {
@@ -4418,29 +4383,29 @@ detective_castle: {
         });
       }
       const result = $("#investigationResult");
-      const notebook = $("#investigationNotebook");
-      const found = Array.isArray(inv.found) ? inv.found : [];
       if (result) {
-        if (found.length) {
-          const last = found[found.length - 1];
-          const text = typeof last === 'string' ? last : (last && last.text ? last.text : 'Улика найдена.');
-          result.textContent = "Последний осмотр: улика найдена.";
-        } else if (Number(inv.count || 0) > 0) {
-          result.textContent = "Пока ничего не найдено.";
+        const storedLeft = localStorage.getItem(searchesLeftStorageKey());
+        const leftFromStorage = storedLeft === null ? null : Number(storedLeft);
+        const effectiveLeft = Number.isFinite(leftFromStorage) ? Math.max(0, Math.min(2, leftFromStorage)) : left;
+        if (inv.found && inv.found.length) {
+          result.textContent = "Найденная улика: " + inv.found[inv.found.length - 1].text;
+        } else if (Number(inv.count || 0) > 0 || effectiveLeft < 2) {
+          result.textContent = "Вы ничего не нашли.";
         } else {
-          result.textContent = "";
+          result.textContent = "Осмотрите комнату, чтобы найти улику.";
         }
       }
+      const notebook = $("#investigationNotebook");
+      const found = Array.isArray(inv.found) ? inv.found : [];
       if (notebook) {
         if (found.length) {
-          notebook.innerHTML = '<p style="margin:0 0 6px; font-size:10px; font-weight:700; letter-spacing:.16em; text-transform:uppercase; color:var(--muted);">Блокнот</p>' +
-            found.map((f, i) => {
-              const text = typeof f === 'string' ? f : (f && f.text ? f.text : 'Улика');
-              const room = typeof f === 'object' && f && f.room ? (' (' + escapeHtml(f.room) + ')') : '';
-              return '<div style="padding:6px 0; border-top:1px solid rgba(255,255,255,0.06);">• ' + escapeHtml(text) + room + '</div>';
-            }).join('');
+          notebook.innerHTML = found.map((f, i) => {
+            const text = typeof f === 'string' ? f : (f && f.text ? f.text : String(f));
+            const room = (f && f.room) ? (' (' + f.room + ')') : '';
+            return '<div class="notebook-entry">🔎 Улика ' + (i + 1) + room + ': ' + escapeHtml(text) + '</div>';
+          }).join('');
         } else {
-          notebook.innerHTML = '';
+          notebook.innerHTML = '<div class="notebook-empty">Пока улик нет.</div>';
         }
       }
     }
@@ -4470,7 +4435,9 @@ detective_castle: {
       const state = getPlayerRoomState() || {};
       const investigation = Object.assign({}, state.investigation || {});
       investigation[String(playerContext.player)] = nextInv;
-      if (playerContext.roomState) playerContext.roomState.investigation = investigation;
+            if (playerContext.roomState) playerContext.roomState.investigation = investigation;
+      // Save locally first so result survives iframe reload even before server sync.
+      saveLocalInvestigation(nextInv);
 
       // append search action to log
       const actionLog = Array.isArray(state.actionLog) ? state.actionLog.slice() : [];
@@ -4479,10 +4446,10 @@ detective_castle: {
       if (playerContext.roomState) playerContext.roomState.actionLog = actionLog;
 
       renderInvestigationPanel();
-      await savePlayerState({ investigation, detectiveAction: action, actionLog });
       const result = $("#investigationResult");
-      if (result) result.textContent = foundNow ? ("Улика найдена: " + clueText) : "Вы ничего не нашли.";
-      showToast(foundNow ? "Улика найдена" : "Ничего не найдено");
+      if (result) result.textContent = foundNow ? ("Найденная улика: " + clueText) : "Вы ничего не нашли.";
+      showToast(foundNow ? "Найдена улика" : "Ничего не найдено");
+      await savePlayerState({ investigation, detectiveAction: action, actionLog });
     }
 
     function renderWitnessAction() {
@@ -4987,6 +4954,7 @@ detective_castle: {
         timeout: "Время вышло.",
         timer: "Время вышло.",
         tasks: "Игроки выполнили достаточно заданий.",
+        theft: "Кульминация: вор совершил кражу.",
         manual: "Ведущий завершил игру."
       }[reason] || "Игра завершена.";
     }
@@ -5013,6 +4981,28 @@ detective_castle: {
       return card ? card.name : ("Игрок " + assignment.player);
     }
 
+    function buildEndSummary(state, theme) {
+      const action = state.detectiveAction || null;
+      const crimeType = detectiveCrimeType(state, theme);
+      const log = Array.isArray(state.actionLog) ? state.actionLog : [];
+      const parts = [];
+      if (isDetectiveTheme(theme)) {
+        parts.push(crimeType === "theft" ? "Тип преступления: кража." : "Тип преступления: убийство.");
+      }
+      const byType = (t) => log.find((a) => a && a.type === t) || null;
+      const kill = byType("kill");
+      const steal = byType("steal");
+      const accuse = byType("accuse");
+      const accuseThief = byType("accuse_thief");
+      if (kill) parts.push((kill.byName || ("Игрок " + kill.byPlayer)) + " совершил убийство" + (kill.targetName ? (" (цель: " + kill.targetName + ")") : "") + ".");
+      if (steal) parts.push((steal.byName || ("Игрок " + steal.byPlayer)) + " совершил кражу.");
+      if (accuse) parts.push("Детектив обвинил " + (accuse.targetName || ("игрока " + accuse.targetPlayer)) + (accuse.outcome === "success" ? " и оказался прав." : ", но ошибся."));
+      if (accuseThief) parts.push("Детектив обвинил вора (" + (accuseThief.targetName || ("игрок " + accuseThief.targetPlayer)) + ")" + (accuseThief.outcome === "success" ? " и оказался прав." : ", но ошибся."));
+      if (!parts.length) parts.push("Активных действий не зафиксировано.");
+      parts.push("Итог: " + winnerLabelJS(state.winner || null, theme) + ".");
+      return parts.join(" ");
+    }
+
     function renderEndScreen() {
       if (!playerContext) return;
       const state = getPlayerRoomState() || {};
@@ -5026,45 +5016,68 @@ detective_castle: {
       const rolesEl = $("#endRoles");
       const roomEl = $("#endRoom");
       const playerEl = $("#endPlayer");
+      const summaryEl = $("#endSummary");
+      const logEl = $("#endActionLog");
 
       if (title) title.textContent = "Игра окончена";
       if (reasonEl) reasonEl.textContent = reasonLabelJS(reason);
       if (winnerEl) {
         winnerEl.textContent = winnerLabelJS(winner, theme);
-        winnerEl.className = "end-winner" + (winner === "killer" || winner === "possessed" ? " is-killer" : (winner === "detective" ? " is-detective" : ""));
+        winnerEl.className = "end-winner" + (winner === "killer" || winner === "possessed" ? " is-killer" : (winner === "detective" || winner === "players" ? " is-detective" : ""));
       }
       if (roomEl) roomEl.textContent = playerContext.room || "—";
       if (playerEl) playerEl.textContent = String(playerContext.player || "—");
+      if (summaryEl) summaryEl.textContent = buildEndSummary(state, theme);
 
-      const assignments = (state.finalAssignments && state.finalAssignments.length ? state.finalAssignments : state.assignments) || [];
+      const assignments = (state.finalAssignments && state.finalAssignments.length) ? state.finalAssignments : (state.assignments || []);
+      const roles = Array.isArray(assignments) ? assignments : [];
+      const action = state.detectiveAction || null;
       if (rolesEl) {
-        rolesEl.innerHTML = assignments.map((a) => {
-          const role = roleNameForAssignment(a, theme, state);
-          const name = cardNameForAssignment(a, theme);
-          const killer = a.role === "enchanted";
-          const detective = isDetectiveTheme(theme) && a.role === "disperser" && Number(a.card) === 0;
-          const roleClass = killer ? " is-killer" : (detective ? " is-detective" : "");
-          return '<div class="end-role-row">' +
-            '<span class="end-role-num">Игрок ' + escapeHtml(String(a.player)) + '</span>' +
-            '<span class="end-role-name">' + escapeHtml(name) + '</span>' +
-            '<span class="end-role-role' + roleClass + '">' + escapeHtml(role) + '</span>' +
-          '</div>';
-        }).join("");
+        if (!roles.length) {
+          rolesEl.innerHTML = '<div class="end-role-row"><span>Роли недоступны</span><span class="end-role-badge">—</span></div>';
+        } else {
+          rolesEl.innerHTML = roles.map((a) => {
+            const deck = (a.role === "enchanted") ? themeDeck(theme, "enchanted") : themeDeck(theme, "disperser");
+            const card = deck && deck[Number(a.card)] ? deck[Number(a.card)] : { name: "Неизвестно" };
+            const roleLabel = roleNameForAssignment(a, theme, state);
+            const isMe = Number(a.player) === Number(playerContext.player);
+            const isTarget = action && Number(action.targetPlayer) === Number(a.player);
+            const isActor = action && Number(action.byPlayer) === Number(a.player);
+            const flags = [];
+            if (isMe) flags.push("вы");
+            if (isActor && action.type === "kill") flags.push("совершил убийство");
+            if (isActor && action.type === "accuse") flags.push("обвинил");
+            if (isActor && action.type === "accuse_thief") flags.push("обвинил вора");
+            if (isActor && action.type === "steal") flags.push("украл");
+            if (isTarget && action.type === "kill") flags.push("жертва");
+            if (isTarget && (action.type === "accuse" || action.type === "accuse_thief")) flags.push("цель обвинения");
+            return '<div class="end-role-row">' +
+              '<span><strong>Игрок ' + a.player + ':</strong> ' + escapeHtml(card.name) + (flags.length ? ' <span style="opacity:.75">(' + flags.join(', ') + ')</span>' : '') + '</span>' +
+              '<span class="end-role-badge ' + (a.role === "enchanted" ? "is-killer" : "is-detective") + '">' + escapeHtml(roleLabel) + '</span>' +
+            '</div>';
+          }).join("");
+        }
       }
-    }
 
-    function playFinalSound(winner) {
-      const id = winner === "detective" ? "sfxWinDetective"
-        : (winner === "players" ? "sfxWinPlayers"
-        : ((winner === "killer" || winner === "possessed") ? "sfxWinKiller" : null));
-      if (!id) return;
-      const audio = document.getElementById(id);
-      if (!audio) return;
-      try {
-        audio.currentTime = 0;
-        const p = audio.play();
-        if (p && typeof p.catch === "function") p.catch(() => {});
-      } catch (e) { /* no sound file is fine */ }
+      if (logEl) {
+        const log = Array.isArray(state.actionLog) ? state.actionLog.slice().sort((a,b)=>Number(a.at||0)-Number(b.at||0)) : [];
+        if (!log.length) {
+          logEl.innerHTML = '<div class="end-role-row"><span>Действий не зафиксировано</span><span class="end-role-badge">—</span></div>';
+        } else {
+          logEl.innerHTML = log.map((a) => {
+            const when = a && a.at ? new Date(Number(a.at)).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" }) : "--:--";
+            const who = a && a.byName ? a.byName : (a && a.byPlayer ? ("Игрок " + a.byPlayer) : "Игрок");
+            let text = "действие";
+            if (a.type === "kill") text = "нажал «Убить»" + (a.targetName ? (" (цель: " + a.targetName + ")") : "");
+            else if (a.type === "accuse") text = "обвинил " + (a.targetName || ("игрока " + a.targetPlayer));
+            else if (a.type === "accuse_thief") text = "обвинил вора: " + (a.targetName || ("игрок " + a.targetPlayer));
+            else if (a.type === "steal") text = "нажал «Украсть»";
+            else if (a.type === "search") text = "осмотрел «" + (a.room || "?") + "» — " + (a.found ? "нашёл улику" : "ничего не нашёл");
+            else if (a.type === "witness") text = "выполнил личное действие" + (a.label ? (" («" + a.label + "»)") : "");
+            return '<div class="end-role-row"><span><strong>[' + when + ']</strong> ' + escapeHtml(who) + ' — ' + escapeHtml(text) + '</span><span class="end-role-badge">' + escapeHtml(a.type || 'log') + '</span></div>';
+          }).join("");
+        }
+      }
     }
 
     function endPlayerGame() {

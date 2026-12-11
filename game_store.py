@@ -207,6 +207,7 @@ def _blank_room(room: str) -> dict[str, Any]:
         "playerMeta": {},
         "mode": "classic",
         "theme": "enchanted",
+        "crimeType": None,
         "durationMs": MODE_CONFIG["classic"]["duration_ms"],
         "createdAt": now,
         "updatedAt": now,
