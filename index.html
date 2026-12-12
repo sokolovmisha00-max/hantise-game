@@ -1047,6 +1047,17 @@
       box-shadow: 0 0 80px rgba(255, 59, 59, 0.18);
     }
     .player-timer-value.is-over { color: #ff5c5c; text-shadow: 0 0 18px rgba(255, 92, 92, 0.28); }
+    .achievements-wrap { margin-top: 18px; }
+    .achievements-title { margin: 0 0 10px; font-size: 14px; letter-spacing: .04em; text-transform: uppercase; opacity: .85; }
+    .achievements-list { display: flex; flex-direction: column; gap: 10px; }
+    .achievement-player { padding: 12px 14px; border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; background: rgba(255,255,255,0.03); }
+    .achievement-player__name { font-size: 14px; color: #f1ece2; margin-bottom: 8px; line-height: 1.4; }
+    .achievement-badges { display: flex; flex-wrap: wrap; gap: 8px; }
+    .achievement-badge { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 7px 10px; border-radius: 999px; border: 1px solid rgba(200,168,107,0.24); background: linear-gradient(180deg, rgba(200,168,107,0.16), rgba(255,255,255,0.03)); color: #f5ecd8; font-size: 13px; line-height: 1.2; box-shadow: inset 0 1px 0 rgba(255,255,255,0.06); }
+    .achievement-badge__icon { font-size: 15px; line-height: 1; }
+    .achievement-badge__text { white-space: nowrap; }
+    .achievement-empty { color: #b8b1a6; font-size: 13px; line-height: 1.5; padding: 10px 0; }
+    @media (max-width: 420px) { .achievement-badge__text { white-space: normal; } .achievement-badge { border-radius: 14px; } }
     .player-timer-ring::before {
       content: "";
       position: absolute;
@@ -1612,18 +1623,6 @@
       .game-type-icon { font-size: 16px; }
       .game-type-desc { flex-basis: 100%; padding-left: 24px; }
     }
-
-    .achievements-wrap { margin-top: 18px; }
-    .achievements-title { margin: 0 0 10px; font-size: 14px; letter-spacing: .04em; text-transform: uppercase; opacity: .85; }
-    .achievements-list { display: flex; flex-direction: column; gap: 10px; }
-    .achievement-player { padding: 12px 14px; border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; background: rgba(255,255,255,0.03); }
-    .achievement-player__name { font-size: 14px; color: #f1ece2; margin-bottom: 8px; line-height: 1.4; }
-    .achievement-badges { display: flex; flex-wrap: wrap; gap: 8px; }
-    .achievement-badge { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 7px 10px; border-radius: 999px; border: 1px solid rgba(200,168,107,0.24); background: linear-gradient(180deg, rgba(200,168,107,0.16), rgba(255,255,255,0.03)); color: #f5ecd8; font-size: 13px; line-height: 1.2; box-shadow: inset 0 1px 0 rgba(255,255,255,0.06); }
-    .achievement-badge__icon { font-size: 15px; line-height: 1; }
-    .achievement-badge__text { white-space: nowrap; }
-    .achievement-empty { color: #b8b1a6; font-size: 13px; line-height: 1.5; padding: 10px 0; }
-    @media (max-width: 420px) { .achievement-badge__text { white-space: normal; } .achievement-badge { border-radius: 14px; } }
 </style>
 </head>
 <body style="overflow-y: auto; -webkit-overflow-scrolling: touch;">
@@ -1898,11 +1897,11 @@
 
       <section class="player-screen game-player-screen" data-player-screen="game" id="gamePlayerScreen" hidden>
         <p class="game-live">Игра идёт</p>
-                <div class="player-timer-ring" id="playerTimerRing">
+        <div class="player-timer-ring" id="playerTimerRing">
           <div class="player-timer-inner">
             <p class="player-timer-label" id="playerTimerLabel">До конца игры</p>
             <p class="player-timer-value" id="playerTimer" role="timer">30:00</p>
-            <p class="player-timer-note" id="playerTimerNote">Синхронизация с ведущим...</p>
+            <p class="player-timer-note" id="playerTimerNote">30 минут</p>
           </div>
         </div>
         <h1 class="player-game-title">Не выдай себя.</h1>
@@ -1970,7 +1969,7 @@
         <h3 style="margin:18px 0 8px; font-size:14px; letter-spacing:.04em; text-transform:uppercase; opacity:.85;">Журнал действий</h3>
         <div class="end-roles" id="endActionLog"></div>
         <div class="achievements-wrap">
-          <h3 class="achievements-title">🏆 Ваши достижения</h3>
+          <h3 class="achievements-title">🏆 Достижения</h3>
           <div class="achievements-list" id="endAchievements"></div>
         </div>
         <div class="player-actions" style="margin-top:22px;">
@@ -4152,6 +4151,97 @@ detective_castle: {
       }
     }
 
+
+    function startHostGame() {
+      if (!hostState || hostState.startedAt || hostState.endedAt) return;
+      hostState.mode = normalizeMode(hostState.mode);
+      hostState.theme = normalizeTheme(hostState.theme);
+      hostState.durationMs = durationForMode(hostState.mode);
+      if (isDetectiveTheme(hostState.theme)) {
+        // Crime type is chosen at room creation so QR/assignments stay consistent.
+        if (hostState.crimeType !== "murder" && hostState.crimeType !== "theft") {
+          hostState.crimeType = randomCrimeType();
+          hostState.assignments = buildAssignments(hostState.playerCount || (hostState.assignments ? hostState.assignments.length : 6), hostState.theme, { crimeType: hostState.crimeType });
+          const statuses = {};
+          (hostState.assignments || []).forEach((a) => { statuses[a.player] = (hostState.statuses && hostState.statuses[a.player]) || "not_joined"; });
+          hostState.statuses = statuses;
+        }
+        hostState.detectiveAction = null;
+        hostState.actionLog = hostState.actionLog || [];
+        hostState.investigation = hostState.investigation || {};
+      } else {
+        hostState.crimeType = null;
+      }
+      hostState.startedAt = Date.now();
+      hostState.endsAt = hostState.startedAt + hostState.durationMs;
+      hostState.timeUpNotified = false;
+      hostExpiredNotified = false;
+      hostState.newYear = !!hostState.newYear;
+      saveRoom(hostState);
+      renderHostControls();
+      renderHostModeNote();
+      updateHostTimer();
+      const config = modeConfig(hostState.mode);
+      showToast("Игра началась. У вас " + config.minutes + " минут");
+      vibrate([30, 45, 30]);
+    }
+
+
+    function hostTick() {
+      if (!hostState) return;
+      updateHostTimer();
+    }
+
+
+    function updateHostTimer() {
+      if (!hostState) return;
+      const display = $("#timerDisplay");
+      const bar = $("#timerBar");
+      const stateLabel = $("#timerState");
+      const mode = normalizeMode(hostState.mode);
+      const duration = durationForMode(mode);
+      const config = modeConfig(mode);
+      const now = Date.now();
+      let remaining = duration;
+      let fraction = 1;
+      let stateText = "Ожидание";
+      let stateClass = "";
+      let displayText = formatTime(duration);
+
+      if (hostState.endedAt) {
+        remaining = 0;
+        fraction = 0;
+        stateText = "Завершено";
+        stateClass = "is-over";
+        displayText = "00:00";
+      } else if (hostState.startedAt && hostState.endsAt) {
+        remaining = Math.max(0, hostState.endsAt - now);
+        fraction = clamp(remaining / duration, 0, 1);
+        displayText = formatTime(remaining);
+        stateText = remaining > 0 ? "Игра идёт" : "Время вышло";
+        stateClass = remaining > 0 ? "is-running" : "is-over";
+        if (remaining <= 0 && !hostExpiredNotified) {
+          hostExpiredNotified = true;
+          showToast("Время игры вышло");
+          vibrate([90, 55, 90, 55, 180]);
+        }
+      }
+
+      const label = $("#timerLabel");
+      if (label) label.textContent = "До конца игры · " + config.short;
+      display.textContent = displayText;
+      display.setAttribute("aria-label", "Оставшееся время: " + displayText);
+      bar.style.width = (fraction * 100) + "%";
+      bar.classList.toggle("is-low", fraction <= 0.2);
+      stateLabel.textContent = stateText;
+      stateLabel.className = "timer-state " + stateClass;
+      if (stateText === "Время вышло" || stateText === "Завершено") {
+        $("#startBtn").disabled = true;
+        $("#eventBtn").disabled = stateText === "Завершено";
+        $("#endBtn").hidden = stateText === "Завершено";
+      }
+    }
+
     function confirmEndGame() {
       if (!hostState || hostState.endedAt) return;
       openModal({
@@ -4172,7 +4262,9 @@ detective_castle: {
           hostState.winner = outcome.winner;
           hostState.finalAssignments = cloneJson(hostState.assignments || []);
           hostState.finalStatuses = cloneJson(hostState.statuses || {});
-          hostState.achievements = computeAchievements(hostState).map((a) => ({ player: a.player, code: a.code, icon: a.icon, title: a.title }));
+          try {
+            hostState.achievements = computeAchievements(hostState).map((a) => ({ player: a.player, code: a.code, icon: a.icon, title: a.title }));
+          } catch (e) { /* не блокируем завершение игры */ }
           saveRoom(hostState);
           renderHostControls();
           updateHostTimer();
@@ -5082,24 +5174,41 @@ detective_castle: {
       return normalizeMode(playerContext && playerContext.mode);
     }
 
+    function getTimerStorageKey() {
+      if (!playerContext) return "timerEnd_unknown";
+      return "timerEnd_" + String(playerContext.room || "room") + "_" + String(playerContext.player || "0");
+    }
+    function readStoredEndsAt() {
+      try {
+        const raw = localStorage.getItem(getTimerStorageKey());
+        const n = Number(raw);
+        return Number.isFinite(n) && n > 0 ? n : null;
+      } catch (e) { return null; }
+    }
+    function writeStoredEndsAt(value) {
+      try {
+        if (value) localStorage.setItem(getTimerStorageKey(), String(Number(value)));
+      } catch (e) { /* ignore */ }
+    }
+
     function getPlayerEndsAt() {
       if (!playerContext) return null;
       const state = playerContext.roomState;
       if (state && (state.endedAt || state.status === "ended")) return 0;
       if (state && state.startedAt) {
-        const endsAt = Number(state.endsAt || 0) || null;
+        const endsAt = Number(state.endsAt || 0) || readStoredEndsAt() || playerContext.runtime.localEndsAt || null;
         if (endsAt) {
-          // Привязываем локальный отсчёт к серверному endsAt, чтобы таймер не сбрасывался при перезагрузке iframe.
           if (playerContext.runtime.localEndsAt !== endsAt) {
             playerContext.runtime.localEndsAt = endsAt;
             savePlayerRuntime(playerContext.runtime);
           }
+          writeStoredEndsAt(endsAt);
           return endsAt;
         }
-        return playerContext.runtime.localEndsAt || null;
+        return null;
       }
-      if (state && !state.startedAt) return null;
-      return playerContext.runtime.localEndsAt || null;
+      if (state && !state.startedAt) return readStoredEndsAt();
+      return readStoredEndsAt() || playerContext.runtime.localEndsAt || null;
     }
 
     function updatePlayerTimer() {
@@ -5122,19 +5231,27 @@ detective_castle: {
         remaining = duration;
         note = "Ждём, когда ведущий начнёт игру";
       } else if (endsAt !== null) {
-        remaining = Math.max(0, endsAt - now);
+        remaining = Math.max(0, Number(endsAt) - now);
         if (remaining <= 0) note = "Время вышло";
         else if (remaining <= 5 * 60 * 1000) note = "Осталось мало времени";
         else note = "Время идёт";
       } else {
-        // Фолбэк (если серверного endsAt ещё нет): локальный отсчёт.
-        if (playerContext.runtime.phase === "game" && !playerContext.runtime.localEndsAt) {
-          playerContext.runtime.localEndsAt = Date.now() + duration;
+        const stored = readStoredEndsAt();
+        if (stored) {
+          remaining = Math.max(0, stored - now);
+          note = remaining <= 0 ? "Время вышло" : "Время идёт";
+        } else if (playerContext.runtime.phase === "game" && !playerContext.runtime.localEndsAt) {
+          const localEnds = Date.now() + duration;
+          playerContext.runtime.localEndsAt = localEnds;
           savePlayerRuntime(playerContext.runtime);
+          writeStoredEndsAt(localEnds);
+          remaining = duration;
+          note = "Время идёт";
+        } else {
+          const localEnds = Number(playerContext.runtime.localEndsAt || 0) || null;
+          remaining = localEnds ? Math.max(0, localEnds - now) : duration;
+          note = remaining <= 0 ? "Время вышло" : "Время идёт";
         }
-        const localEnds = Number(playerContext.runtime.localEndsAt || 0) || null;
-        remaining = localEnds ? Math.max(0, localEnds - now) : duration;
-        if (remaining <= 0) note = "Время вышло";
       }
 
       const fraction = clamp(duration > 0 ? remaining / duration : 0, 0, 1);
@@ -5254,33 +5371,28 @@ detective_castle: {
       return parts.join(" ");
     }
 
+
+    function getPlayerNameFor(state, playerNumber, assignment) {
+      const names = (state && state.playerNames && typeof state.playerNames === "object") ? state.playerNames : {};
+      const direct = names[String(playerNumber)];
+      if (direct && String(direct).trim()) return String(direct).trim();
+      const theme = normalizeTheme((state && state.theme) || (playerContext && playerContext.theme) || "detective");
+      if (assignment) {
+        const deck = assignment.role === "enchanted" ? themeDeck(theme, "enchanted") : themeDeck(theme, "disperser");
+        const card = deck && deck[Number(assignment.card)] ? deck[Number(assignment.card)] : null;
+        if (card && card.name) return card.name;
+      }
+      return "Игрок " + playerNumber;
+    }
+
     function computeAchievements(state) {
       const src = state || {};
-      const theme = normalizeTheme(src.theme || (playerContext && playerContext.theme) || (hostState && hostState.theme) || "detective");
+      const theme = normalizeTheme(src.theme || (playerContext && playerContext.theme) || "detective");
       const assignments = Array.isArray(src.finalAssignments) && src.finalAssignments.length ? src.finalAssignments : (Array.isArray(src.assignments) ? src.assignments : []);
       const actionLog = Array.isArray(src.actionLog) ? src.actionLog : [];
       const investigation = (src.investigation && typeof src.investigation === "object") ? src.investigation : {};
-      const names = (src.playerNames && typeof src.playerNames === "object") ? src.playerNames : {};
       const winner = src.winner || null;
-      const crimeType = String(src.crimeType || (themeConfig(theme).crimeTypeDefault) || "murder").toLowerCase();
-
-      function nameFor(player, assignment) {
-        const byName = names[String(player)];
-        if (byName && String(byName).trim()) return String(byName).trim();
-        if (assignment) {
-          const deck = assignment.role === "enchanted" ? themeDeck(theme, "enchanted") : themeDeck(theme, "disperser");
-          const card = deck && deck[Number(assignment.card)] ? deck[Number(assignment.card)] : null;
-          if (card && card.name) return card.name;
-        }
-        return "Игрок " + player;
-      }
-      function hasAction(player, type) {
-        return actionLog.some((a) => Number(a.byPlayer) === Number(player) && a.type === type);
-      }
-      function actionsOf(player) {
-        return actionLog.filter((a) => Number(a.byPlayer) === Number(player));
-      }
-
+      const crimeType = String(src.crimeType || themeConfig(theme).crimeTypeDefault || "murder").toLowerCase();
       const byPlayer = new Map();
       const out = [];
       const seen = new Set();
@@ -5295,32 +5407,27 @@ detective_castle: {
         if (!byPlayer.has(p)) byPlayer.set(p, []);
         byPlayer.get(p).push(item);
       }
+      function actionsOf(player) { return actionLog.filter((a) => Number(a.byPlayer) === Number(player)); }
+      function hasAction(player, type) { return actionsOf(player).some((a) => a.type === type); }
 
-      // Runner: inspected 2 different rooms.
       assignments.forEach((a) => {
         const p = Number(a.player);
         if (!p) return;
         const inv = investigation[String(p)] || {};
         const rooms = new Set();
-        if (Array.isArray(inv.log)) {
-          inv.log.forEach((entry) => { if (entry && entry.room) rooms.add(String(entry.room)); });
-        }
-        if (!rooms.size) {
-          actionsOf(p).forEach((act) => { if (act && act.type === "search" && act.room) rooms.add(String(act.room)); });
-        }
-        const count = Number(inv.count || rooms.size || actionsOf(p).filter((x) => x.type === "search").length);
+        if (Array.isArray(inv.log)) inv.log.forEach((e) => { if (e && e.room) rooms.add(String(e.room)); });
+        actionsOf(p).forEach((act) => { if (act && act.type === "search" && act.room) rooms.add(String(act.room)); });
+        const count = Number(inv.count || 0) || actionsOf(p).filter((x) => x.type === "search").length;
         if (rooms.size >= 2 || count >= 2) add(p, "runner", "🏃", "Бегун");
       });
 
-      // Молчун: ни разу не воспользовался личными кнопками (пассивная игра).
       assignments.forEach((a) => {
         const p = Number(a.player);
         if (!p) return;
-        const usedPersonalButtons = actionsOf(p).some((act) => ["kill", "accuse", "accuse_thief", "steal", "witness"].includes(String(act.type)));
-        if (!usedPersonalButtons) add(p, "silent", "🤐", "Молчун");
+        const usedPersonal = actionsOf(p).some((act) => ["kill","accuse","accuse_thief","steal","witness"].includes(String(act.type)));
+        if (!usedPersonal) add(p, "silent", "🤐", "Молчун");
       });
 
-      // Detective solved.
       assignments.forEach((a) => {
         const p = Number(a.player);
         const deck = a.role === "enchanted" ? themeDeck(theme, "enchanted") : themeDeck(theme, "disperser");
@@ -5330,8 +5437,7 @@ detective_castle: {
         if (solved || winner === "detective") add(p, "sherlock", "🕵️", "Шерлок");
       });
 
-      // Witness gaslighter: witness used witness action and detective accusation failed (framed innocent / ложная улика сработала).
-      const failedAccusation = actionLog.find((act) => (act.type === "accuse" || act.type === "accuse_thief") && act.outcome === "fail");
+      const failedAccusation = actionLog.some((act) => (act.type === "accuse" || act.type === "accuse_thief") && act.outcome === "fail");
       assignments.forEach((a) => {
         const p = Number(a.player);
         const deck = a.role === "enchanted" ? themeDeck(theme, "enchanted") : themeDeck(theme, "disperser");
@@ -5341,29 +5447,17 @@ detective_castle: {
         if (hasAction(p, "witness") && (failedAccusation || winner === "killer")) add(p, "gaslighter", "🎭", "Газлайтер");
       });
 
-      // Perfect crime: killer/thief was not accused successfully.
       assignments.forEach((a) => {
         const p = Number(a.player);
         const deck = a.role === "enchanted" ? themeDeck(theme, "enchanted") : themeDeck(theme, "disperser");
         const card = deck && deck[Number(a.card)] ? deck[Number(a.card)] : {};
         const isCriminal = crimeType === "theft" ? !!card.isThief : !!card.isKiller;
         if (!isCriminal) return;
-        const accusedSuccessfully = actionLog.some((act) => (act.type === "accuse" || act.type === "accuse_thief") && act.outcome === "success" && Number(act.targetPlayer) === p);
-        if (!accusedSuccessfully) add(p, "perfect_crime", "🔪", "Идеальное преступление");
+        const accused = actionLog.some((act) => (act.type === "accuse" || act.type === "accuse_thief") && act.outcome === "success" && Number(act.targetPlayer) === p);
+        if (!accused) add(p, "perfect_crime", "🔪", "Идеальное преступление");
       });
 
-      // Attach names for rendering convenience (non-persistent extra field is ok in JS; store strips unknowns safely).
-      return out.map((item) => {
-        const a = assignments.find((x) => Number(x.player) === Number(item.player)) || null;
-        return Object.assign({}, item, { playerName: nameFor(item.player, a) });
-      });
-    }
-
-    function ensureRoomAchievements(state) {
-      const src = state || {};
-      const existing = Array.isArray(src.achievements) ? src.achievements : [];
-      if (existing.length) return existing;
-      return computeAchievements(src).map((a) => ({ player: a.player, code: a.code, icon: a.icon, title: a.title }));
+      return out;
     }
 
     function renderAchievements(state) {
@@ -5372,26 +5466,20 @@ detective_castle: {
       const src = state || {};
       const theme = normalizeTheme(src.theme || (playerContext && playerContext.theme) || "detective");
       const assignments = Array.isArray(src.finalAssignments) && src.finalAssignments.length ? src.finalAssignments : (Array.isArray(src.assignments) ? src.assignments : []);
-      const names = (src.playerNames && typeof src.playerNames === "object") ? src.playerNames : {};
-      const achievements = ensureRoomAchievements(src);
-
+      const achievements = Array.isArray(src.achievements) && src.achievements.length ? src.achievements : computeAchievements(src);
       if (!assignments.length) {
         wrap.innerHTML = '<div class="achievement-empty">Нет данных об игроках.</div>';
         return;
       }
-
       const byPlayer = new Map();
       achievements.forEach((a) => {
         const p = Number(a.player);
         if (!byPlayer.has(p)) byPlayer.set(p, []);
         byPlayer.get(p).push(a);
       });
-
       wrap.innerHTML = assignments.map((a) => {
         const p = Number(a.player);
-        const deck = a.role === "enchanted" ? themeDeck(theme, "enchanted") : themeDeck(theme, "disperser");
-        const card = deck && deck[Number(a.card)] ? deck[Number(a.card)] : null;
-        const playerName = (names[String(p)] && String(names[String(p)]).trim()) ? String(names[String(p)]).trim() : (card && card.name ? card.name : "Игрок " + p);
+        const name = getPlayerNameFor(src, p, a);
         const list = byPlayer.get(p) || [];
         const badges = list.length
           ? '<div class="achievement-badges">' + list.map((ach) => (
@@ -5400,12 +5488,11 @@ detective_castle: {
           : '<div class="achievement-empty">Пока без достижений.</div>';
         const isMe = playerContext && Number(playerContext.player) === p;
         return '<div class="achievement-player">' +
-          '<div class="achievement-player__name"><strong>' + (isMe ? 'Вы — ' : '') + 'Игрок ' + p + '</strong> (' + escapeHtml(playerName) + ')</div>' +
+          '<div class="achievement-player__name"><strong>' + (isMe ? 'Вы — ' : '') + 'Игрок ' + p + '</strong> (' + escapeHtml(name) + ')</div>' +
           badges +
         '</div>';
       }).join("");
     }
-
     function renderEndScreen() {
       if (!playerContext) return;
       const state = getPlayerRoomState() || {};
@@ -5480,11 +5567,8 @@ detective_castle: {
             return '<div class="end-role-row"><span><strong>[' + when + ']</strong> ' + escapeHtml(who) + ' — ' + escapeHtml(text) + '</span><span class="end-role-badge">' + escapeHtml(a.type || 'log') + '</span></div>';
           }).join("");
         }
-      }
 
       renderAchievements(state);
-
-      // Если итог финальный и достижений в комнате ещё нет — вычисляем и публикуем один раз.
       if ((state.endedAt || state.status === "ended") && (!Array.isArray(state.achievements) || !state.achievements.length)) {
         const computed = computeAchievements(state).map((a) => ({ player: a.player, code: a.code, icon: a.icon, title: a.title }));
         if (computed.length) {
@@ -5498,6 +5582,7 @@ detective_castle: {
           if (playerContext.roomState) playerContext.roomState.achievements = computed;
           renderAchievements(playerContext.roomState);
         }
+      }
       }
     }
 
