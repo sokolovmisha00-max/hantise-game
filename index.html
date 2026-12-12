@@ -1992,6 +1992,9 @@
   <audio id="sfxWinPlayers" src="sounds/win_players.mp3" preload="none"></audio>
 
   <script>
+    // Глобальные переменные
+    const countInput = document.getElementById("playerCount");
+
     "use strict";
 
     const GAME_MODES = {
@@ -3558,7 +3561,7 @@ detective_castle: {
       applyThemeChrome(currentTheme);
       document.title = themeConfig(currentTheme).name + " — экран ведущего";
 
-      const countInput = $("#playerCount");
+      // countInput moved to global scope
       const setupForm = $("#setupForm");
       const setupScreen = $("#setupScreen");
       const gameScreen = $("#gameScreen");
