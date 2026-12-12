@@ -3582,7 +3582,10 @@ detective_castle: {
       })();
       countInput.value = String(lastCountStored >= MIN_PLAYERS && lastCountStored <= MAX_PLAYERS ? lastCountStored : 8);
 
-      function normalizeCount() {
+      
+}
+
+function normalizeCount() {
         const parsed = Number.parseInt(countInput.value, 10);
         const value = Number.isFinite(parsed) ? clamp(parsed, MIN_PLAYERS, MAX_PLAYERS) : 8;
         countInput.value = String(value);
@@ -3730,7 +3733,7 @@ detective_castle: {
           }
         }
       }, 250);
-    }
+    
 
     function createHostSession(playerCount) {
       const room = generateRoomCode();
