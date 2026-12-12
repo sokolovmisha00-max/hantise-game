@@ -3372,7 +3372,7 @@ detective_castle: {
       $("#fatalView").hidden = mode !== "fatal";
     }
 
-    function showFatal(title, message) {
+    function alert(title, message) {
       setWorkingMode("fatal");
       $("#fatalTitle").textContent = title;
       $("#fatalText").textContent = message;
@@ -4228,15 +4228,15 @@ function normalizeCount() {
       const cards = role ? themeDeck(theme, role) : [];
 
       if (room.length < 2) {
-        showFatal("Нет комнаты", "В ссылке не указана комната. Попросите ведущего показать QR-код ещё раз.");
+        alert("Нет комнаты", "В ссылке не указана комната. Попросите ведущего показать QR-код ещё раз.");
         return;
       }
       if (!Number.isInteger(playerNumber) || playerNumber < 1 || playerNumber > 99) {
-        showFatal("Нет игрока", "В ссылке не указан номер игрока. Отсканируйте QR-код заново.");
+        alert("Нет игрока", "В ссылке не указан номер игрока. Отсканируйте QR-код заново.");
         return;
       }
       if (!role || !Number.isInteger(cardIndex) || cardIndex < 0 || cardIndex >= cards.length) {
-        showFatal("Неизвестная роль", "Ссылка не содержит корректную роль или карточку. Попросите ведущего показать QR-код ещё раз.");
+        alert("Неизвестная роль", "Ссылка не содержит корректную роль или карточку. Попросите ведущего показать QR-код ещё раз.");
         return;
       }
 
@@ -5417,7 +5417,7 @@ function normalizeCount() {
             }
         } catch (error) {
             console.error("Ошибка в boot():", error);
-            showFatal("Не удалось запустить игру", "Обновите страницу. Если ошибка повторится, откройте QR-код заново или обратитесь к ведущему.");
+            alert("ОШИБКА: " + (error ? error.message : "Неизвестная ошибка")); console.error(error);
         }
     });
   
