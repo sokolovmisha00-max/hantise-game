@@ -72,6 +72,7 @@ _LIFECYCLE_FIELDS = (
     "newYear",
     "investigation",
     "crimeType",
+    "achievements",
 )
 
 
@@ -136,6 +137,33 @@ def normalize_detective_action(value: Any) -> dict[str, Any] | None:
     if isinstance(found, bool):
         result["found"] = found
     return result
+
+
+def normalize_achievements(value: Any) -> list[dict[str, Any]]:
+    if not isinstance(value, list):
+        return []
+    out = []
+    seen = set()
+    for item in value[-120:]:
+        if not isinstance(item, dict):
+            continue
+        try:
+            player = int(item.get("player"))
+        except (TypeError, ValueError):
+            continue
+        if player < 1:
+            continue
+        code = str(item.get("code") or "").strip()[:40]
+        title = str(item.get("title") or "").strip()[:80]
+        icon = str(item.get("icon") or "").strip()[:8]
+        if not code or not title:
+            continue
+        key = (player, code)
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append({"player": player, "code": code, "title": title, "icon": icon})
+    return out
 
 
 def normalize_action_log(value: Any) -> list[dict[str, Any]]:
@@ -208,6 +236,7 @@ def _blank_room(room: str) -> dict[str, Any]:
         "mode": "classic",
         "theme": "enchanted",
         "crimeType": None,
+        "achievements": [],
         "durationMs": MODE_CONFIG["classic"]["duration_ms"],
         "createdAt": now,
         "updatedAt": now,
@@ -355,6 +384,8 @@ def save_room(
                     value = normalize_theme(value)
                 elif field == "detectiveAction":
                     value = normalize_detective_action(value)
+                elif field == "achievements":
+                    value = normalize_achievements(value)
                 if state.get(field) != value:
                     state[field] = value
                     changed = True
@@ -461,6 +492,27 @@ def save_room(
                         pnames[player_key] = clean
                         state["playerNames"] = pnames
                         changed = True
+
+            # Player can publish achievements (merged, deduped). After game end allow full list.
+            if "achievements" in incoming and isinstance(incoming.get("achievements"), list):
+                existing = normalize_achievements(state.get("achievements"))
+                incoming_ach = normalize_achievements(incoming.get("achievements"))
+                is_ended = bool(state.get("endedAt")) or state.get("status") == "ended"
+                if not is_ended:
+                    # До конца игры игрок может публиковать только свои достижения.
+                    incoming_ach = [a for a in incoming_ach if int(a.get("player")) == player_number]
+                merged = list(existing)
+                seen = {(int(a.get("player")), str(a.get("code"))) for a in merged}
+                for a in incoming_ach:
+                    key = (int(a.get("player")), str(a.get("code")))
+                    if key in seen:
+                        continue
+                    seen.add(key)
+                    merged.append(a)
+                merged = normalize_achievements(merged)
+                if merged != existing:
+                    state["achievements"] = merged
+                    changed = True
 
             # Player can publish own investigation result (merge by player key)
             if "investigation" in incoming and isinstance(incoming.get("investigation"), dict):
