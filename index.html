@@ -5393,14 +5393,18 @@ function normalizeCount() {
     }
 
     function boot() {
-      syncGlobalListeners();
-      const params = getBootParams();
-      const role = (params.get("role") || "").toLowerCase();
-      const isPlayerLink = params.has("player") || params.has("card") || role === "enchanted" || role === "disperser";
-      if (isPlayerLink) {
-        initPlayer(params);
-      } else {
-        initHost(params);
+      console.log("Boot started. Forcing host view.");
+      // Принудительно показываем экран ведущего
+      const hostView = document.getElementById("hostView");
+      const playerView = document.getElementById("playerView");
+      if (hostView) hostView.hidden = false;
+      if (playerView) playerView.hidden = true;
+      
+      // Пытаемся инициализировать хост, если функция есть
+      try {
+        if (typeof initHost === 'function') initHost(new URLSearchParams(window.location.search));
+      } catch (e) {
+        console.error("initHost error:", e);
       }
     }
 
