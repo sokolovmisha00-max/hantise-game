@@ -5603,15 +5603,15 @@ detective_castle: {
     if (document.readyState === "loading") {
       document.addEventListener("DOMContentLoaded", initGameTypeSelector);
     } else {
-      initGameTypeSelector();
+      initGameTypeSelector(;
     }
 
 
 
 
-    window.addEventListener('error', (e) => {
-      console.warn('UI Error:', e.message);
-    });
+    window.addEventListener('error', (e => {
+      console.warn('UI Error:', e.message;
+    };
 
 
 
