@@ -1992,9 +1992,6 @@
   <audio id="sfxWinPlayers" src="sounds/win_players.mp3" preload="none"></audio>
 
   <script>
-    // Глобальные переменные
-    const countInput = document.getElementById("playerCount");
-
     "use strict";
 
     const GAME_MODES = {
@@ -3372,7 +3369,7 @@ detective_castle: {
       $("#fatalView").hidden = mode !== "fatal";
     }
 
-    function alert(title, message) {
+    function showFatal(title, message) {
       setWorkingMode("fatal");
       $("#fatalTitle").textContent = title;
       $("#fatalText").textContent = message;
@@ -3553,7 +3550,6 @@ detective_castle: {
     }
 
     function initHost(params) {
-      if (!params) params = new URLSearchParams(window.location.search);
       bindSoundToggleOnce();
       updateBgAudioSource();
       syncSoundToggleButton();
@@ -3562,7 +3558,7 @@ detective_castle: {
       applyThemeChrome(currentTheme);
       document.title = themeConfig(currentTheme).name + " — экран ведущего";
 
-      // countInput moved to global scope
+      const countInput = $("#playerCount");
       const setupForm = $("#setupForm");
       const setupScreen = $("#setupScreen");
       const gameScreen = $("#gameScreen");
@@ -3586,10 +3582,7 @@ detective_castle: {
       })();
       countInput.value = String(lastCountStored >= MIN_PLAYERS && lastCountStored <= MAX_PLAYERS ? lastCountStored : 8);
 
-      
-}
-
-function normalizeCount() {
+      function normalizeCount() {
         const parsed = Number.parseInt(countInput.value, 10);
         const value = Number.isFinite(parsed) ? clamp(parsed, MIN_PLAYERS, MAX_PLAYERS) : 8;
         countInput.value = String(value);
@@ -3737,7 +3730,7 @@ function normalizeCount() {
           }
         }
       }, 250);
-    
+    }
 
     function createHostSession(playerCount) {
       const room = generateRoomCode();
@@ -4229,15 +4222,15 @@ function normalizeCount() {
       const cards = role ? themeDeck(theme, role) : [];
 
       if (room.length < 2) {
-        alert("Нет комнаты", "В ссылке не указана комната. Попросите ведущего показать QR-код ещё раз.");
+        showFatal("Нет комнаты", "В ссылке не указана комната. Попросите ведущего показать QR-код ещё раз.");
         return;
       }
       if (!Number.isInteger(playerNumber) || playerNumber < 1 || playerNumber > 99) {
-        alert("Нет игрока", "В ссылке не указан номер игрока. Отсканируйте QR-код заново.");
+        showFatal("Нет игрока", "В ссылке не указан номер игрока. Отсканируйте QR-код заново.");
         return;
       }
       if (!role || !Number.isInteger(cardIndex) || cardIndex < 0 || cardIndex >= cards.length) {
-        alert("Неизвестная роль", "Ссылка не содержит корректную роль или карточку. Попросите ведущего показать QR-код ещё раз.");
+        showFatal("Неизвестная роль", "Ссылка не содержит корректную роль или карточку. Попросите ведущего показать QR-код ещё раз.");
         return;
       }
 
@@ -5394,33 +5387,23 @@ function normalizeCount() {
     }
 
     function boot() {
-      
-      // Принудительно показываем экран ведущего
-      const hostView = document.getElementById("hostView");
-      const playerView = document.getElementById("playerView");
-      if (hostView) hostView.hidden = false;
-      if (playerView) playerView.hidden = true;
-      
-      // Пытаемся инициализировать хост, если функция есть
-      try {
-        if (typeof initHost === 'function') initHost(new URLSearchParams(window.location.search));
-      } catch (e) {
-        console.error("initHost error:", e);
+      syncGlobalListeners();
+      const params = getBootParams();
+      const role = (params.get("role") || "").toLowerCase();
+      const isPlayerLink = params.has("player") || params.has("card") || role === "enchanted" || role === "disperser";
+      if (isPlayerLink) {
+        initPlayer(params);
+      } else {
+        initHost(params);
       }
     }
 
-    document.addEventListener('DOMContentLoaded', () => {
-        try {
-            if (typeof boot === 'function') {
-                boot();
-            } else {
-                console.error("Функция boot не найдена!");
-            }
-        } catch (error) {
-            console.error("Ошибка в boot():", error);
-            alert("ОШИБКА: " + (error ? error.message : "Неизвестная ошибка")); console.error(error);
-        }
-    });
+    try {
+      boot();
+    } catch (error) {
+      console.error(error);
+      showFatal("Не удалось запустить игру", "Обновите страницу. Если ошибка повторится, откройте QR-код заново или обратитесь к ведущему.");
+    }
   
 
 
@@ -5638,6 +5621,6 @@ function normalizeCount() {
     // Функция для принудительного включения звука
 
 </script>
-
+<!-- force reboot for survival -->
 </body>
 </html>
