@@ -3553,6 +3553,7 @@ detective_castle: {
     }
 
     function initHost(params) {
+      if (!params) params = new URLSearchParams(window.location.search);
       bindSoundToggleOnce();
       updateBgAudioSource();
       syncSoundToggleButton();
@@ -5393,7 +5394,7 @@ function normalizeCount() {
     }
 
     function boot() {
-      console.log("Boot started. Forcing host view.");
+      
       // Принудительно показываем экран ведущего
       const hostView = document.getElementById("hostView");
       const playerView = document.getElementById("playerView");
