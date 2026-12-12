@@ -5404,12 +5404,18 @@ function normalizeCount() {
       }
     }
 
-    try {
-      boot();
-    } catch (error) {
-      console.error(error);
-      showFatal("Не удалось запустить игру", "Обновите страницу. Если ошибка повторится, откройте QR-код заново или обратитесь к ведущему.");
-    }
+    document.addEventListener('DOMContentLoaded', () => {
+        try {
+            if (typeof boot === 'function') {
+                boot();
+            } else {
+                console.error("Функция boot не найдена!");
+            }
+        } catch (error) {
+            console.error("Ошибка в boot():", error);
+            showFatal("Не удалось запустить игру", "Обновите страницу. Если ошибка повторится, откройте QR-код заново или обратитесь к ведущему.");
+        }
+    });
   
 
 
