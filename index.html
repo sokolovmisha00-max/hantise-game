@@ -1178,6 +1178,20 @@
     .end-role-role { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #cdbf9d; text-align: right; }
     .end-role-role.is-killer { color: #ff9aa2; }
     .end-role-role.is-detective { color: #9fd3ff; }
+    .host-results { margin: 18px 0 0; padding: 18px; border: 1px solid rgba(var(--gold-rgb), 0.35); border-radius: 6px; background: rgba(255,255,255,0.03); }
+    .host-results[hidden] { display: none !important; }
+    .host-results-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 10px; }
+    .host-results-title { margin: 0; font-family: var(--display); font-size: clamp(22px, 4vw, 32px); color: #f3d98a; }
+    .host-results-reason { margin: 6px 0 0; color: #b8b2a8; font-size: 13px; }
+    .host-results-winner { margin: 14px 0 0; font-family: var(--display); font-size: clamp(20px, 4vw, 28px); color: #f3d98a; }
+    .host-results-winner.is-killer { color: #ff8f97; }
+    .host-results-winner.is-detective { color: #9fd3ff; }
+    .host-results .end-roles { width: 100%; margin: 14px 0 0; }
+    .host-results-log { margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.08); }
+    .host-results-log-title { margin: 0 0 8px; font-size: 10px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); }
+    .host-results-log ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+    .host-results-log li { padding: 8px 10px; border: 1px solid rgba(255,255,255,0.07); border-radius: 4px; background: rgba(255,255,255,0.025); color: #e6dfd2; font-size: 13px; }
+    .host-results-log-empty { margin: 0; color: var(--muted); font-size: 13px; }
     .lobby-players { width: min(100%, 420px); margin: 20px auto 0; display: grid; gap: 8px; text-align: left; }
     .lobby-player-row { display: flex; justify-content: space-between; gap: 10px; padding: 10px 12px; border: 1px solid rgba(255,255,255,0.08); border-radius: 4px; background: rgba(255,255,255,0.03); color: #efe8da; font-size: 13px; }
     .lobby-player-row span:last-child { color: #9fd3ff; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
@@ -1759,6 +1773,24 @@
             </div>
           </aside>
         </div>
+
+        <section class="host-results" id="hostResults" hidden aria-labelledby="hostResultsTitle">
+          <div class="host-results-head">
+            <div>
+              <p class="eyebrow" style="margin:0">Финал</p>
+              <h2 class="host-results-title" id="hostResultsTitle">Игра окончена</h2>
+              <p class="host-results-reason" id="hostResultsReason"></p>
+            </div>
+            <span class="room-chip">Комната <b id="hostResultsRoom">—</b></span>
+          </div>
+          <p class="host-results-winner" id="hostResultsWinner"></p>
+          <div class="end-roles" id="hostResultRoles"></div>
+          <div class="host-results-log">
+            <p class="host-results-log-title">Лог действий</p>
+            <ul id="hostResultsLog"></ul>
+            <p class="host-results-log-empty" id="hostResultsLogEmpty">Действий не было.</p>
+          </div>
+        </section>
 
         <section class="qr-section" aria-labelledby="qrTitle">
           <div class="section-head">
@@ -3216,6 +3248,7 @@ detective_castle: {
         updateHostTimer();
         renderHostModeNote();
         renderActionLog();
+        renderHostResults();
       } else if (!hostState && !playerContext && !hostClosedRoom) {
         const hostView = $("#hostView");
         if (hostView && !hostView.hidden && Array.isArray(state.assignments) && state.assignments.length) {
@@ -3743,6 +3776,7 @@ detective_castle: {
       renderHostModeNote();
       updateHostTimer();
       renderActionLog();
+      renderHostResults();
       applyNewYearMode(!!hostState.newYear);
     }
 
@@ -3789,6 +3823,55 @@ detective_castle: {
       const log = (hostState && Array.isArray(hostState.actionLog)) ? hostState.actionLog.slice().reverse() : [];
       list.innerHTML = log.map((item) => '<li class="host-log-item">' + formatActionLogItem(item) + '</li>').join("");
       if (empty) empty.hidden = log.length > 0;
+    }
+
+    function renderHostResults() {
+      const section = $("#hostResults");
+      if (!section) return;
+      if (!hostState || !(hostState.endedAt || hostState.status === "ended")) {
+        section.hidden = true;
+        return;
+      }
+      section.hidden = false;
+      const theme = normalizeTheme(hostState.theme);
+      const inferred = computeHostOutcome(hostState);
+      const winner = hostState.winner || inferred.winner;
+      const reason = hostState.reason || inferred.reason;
+      const winnerEl = $("#hostResultsWinner");
+      const reasonEl = $("#hostResultsReason");
+      const roomEl = $("#hostResultsRoom");
+      if (reasonEl) reasonEl.textContent = reasonLabelJS(reason);
+      if (roomEl) roomEl.textContent = hostState.room || "—";
+      if (winnerEl) {
+        winnerEl.textContent = winnerLabelJS(winner, theme);
+        winnerEl.className = "host-results-winner" +
+          (winner === "killer" || winner === "possessed" ? " is-killer" : (winner === "detective" ? " is-detective" : ""));
+      }
+      const assignments = (hostState.finalAssignments && hostState.finalAssignments.length
+        ? hostState.finalAssignments
+        : hostState.assignments) || [];
+      const rolesEl = $("#hostResultRoles");
+      if (rolesEl) {
+        rolesEl.innerHTML = assignments.map((a) => {
+          const role = roleNameForAssignment(a, theme, hostState);
+          const name = cardNameForAssignment(a, theme);
+          const isKiller = a.role === "enchanted";
+          const isDetective = isDetectiveTheme(theme) && a.role === "disperser" && Number(a.card) === 0;
+          const roleClass = isKiller ? " is-killer" : (isDetective ? " is-detective" : "");
+          return '<div class="end-role-row">' +
+            '<span class="end-role-num">Игрок ' + escapeHtml(String(a.player)) + '</span>' +
+            '<span class="end-role-name">' + escapeHtml(name) + '</span>' +
+            '<span class="end-role-role' + roleClass + '">' + escapeHtml(role) + '</span>' +
+          '</div>';
+        }).join("");
+      }
+      const log = Array.isArray(hostState.actionLog) ? hostState.actionLog : [];
+      const logEl = $("#hostResultsLog");
+      const emptyEl = $("#hostResultsLogEmpty");
+      if (logEl) {
+        logEl.innerHTML = log.map((item) => '<li>' + formatActionLogItem(item) + '</li>').join("");
+      }
+      if (emptyEl) emptyEl.hidden = log.length > 0;
     }
 
     function getPlayerDisplayName(playerNumber) {
@@ -4151,6 +4234,8 @@ detective_castle: {
           renderHostControls();
           updateHostTimer();
           renderPlayers();
+          renderActionLog();
+          renderHostResults();
           showToast("Игра завершена");
           vibrate([80, 55, 80]);
         }
@@ -4772,6 +4857,12 @@ detective_castle: {
       if (killBtn) killBtn.addEventListener("click", () => { submitDetectiveAction("kill"); });
       const accuseBtn = $("#accuseBtn");
       if (accuseBtn) accuseBtn.addEventListener("click", () => { submitDetectiveAction("accuse"); });
+      const stealBtn = $("#stealBtn");
+      if (stealBtn) stealBtn.addEventListener("click", () => { submitDetectiveAction("steal"); });
+      const accuseThiefBtn = $("#accuseThiefBtn");
+      if (accuseThiefBtn) accuseThiefBtn.addEventListener("click", () => { submitDetectiveAction("accuse_thief"); });
+      const witnessActionBtn = $("#witnessActionBtn");
+      if (witnessActionBtn) witnessActionBtn.addEventListener("click", () => { submitWitnessAction(); });
 
       const backToLobbyBtn = $("#backToLobbyBtn");
       if (backToLobbyBtn) backToLobbyBtn.addEventListener("click", () => {
