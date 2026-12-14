@@ -1084,6 +1084,25 @@
     .investigation-btn:disabled { opacity:.45; cursor:default; }
     .investigation-result { margin:0; min-height:1.2em; font-size:13px; line-height:1.7; color:#efe6d2; }
 
+    .room-map { margin: 10px 0 12px; padding: 10px; border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; background: rgba(0,0,0,0.16); }
+    .room-map-grid { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.1fr) minmax(0,1fr); grid-template-areas: ". kitchen ." "storage living bedroom" ". corridor ."; gap: 8px; align-items: stretch; }
+    .room-map-cell { appearance: none; min-width: 0; min-height: 72px; padding: 10px 6px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.04); color: #efe8da; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; cursor: pointer; transition: transform .12s ease, border-color .12s ease, background .12s ease, box-shadow .12s ease; }
+    .room-map-cell:hover { transform: translateY(-1px); border-color: rgba(212,175,55,0.45); background: rgba(212,175,55,0.08); }
+    .room-map-cell.is-center { min-height: 84px; background: rgba(212,175,55,0.06); }
+    .room-map-cell.is-active { border-color: rgba(212,175,55,0.95); background: rgba(212,175,55,0.16); box-shadow: 0 0 0 1px rgba(212,175,55,0.35), 0 8px 18px rgba(0,0,0,0.25) inset; }
+    .room-map-cell.is-near:not(.is-active) { border-color: rgba(212,175,55,0.35); }
+    .room-map-icon { font-size: 20px; line-height: 1; }
+    .room-map-name { font-size: 11px; line-height: 1.2; font-weight: 700; letter-spacing: .02em; text-align: center; word-break: break-word; }
+    .room-map-hint { margin: 8px 0 0; font-size: 11px; line-height: 1.5; color: #b8b2a8; text-align: center; }
+    @media (max-width: 420px) {
+      .room-map { padding: 8px; }
+      .room-map-grid { gap: 6px; grid-template-columns: minmax(0,1fr) minmax(0,1.15fr) minmax(0,1fr); }
+      .room-map-cell { min-height: 64px; padding: 8px 4px; }
+      .room-map-cell.is-center { min-height: 74px; }
+      .room-map-name { font-size: 10px; }
+      .room-map-icon { font-size: 18px; }
+    }
+
     .witness-action { width:min(100%,370px); margin:14px auto 0; padding:14px 16px; border:1px solid rgba(var(--blue-rgb),0.25); border-radius:4px; background:rgba(var(--blue-rgb),0.05); display:grid; gap:8px; text-align:left; }
     .witness-action[hidden] { display:none !important; }
     .witness-action-btn { min-height:44px; border-radius:4px; border:1px solid rgba(var(--blue-rgb),0.45); background:rgba(var(--blue-rgb),0.1); color:#bfe0ff; font:inherit; font-size:12px; font-weight:700; letter-spacing:.08em; cursor:pointer; padding:10px 12px; }
@@ -1933,6 +1952,16 @@
         <div class="investigation-panel" id="investigationPanel" hidden>
           <p class="investigation-title">🔍 Расследование</p>
           <p class="investigation-note" id="investigationNote">У вас есть 2 попытки осмотра за игру. Ищите в той локации, которая связана с вашей ролью.</p>
+          <div class="room-map" id="roomMap" aria-label="Карта квартиры">
+            <div class="room-map-grid">
+              <button type="button" class="room-map-cell" data-map-room="kitchen" style="grid-area:kitchen;"><span class="room-map-icon">🍳</span><span class="room-map-name">Кухня</span></button>
+              <button type="button" class="room-map-cell" data-map-room="storage" style="grid-area:storage;"><span class="room-map-icon">🧹</span><span class="room-map-name">Кладовая</span></button>
+              <button type="button" class="room-map-cell is-center" data-map-room="living" style="grid-area:living;"><span class="room-map-icon">🚪</span><span class="room-map-name">Гостиная</span></button>
+              <button type="button" class="room-map-cell" data-map-room="bedroom" style="grid-area:bedroom;"><span class="room-map-icon">🛏️</span><span class="room-map-name">Спальня</span></button>
+              <button type="button" class="room-map-cell" data-map-room="corridor" style="grid-area:corridor;"><span class="room-map-icon">🚶</span><span class="room-map-name">Коридор</span></button>
+            </div>
+            <p class="room-map-hint" id="roomMapHint">Нажмите на комнату, чтобы перейти. Осмотр доступен только в активной комнате.</p>
+          </div>
           <div class="investigation-rooms" id="investigationRooms"></div>
           <p class="investigation-result" id="investigationResult" aria-live="polite"></p>
           <div id="investigationNotebook" style="font-size:13px; line-height:1.7; color:#d8d1c4;"></div>
@@ -4564,23 +4593,80 @@ detective_castle: {
       return inv || { count: 0, found: [], log: [] };
     }
 
+    const ROOM_MAP_LAYOUT = {
+      living:  { icon: "🚪", label: "Гостиная", neighbors: ["kitchen","storage","bedroom","corridor"] },
+      kitchen: { icon: "🍳", label: "Кухня", neighbors: ["living"] },
+      bedroom: { icon: "🛏️", label: "Спальня", neighbors: ["living"] },
+      storage: { icon: "🧹", label: "Кладовая", neighbors: ["living"] },
+      corridor:{ icon: "🚶", label: "Коридор", neighbors: ["living"] }
+    };
+
+    function normalizeRoomKey(roomKey, roomName) {
+      const raw = String(roomKey || roomName || "").toLowerCase();
+      if (/kitchen|кухн|бар|буфет/.test(raw)) return "kitchen";
+      if (/bed|спаль|купе|комнат|грим|кабинет|ratchett/.test(raw)) return "bedroom";
+      if (/storage|кладов|пост|аппарат|conductor|охраны|офис/.test(raw)) return "storage";
+      if (/corridor|корид|холл|тамбур|лестниц|hall|stairs/.test(raw)) return "corridor";
+      if (/living|гостин|салон|студ|опенспейс|lounge|studio|salon/.test(raw)) return "living";
+      return "living";
+    }
+
     function getDetectiveScenarioRooms() {
       const themeId = playerContext ? playerContext.theme : currentTheme;
       const scenario = (typeof scenarioForTheme === "function") ? scenarioForTheme(themeId) : null;
+      let rooms = [];
       if (scenario && scenario.rooms) {
-        return Object.keys(scenario.rooms).map((key) => {
+        rooms = Object.keys(scenario.rooms).map((key) => {
           const room = scenario.rooms[key] || {};
-          return { key, name: room.game || room.real || key, desc: room.desc || "", empty: room.empty || "Вы ничего не нашли." };
+          const name = room.game || room.real || key;
+          return { key, name, desc: room.desc || "", empty: room.empty || "Вы ничего не нашли.", mapKey: normalizeRoomKey(key, name) };
         });
+      } else if (playerContext && isDetectiveTheme(playerContext.theme) && Array.isArray(window.__detectiveScenarioRooms) && window.__detectiveScenarioRooms.length) {
+        rooms = window.__detectiveScenarioRooms.map((r) => ({ ...r, mapKey: normalizeRoomKey(r.key, r.name) }));
+      } else {
+        const theme = themeConfig(themeId);
+        const names = Array.isArray(theme.searchLocations) && theme.searchLocations.length
+          ? theme.searchLocations
+          : ["Гостиная", "Спальня", "Кухня", "Коридор"];
+        rooms = names.map((name, idx) => ({ key: "room_" + idx, name: String(name), desc: "", empty: "Вы ничего не нашли.", mapKey: normalizeRoomKey("room_"+idx, name) }));
       }
-      if (playerContext && isDetectiveTheme(playerContext.theme) && Array.isArray(window.__detectiveScenarioRooms) && window.__detectiveScenarioRooms.length) {
-        return window.__detectiveScenarioRooms;
-      }
-      const theme = themeConfig(themeId);
-      const names = Array.isArray(theme.searchLocations) && theme.searchLocations.length
-        ? theme.searchLocations
-        : ["Гостиная", "Спальня", "Кухня", "Коридор"];
-      return names.map((name, idx) => ({ key: "room_" + idx, name: String(name), desc: "", empty: "Вы ничего не нашли." }));
+      // guarantee all 5 visual rooms exist as clickable entries (map to nearest scenario room by mapKey)
+      const byMap = {};
+      rooms.forEach((r) => { if (!byMap[r.mapKey]) byMap[r.mapKey] = r; });
+      const full = ["kitchen","storage","living","bedroom","corridor"].map((mapKey) => {
+        const found = byMap[mapKey];
+        if (found) return { ...found, mapKey, displayName: found.name };
+        const fallback = rooms[0] || { key: "room_0", name: "Гостиная", desc: "", empty: "Вы ничего не нашли." };
+        return { key: fallback.key, name: ROOM_MAP_LAYOUT[mapKey].label, displayName: ROOM_MAP_LAYOUT[mapKey].label, desc: "", empty: "Здесь сейчас нечего осматривать.", mapKey, virtual: true };
+      });
+      return full;
+    }
+
+    function getCurrentMapRoom() {
+      if (!playerContext) return "living";
+      const key = String((playerContext.currentLocation || playerContext.roomState && playerContext.roomState.playerLocations && playerContext.roomState.playerLocations[String(playerContext.player)]) || "living");
+      return ROOM_MAP_LAYOUT[key] ? key : "living";
+    }
+
+    function canInspectMapRoom(targetKey) {
+      const current = getCurrentMapRoom();
+      if (targetKey === current) return true;
+      const layout = ROOM_MAP_LAYOUT[current];
+      return !!(layout && Array.isArray(layout.neighbors) && layout.neighbors.includes(targetKey));
+    }
+
+    function setCurrentMapRoom(mapKey) {
+      if (!playerContext) return;
+      const target = ROOM_MAP_LAYOUT[mapKey] ? mapKey : "living";
+      playerContext.currentLocation = target;
+      try {
+        const roomState = getPlayerRoomState() || {};
+        const playerLocations = Object.assign({}, roomState.playerLocations || {});
+        playerLocations[String(playerContext.player)] = target;
+        if (playerContext.roomState) playerContext.roomState.playerLocations = playerLocations;
+        savePlayerState({ playerLocations });
+      } catch (e) { /* local-only fallback */ }
+      renderInvestigationPanel();
     }
 
     function renderInvestigationPanel() {
@@ -4592,12 +4678,40 @@ detective_castle: {
       const inv = getInvestigationForMe();
       const left = Math.max(0, 2 - Number(inv.count || 0));
       const note = $("#investigationNote");
-      if (note) note.textContent = "У вас есть " + left + " попытки осмотра за игру. Осматривайте локации, связанные с вашей ролью.";
+      if (note) note.textContent = "У вас есть " + left + " попытки осмотра за игру. Осматривайте активную или соседнюю локацию.";
+      const activeMapKey = getCurrentMapRoom();
+      const activeRoom = rooms.find((r) => r.mapKey === activeMapKey) || rooms.find((r) => r.mapKey === "living") || rooms[0];
+      const map = $("#roomMap");
+      if (map) {
+        map.querySelectorAll("[data-map-room]").forEach((btn) => {
+          const key = btn.getAttribute("data-map-room");
+          const room = rooms.find((r) => r.mapKey === key);
+          const isActive = key === activeMapKey;
+          const isNear = canInspectMapRoom(key);
+          btn.classList.toggle("is-active", isActive);
+          btn.classList.toggle("is-near", isNear);
+          btn.setAttribute("aria-pressed", isActive ? "true" : "false");
+          btn.title = room ? room.name : (ROOM_MAP_LAYOUT[key] ? ROOM_MAP_LAYOUT[key].label : key);
+          btn.onclick = () => setCurrentMapRoom(key);
+        });
+      }
+      const mapHint = $("#roomMapHint");
+      if (mapHint) {
+        const here = activeRoom ? activeRoom.name : "Гостиная";
+        mapHint.textContent = "Вы сейчас: " + here + ". Нажмите на комнату, чтобы перейти. Осматривать можно активную или соседнюю комнату.";
+      }
       const wrap = $("#investigationRooms");
       if (wrap) {
-        wrap.innerHTML = rooms.map((room) => '<button class="investigation-btn" type="button" data-search-room="' + escapeHtml(room.key) + '"' + (left <= 0 ? ' disabled' : '') + '>🔍 Осмотреть: ' + escapeHtml(room.name) + '</button>').join('');
+        const visibleRooms = rooms.filter((room) => room.mapKey === activeMapKey || canInspectMapRoom(room.mapKey));
+        wrap.innerHTML = visibleRooms.map((room) => {
+          const active = room.mapKey === activeMapKey;
+          const near = canInspectMapRoom(room.mapKey);
+          const disabled = left <= 0 || !near;
+          const reason = !near ? ' title="Сначала перейдите ближе к этой комнате"' : '';
+          return '<button class="investigation-btn" type="button" data-search-room="' + escapeHtml(room.key) + '" data-map-key="' + escapeHtml(room.mapKey) + '"' + (disabled ? ' disabled' : '') + reason + '>🔍 Осмотреть: ' + escapeHtml(room.name) + (active ? " (вы здесь)" : "") + '</button>';
+        }).join('');
         wrap.querySelectorAll('[data-search-room]').forEach((btn) => {
-          btn.addEventListener('click', () => submitRoomSearch(btn.getAttribute('data-search-room')));
+          btn.addEventListener('click', () => submitRoomSearch(btn.getAttribute('data-search-room'), btn.getAttribute('data-map-key')));
         });
       }
       const result = $("#investigationResult");
@@ -4629,13 +4743,20 @@ detective_castle: {
       }
     }
 
-    async function submitRoomSearch(roomKey) {
+    async function submitRoomSearch(roomKey, mapKey) {
       if (!playerContext || playerContext.ended) return;
       const inv = getInvestigationForMe();
       const count = Number(inv.count || 0);
       if (count >= 2) { showToast("Попытки осмотра закончились"); return; }
       const rooms = getDetectiveScenarioRooms();
-      const room = rooms.find((r) => r.key === roomKey) || rooms.find((r) => r.name === roomKey) || { key: String(roomKey || "room"), name: String(roomKey || "Локация"), desc: "", empty: "Вы ничего не нашли." };
+      const room = rooms.find((r) => r.key === roomKey && (!mapKey || r.mapKey === mapKey)) || rooms.find((r) => r.key === roomKey) || rooms.find((r) => r.name === roomKey) || { key: String(roomKey || "room"), name: String(roomKey || "Локация"), desc: "", empty: "Вы ничего не нашли.", mapKey: mapKey || "living" };
+      const targetMapKey = room.mapKey || mapKey || "living";
+      if (targetMapKey && !canInspectMapRoom(targetMapKey)) {
+        showToast("Сначала перейдите в эту комнату или соседнюю");
+        const result = $("#investigationResult");
+        if (result) result.textContent = "Слишком далеко: перейдите ближе, чтобы осмотреть эту комнату.";
+        return;
+      }
       const safeRoomKey = room.key;
       const safeRoomName = room.name;
       const foundList = Array.isArray(inv.found) ? inv.found.slice() : [];
