@@ -1672,7 +1672,7 @@
             </article>
             <article class="lore-item">
               <span class="lore-num">03</span>
-              <h2 class="lore-title">Начните ритуал</h2>
+              <h2 class="lore-title">Начните игру</h2>
               <p class="lore-text">Запустите таймер и следите за событиями в игре.</p>
             </article>
           </div>
@@ -1779,7 +1779,7 @@
             </div>
             <div class="timer-display" id="timerDisplay" role="timer" aria-label="Оставшееся время">30:00</div>
             <div class="timer-progress" aria-hidden="true"><span id="timerBar"></span></div>
-            <p class="mode-note" id="hostModeNote">Классика: спасите 60% зачарованных.</p>
+            <p class="mode-note" id="hostModeNote">Режим: классика.</p>
             <div class="timer-actions">
               <button class="btn btn--primary" type="button" id="startBtn">Старт игры</button>
               <button class="btn btn--event" type="button" id="eventBtn">Событие</button>
@@ -1894,15 +1894,15 @@
         <p class="player-fineprint">Телефон можно перезагрузить: ссылка сохранит твою роль.</p>
       </section>
 
-      <section class="player-screen role-screen" data-player-screen="role" hidden>
-        <div class="role-glyph" id="roleGlyph" aria-hidden="true">✦</div>
-        <p class="role-kicker" id="roleKicker">Твоя роль</p>
-        <h1 class="role-title" id="roleTitle">ТЫ — ЗАЧАРОВАННЫЙ</h1>
-        <p class="role-name" id="roleName">—</p>
+            <section class="player-screen role-screen" data-player-screen="role" hidden>
+        <div class="role-glyph" id="roleGlyph" aria-hidden="true">?</div>
+        <p class="role-kicker" id="roleKicker">Ваша роль</p>
+        <h1 class="role-title" id="roleTitle">Ваша роль</h1>
+        <p class="role-name" id="roleName" hidden>-</p>
         <p class="role-backstory" id="roleBackstory" hidden></p>
-        <div class="role-warning">Никому не показывай этот экран. Твоя задача станет понятна только тебе.</div>
+        <div class="role-warning" id="roleWarning">Никому не показывайте этот экран. Ваша роль видна только вам.</div>
         <div class="player-actions">
-          <button class="player-btn player-btn--solid" type="button" id="showTaskFromRoleBtn">Показать задание</button>
+          <button class="player-btn player-btn--solid" type="button" id="showTaskFromRoleBtn">Открыть досье</button>
         </div>
       </section>
 
@@ -1910,7 +1910,7 @@
         <div class="task-head">
           <div class="role-glyph" id="taskGlyph" aria-hidden="true">✦</div>
           <div>
-            <p class="task-kicker" id="taskKicker">Секретное задание</p>
+            <p class="task-kicker" id="taskKicker">Дело игрока</p>
             <h1 class="task-name" id="taskHeadName">—</h1>
           </div>
         </div>
@@ -1925,7 +1925,7 @@
           <p class="task-foot" id="taskFoot">Помни: окружающие видят только твои действия, но не этот экран.</p>
         </article>
         <div class="player-actions">
-          <button class="player-btn player-btn--solid" type="button" id="hideTaskBtn">Понятно, скрыть</button>
+          <button class="player-btn player-btn--solid" type="button" id="hideTaskBtn" style="background:linear-gradient(180deg,#d8b65a,#a67c2a);color:#1a1206;border-color:#e6c978;font-weight:800;">Понятно, скрыть</button>
         </div>
       </section>
 
@@ -2049,7 +2049,7 @@
         minutes: 30,
         durationMs: 30 * 60 * 1000,
         hint: "Спасите 60% зачарованных за 30 минут. Рассеиватели могут ошибаться сколько угодно раз.",
-        rules: "Цель — спасти 60% зачарованных. Ошибка рассеивателя не заражает его навсегда."
+        rules: "Режим для Зачарованных: спасите 60% игроков до конца таймера. Ошибка рассеивателя не заражает его навсегда."
       },
       blitz: {
         label: "Блиц",
@@ -2057,7 +2057,7 @@
         minutes: 15,
         durationMs: 15 * 60 * 1000,
         hint: "15 минут. У каждого рассеивателя только одна попытка спасения.",
-        rules: "Цель — спасти 60% зачарованных. У рассеивателя одна попытка: ошибся — заразился."
+        rules: "Режим для Зачарованных: спасите 60% игроков до конца таймера. У рассеивателя одна попытка."
       },
   hardcore: {
         label: "Хардкор",
@@ -2065,7 +2065,7 @@
         minutes: 45,
         durationMs: 45 * 60 * 1000,
         hint: "45 минут. Каждая ловушка срабатывает мгновенно.",
-        rules: "Цель — спасти 60% зачарованных. Ловушки срабатывают мгновенно, без второго шанса."
+        rules: "Режим для Зачарованных: спасите 60% игроков до конца таймера. Ловушки срабатывают мгновенно."
       }
     };
     const DEFAULT_MODE = "classic";
@@ -4236,32 +4236,70 @@ detective_castle: {
 
     function getThemeEvents() {
       const theme = normalizeTheme(hostState && hostState.theme);
-      const baseHantise = [
-        { title: "Отключился свет", text: "Все закрывают глаза на 5 секунд. Зачарованные меняются местами.", icon: "💡" },
-        { title: "Звонок в дверь", text: "Срочное дело! Игрок справа от тебя должен немедленно назвать своё алиби.", icon: "🚪" },
-        { title: "Проверка", text: "Суматоха. Все игроки по очереди показывают, что у них в руках прямо сейчас.", icon: "🔍" },
-        { title: "Крик совы", text: "Испуг! Первый, кто издаст звук после этого события — вызывает подозрения.", icon: "🦉" },
-        { title: "Шёпот духов", text: "Зачарованные могут шептаться 10 секунд. Рассеиватели стараются их услышать.", icon: "👻" },
-        { title: "Лунный свет", text: "Свет падает на тебя. Расскажи группе, где ты был последние 10 минут.", icon: "🌕" },
-        { title: "Падение книги", text: "Громкий звук! Все замирают. Ведущий выбирает, кто должен оправдаться первым.", icon: "📚" },
-        { title: "Холодный сквозняк", text: "Дрожь. Все одновременно указывают пальцем на самого подозрительного игрока.", icon: "❄️" }
+      const detectiveByTheme = {
+        detective: [
+          { title: "Показания расходятся", text: "Один из пассажиров меняет версию. Детектив: задай вопрос о времени и месте.", icon: "🕵️" },
+          { title: "Новая улика", text: "В купе найден след, который кто-то пытался скрыть. Проверьте соседнюю локацию.", icon: "🔎" },
+          { title: "Запертая дверь", text: "Проводник сообщает о запертой двери. Кто мог туда попасть до убийства?", icon: "🚪" },
+          { title: "Подозрительная тишина", text: "Свидетель молчит слишком долго. Попросите его назвать алиби.", icon: "🤫" },
+          { title: "Срочный допрос", text: "Детектив может задать один прямой вопрос любому игроку прямо сейчас.", icon: "⏱️" },
+          { title: "След на одежде", text: "Кто-то испачкался, но делает вид, что ничего не было. Сравните алиби.", icon: "🧥" }
+        ],
+        detective_drops: [
+          { title: "Показания расходятся", text: "Один из пассажиров меняет версию. Детектив: задай вопрос о времени и месте.", icon: "🕵️" },
+          { title: "Найдена улика", text: "В купе найден след, который кто-то пытался скрыть. Осмотрите комнату ещё раз.", icon: "🔎" },
+          { title: "Странный запах", text: "В воздухе чувствуется горький миндальный запах. Кто имел доступ к лекарствам?", icon: "⚗️" },
+          { title: "Срочный допрос", text: "Детектив может задать один прямой вопрос любому игроку прямо сейчас.", icon: "⏱️" },
+          { title: "Подозрительная спешка", text: "Кто-то слишком торопился покинуть место происшествия. Проверьте алиби.", icon: "👣" },
+          { title: "Лишняя деталь", text: "Одна мелочь не сходится с рассказом подозреваемого. Уточните детали.", icon: "📌" }
+        ],
+        detective_castle: [
+          { title: "Скрип в библиотеке", text: "Кто-то снова двигал мебель в библиотеке. Проверьте тайный ход и алиби.", icon: "📚" },
+          { title: "Отключился свет", text: "Замок погружается в темноту. Вспомните, где каждый был в этот момент.", icon: "🕯️" },
+          { title: "Новая улика", text: "Найдена деталь, связанная с наследством лорда. Спросите о мотиве.", icon: "🔎" },
+          { title: "Срочный допрос", text: "Детектив может прямо сейчас потребовать алиби у одного гостя.", icon: "⏱️" },
+          { title: "Шёпот в холле", text: "Двое гостей шепчутся. Попросите их повторить слова вслух.", icon: "🤫" },
+          { title: "След у камина", text: "У камина замечены свежие следы. Кто был в библиотеке последним?", icon: "🔥" }
+        ],
+        detective_mousetrap: [
+          { title: "Скрип лестницы", text: "На лестнице слышны шаги. Кто спускался в гостиную перед криком?", icon: "🪜" },
+          { title: "Новая улика", text: "Найдена личная вещь гостя рядом с местом преступления. Проверьте, чья она.", icon: "🔎" },
+          { title: "Снежная ловушка", text: "Пансион отрезан снегом. Убийца всё ещё среди вас — сравните алиби.", icon: "❄️" },
+          { title: "Срочный допрос", text: "Детектив может задать один вопрос о прошлом жертвы.", icon: "⏱️" },
+          { title: "Нервный жест", text: "Один из гостей пытается что-то спрятать. Обратите внимание на детали.", icon: "👀" },
+          { title: "Ложное алиби", text: "Чьё-то алиби не подтверждается. Попросите свидетеля уточнить время.", icon: "📌" }
+        ],
+        detective_radio: [
+          { title: "Запись эфира", text: "В записи слышен лишний шум перед инцидентом. Кто был рядом со студией?", icon: "🎙️" },
+          { title: "Пауза в эфире", text: "Красная лампа мигнула. Восстановите, кто заходил в студию и гримёрку.", icon: "🔴" },
+          { title: "Новая улика", text: "Найдена улика, связанная со стаканом или таблетками. Проверьте кухню-буфет.", icon: "🔎" },
+          { title: "Срочный допрос", text: "Детектив может спросить одного сотрудника о последних 10 минутах до эфира.", icon: "⏱️" },
+          { title: "Поддельные цифры", text: "В документах что-то не сходится. У кого был мотив скрыть правду?", icon: "📋" },
+          { title: "Нервный эфир", text: "Кто-то слишком уверенно оправдывается. Попросите назвать точное время.", icon: "👀" }
+        ],
+        detective_cyber: [
+          { title: "Сбой логов", text: "Часть логов удалена, но резервная копия осталась. Кто имел доступ?", icon: "💾" },
+          { title: "Тревога доступа", text: "Ключ-карта сработала во время отключения света. Проверьте пост охраны.", icon: "🪪" },
+          { title: "Новая улика", text: "В серверной найден физический след. Сопоставьте его с алиби.", icon: "🔎" },
+          { title: "Срочный допрос", text: "Детектив может проверить алиби одного сотрудника прямо сейчас.", icon: "⏱️" },
+          { title: "Фальшивое алиби", text: "Кто-то сказал, что был на кухне, но этого никто не видел. Уточните детали.", icon: "📌" },
+          { title: "Утечка данных", text: "В документах всплывает мотив. Кто боялся увольнения и полиции?", icon: "⚠️" }
+        ]
+      };
+
+      if (isDetectiveTheme(theme)) {
+        return detectiveByTheme[theme] || detectiveByTheme.detective;
+      }
+
+      const filler = [
+        { title: "Отключился свет", text: "На 10 секунд закройте глаза. Не двигайтесь и не подсказывайте.", icon: "💡" },
+        { title: "Лишний шум", text: "Тихо! Справа от тебя должен прошептать своё имя любой игрок.", icon: "🤫" },
+        { title: "Проверка", text: "Замри. Если ты пошевелишься, положи руку на плечо соседу.", icon: "🫣" },
+        { title: "Шёпот совы", text: "Стоп! Тот, кто моргнул после этого слова, должен назвать имя.", icon: "🦉" },
+        { title: "Руки вверх", text: "Проверьте руки соседей на 10 секунд. Тот, кто смеётся, выполняет задание.", icon: "🙌" },
+        { title: "Лунный свет", text: "Выбери игрока рядом. Загадай ему группу, он назовёт 10 слов.", icon: "🌙" }
       ];
-      const detective = [
-        { title: "Отключился свет", text: "Свет мигает 10 секунд. Все замирают и не меняются местами.", icon: "💡" },
-        { title: "Найдена улика", text: "Ведущий объявляет: найден след. Каждый игрок называет одну улику или алиби.", icon: "🕵️" },
-        { title: "Подозреваемый пытается сбежать", text: "Один игрок должен сразу объяснить, где он был в момент преступления.", icon: "🏃" },
-        { title: "Срочный звонок", text: "Детектив задаёт один вопрос любому подозреваемому прямо сейчас.", icon: "📞" },
-        { title: "Шум в коридоре", text: "Все молчат 10 секунд, затем называют самого подозрительного игрока.", icon: "👂" },
-        { title: "Проверка алиби", text: "Каждый по кругу коротко говорит своё алиби. Без повторов.", icon: "📋" }
-      ];
-      const holiday = [
-        { title: "Хлопушка!", text: "Новый год! Все хлопают 10 секунд, затем называют подозреваемого.", icon: "🎉" },
-        { title: "Новогодний тост", text: "Праздничный тост! Каждый 10 секунд говорит что-нибудь праздничное.", icon: "🥂" },
-        { title: "Подарок судьбы", text: "Ведущий выбирает игрока. Тот публично оправдывается.", icon: "🎁" }
-      ];
-      let list = isDetectiveTheme(theme) ? detective.slice() : baseHantise.slice();
-      if (hostState && hostState.newYear) list = list.concat(holiday);
-      return list;
+      return filler;
     }
 
     function publishEvent() {
@@ -4307,7 +4345,7 @@ detective_castle: {
         accent: "gold",
         icon: "✦",
         kicker: "Завершение игры",
-        title: "Остановить ритуал?",
+        title: "Остановить игру?",
         text: "Таймер остановится, а у всех игроков появится финальный экран.",
         primaryLabel: "Завершить игру",
         primaryClass: "btn--danger",
@@ -4483,11 +4521,14 @@ detective_castle: {
         roleBackstory.hidden = !backstory;
       }
       $("#roleGlyph").textContent = ctx.card.glyph;
+      const rw = $("#roleWarning");
+      if (rw) rw.textContent = detectiveTheme ? "Не показывай досье другим игрокам. Твоя роль видна только тебе." : "Не показывай экран другим игрокам. Твоя роль должна остаться тайной.";
       $("#taskGlyph").textContent = ctx.card.glyph;
-      $("#taskHeadName").textContent = ctx.card.name;
-      $("#taskName").textContent = ctx.card.name;
+      $("#taskHeadName").textContent = roleNameForPlayer(ctx);
+      $("#taskName").textContent = roleNameForPlayer(ctx);
+      $("#taskName").style.display = "none";
       $("#taskRole").textContent = isEnchanted ? theme.possessedName : disperser.name;
-      $("#taskKicker").textContent = detectiveTheme ? "Личное дело" : (isEnchanted ? "Секретное задание" : "Секретная миссия");
+      $("#taskKicker").textContent = detectiveTheme ? "Досье персонажа" : (isEnchanted ? "Секретное задание" : "Секретная миссия");
       // publish character name for host panel
       try {
         if (playerContext && playerContext.card && playerContext.card.name) {
@@ -4498,931 +4539,49 @@ detective_castle: {
       } catch (e) { /* optional */ }
     }
 
-    function getTaskSectionsHtml() {
+        function getTaskSectionsHtml() {
       const ctx = playerContext;
       const isEnchanted = ctx.role === "enchanted";
       const detectiveTheme = isDetectiveTheme(ctx.theme);
 
       let sections;
       if (detectiveTheme) {
+        const card = ctx.card || {};
+        const knows = Array.isArray(card.knows) ? card.knows.filter(Boolean) : [];
         sections = [
-          { label: "🎯 Твоя цель", text: ctx.card.goal, extraClass: "" },
-          { label: "⚡ Мотив", text: ctx.card.motive, extraClass: "" },
-          { label: "🛡 Алиби", text: ctx.card.alibi, extraClass: "" },
-          { label: "🔍 Улика", text: ctx.card.clue, extraClass: "" },
-          { label: "🤫 Грязный секрет / задание", text: ctx.card.secret_task, extraClass: " task-section--feature" },
-          { label: "🧩 Почему ты под подозрением", text: ctx.card.false_clue, extraClass: "" },
-          { label: "🎭 Особенность", text: ctx.card.feature, extraClass: " task-section--feature" }
+          { label: "📖 История", text: card.backstory || card.intro || "", extraClass: "" },
+          { label: "🎙️ Как говорить", text: card.speech || "", extraClass: "" },
+          { label: "🎯 Цель", text: card.goal || "", extraClass: "" },
+          { label: "💭 Мотив", text: card.motive || "", extraClass: "" },
+          { label: "📍 Алиби", text: card.alibi || "", extraClass: "" },
+          { label: "⚡ Особенность", text: card.feature || card.trait || "", extraClass: "" },
+          { label: "🤫 Секрет", text: card.secret || "", extraClass: "" },
+          { label: "🧠 Что знает", text: knows.length ? knows.map((x) => "• " + x).join("\n") : "", extraClass: "" },
+          { label: "🔍 Улика", text: card.clue || (Array.isArray(card.clues) ? card.clues[0] : ""), extraClass: "" },
+          { label: "📌 Личное задание", text: card.secret_task || (card.task && card.task.text) || "", extraClass: "" }
         ].filter((section) => section.text);
       } else if (isEnchanted) {
         sections = [
-          { label: "Что делать", text: ctx.card.do, extraClass: "" },
-          { label: "Как раскрыть", text: ctx.card.cure, extraClass: "" },
-          { label: "Ловушка", text: ctx.card.trap, extraClass: " task-section--trap" }
+          { label: "🎭 Что делать", text: ctx.card.do, extraClass: "" },
+          { label: "✨ Как снять чары", text: ctx.card.cure, extraClass: "" },
+          { label: "⚠️ Ловушка", text: ctx.card.trap, extraClass: " task-section--trap" }
         ];
       } else {
         sections = [
-          { label: "Что делать", text: ctx.card.do, extraClass: "" },
-          { label: "Провал", text: ctx.card.fail, extraClass: " task-section--trap" }
+          { label: "🎭 Что делать", text: ctx.card.do, extraClass: "" },
+          { label: "⚠️ Риск", text: ctx.card.fail, extraClass: " task-section--trap" }
         ];
       }
 
       return sections.map((section) => (
         '<div class="task-section' + section.extraClass + '">' +
           '<p class="task-section-label">' + escapeHtml(section.label) + "</p>" +
-          '<p class="task-text">' + escapeHtml(section.text) + "</p>" +
+          '<p class="task-text">' + escapeHtml(section.text).replace(/\n/g, "<br>") + "</p>" +
         "</div>"
       )).join("");
     }
 
-    function fillPlayerTask() {
-      const theme = themeConfig(playerContext.theme);
-      const detectiveTheme = isDetectiveTheme(playerContext.theme);
-      const isEnchanted = playerContext.role === "enchanted";
-      const backstory = playerContext.card && playerContext.card.backstory ? String(playerContext.card.backstory) : "";
-      const taskBackstory = $("#taskBackstory");
-      if (taskBackstory) {
-        taskBackstory.textContent = backstory ? ("📖 " + backstory) : "";
-        taskBackstory.hidden = !backstory;
-      }
-      $("#taskSections").innerHTML = getTaskSectionsHtml();
-      if (detectiveTheme) {
-        $("#taskFoot").textContent = isEnchanted
-          ? "Скрывайся. Если детектив назовёт тебя убийцей — ты проиграл."
-          : (playerContext.card && playerContext.card.isDetective
-            ? "Наблюдай, собирай улики и не раскрывай себя. В конце ты должен назвать убийцу."
-            : "Делись уликами осторожно. Твоя личная цель — тоже часть игры.");
-      } else {
-        $("#taskFoot").textContent = isEnchanted
-          ? "Помни: окружающие видят только твои действия, но не этот экран."
-          : "Твоя цель — раскрыть " + theme.possessedTarget + ". Ошибка может стоить тебе роли.";
-      }
-      const config = modeConfig(playerMode());
-      const modeNote = $("#taskMode");
-      if (modeNote) modeNote.textContent = "Режим «" + config.label + "» · " + config.rules;
-    }
-
-    function getPlayerRoomState() {
-      if (!playerContext) return null;
-      return playerContext.roomState || loadRoom(playerContext.room) || null;
-    }
-
-    function getDetectiveAssignments() {
-      const state = getPlayerRoomState();
-      return state && Array.isArray(state.assignments) ? state.assignments : [];
-    }
-
-    function assignmentByPlayer(player) {
-      return getDetectiveAssignments().find((a) => Number(a.player) === Number(player)) || null;
-    }
-
-    function detectiveActionAllowed() {
-      if (!playerContext || playerContext.ended) return false;
-      if (!isDetectiveTheme(playerContext.theme)) return false;
-      const state = getPlayerRoomState() || playerContext.roomState || {};
-      const crimeType = detectiveCrimeType(state);
-      const isDetective = !!(playerContext.card && playerContext.card.isDetective);
-      const isKiller = (crimeType === "murder") && (playerContext.role === "enchanted" || !!(playerContext.card && playerContext.card.isKiller));
-      const isThief = (crimeType === "theft") && !!(playerContext.card && playerContext.card.isThief);
-      return { isKiller, isDetective, isThief, crimeType, allowed: isKiller || isDetective || isThief };
-    }
-
-    function getInvestigationForMe() {
-      const state = getPlayerRoomState() || {};
-      const inv = state.investigation && state.investigation[String(playerContext.player)];
-      return inv || { count: 0, found: [], log: [] };
-    }
-
-    const ROOM_MAP_LAYOUT = {
-      living:  { icon: "🚪", label: "Гостиная", neighbors: ["kitchen","storage","bedroom","corridor"] },
-      kitchen: { icon: "🍳", label: "Кухня", neighbors: ["living"] },
-      bedroom: { icon: "🛏️", label: "Спальня", neighbors: ["living"] },
-      storage: { icon: "🧹", label: "Кладовая", neighbors: ["living"] },
-      corridor:{ icon: "🚶", label: "Коридор", neighbors: ["living"] }
-    };
-
-    function normalizeRoomKey(roomKey, roomName) {
-      const raw = String(roomKey || roomName || "").toLowerCase();
-      if (/kitchen|кухн|бар|буфет/.test(raw)) return "kitchen";
-      if (/bed|спаль|купе|комнат|грим|кабинет|ratchett/.test(raw)) return "bedroom";
-      if (/storage|кладов|пост|аппарат|conductor|охраны|офис/.test(raw)) return "storage";
-      if (/corridor|корид|холл|тамбур|лестниц|hall|stairs/.test(raw)) return "corridor";
-      if (/living|гостин|салон|студ|опенспейс|lounge|studio|salon/.test(raw)) return "living";
-      return "living";
-    }
-
-    function getDetectiveScenarioRooms() {
-      const themeId = playerContext ? playerContext.theme : currentTheme;
-      const scenario = (typeof scenarioForTheme === "function") ? scenarioForTheme(themeId) : null;
-      let rooms = [];
-      if (scenario && scenario.rooms) {
-        rooms = Object.keys(scenario.rooms).map((key) => {
-          const room = scenario.rooms[key] || {};
-          const name = room.game || room.real || key;
-          return { key, name, desc: room.desc || "", empty: room.empty || "Вы ничего не нашли.", mapKey: normalizeRoomKey(key, name) };
-        });
-      } else if (playerContext && isDetectiveTheme(playerContext.theme) && Array.isArray(window.__detectiveScenarioRooms) && window.__detectiveScenarioRooms.length) {
-        rooms = window.__detectiveScenarioRooms.map((r) => ({ ...r, mapKey: normalizeRoomKey(r.key, r.name) }));
-      } else {
-        const theme = themeConfig(themeId);
-        const names = Array.isArray(theme.searchLocations) && theme.searchLocations.length
-          ? theme.searchLocations
-          : ["Гостиная", "Спальня", "Кухня", "Коридор"];
-        rooms = names.map((name, idx) => ({ key: "room_" + idx, name: String(name), desc: "", empty: "Вы ничего не нашли.", mapKey: normalizeRoomKey("room_"+idx, name) }));
-      }
-      // guarantee all 5 visual rooms exist as clickable entries (map to nearest scenario room by mapKey)
-      const byMap = {};
-      rooms.forEach((r) => { if (!byMap[r.mapKey]) byMap[r.mapKey] = r; });
-      const full = ["kitchen","storage","living","bedroom","corridor"].map((mapKey) => {
-        const found = byMap[mapKey];
-        if (found) return { ...found, mapKey, displayName: found.name };
-        const fallback = rooms[0] || { key: "room_0", name: "Гостиная", desc: "", empty: "Вы ничего не нашли." };
-        return { key: fallback.key, name: ROOM_MAP_LAYOUT[mapKey].label, displayName: ROOM_MAP_LAYOUT[mapKey].label, desc: "", empty: "Здесь сейчас нечего осматривать.", mapKey, virtual: true };
-      });
-      return full;
-    }
-
-    function getCurrentMapRoom() {
-      if (!playerContext) return "living";
-      const key = String((playerContext.currentLocation || playerContext.roomState && playerContext.roomState.playerLocations && playerContext.roomState.playerLocations[String(playerContext.player)]) || "living");
-      return ROOM_MAP_LAYOUT[key] ? key : "living";
-    }
-
-    function canInspectMapRoom(targetKey) {
-      const current = getCurrentMapRoom();
-      if (targetKey === current) return true;
-      const layout = ROOM_MAP_LAYOUT[current];
-      return !!(layout && Array.isArray(layout.neighbors) && layout.neighbors.includes(targetKey));
-    }
-
-    function setCurrentMapRoom(mapKey) {
-      if (!playerContext) return;
-      const target = ROOM_MAP_LAYOUT[mapKey] ? mapKey : "living";
-      playerContext.currentLocation = target;
-      try {
-        const roomState = getPlayerRoomState() || {};
-        const playerLocations = Object.assign({}, roomState.playerLocations || {});
-        playerLocations[String(playerContext.player)] = target;
-        if (playerContext.roomState) playerContext.roomState.playerLocations = playerLocations;
-        savePlayerState({ playerLocations });
-      } catch (e) { /* local-only fallback */ }
-      renderInvestigationPanel();
-    }
-
-    function renderInvestigationPanel() {
-      const panel = $("#investigationPanel");
-      if (!panel) return;
-      if (!playerContext || !isDetectiveTheme(playerContext.theme) || playerContext.ended) { panel.hidden = true; return; }
-      panel.hidden = false;
-      const rooms = getDetectiveScenarioRooms();
-      const inv = getInvestigationForMe();
-      const left = Math.max(0, 2 - Number(inv.count || 0));
-      const note = $("#investigationNote");
-      if (note) note.textContent = "У вас есть " + left + " попытки осмотра за игру. Осматривайте активную или соседнюю локацию.";
-      const activeMapKey = getCurrentMapRoom();
-      const activeRoom = rooms.find((r) => r.mapKey === activeMapKey) || rooms.find((r) => r.mapKey === "living") || rooms[0];
-      const map = $("#roomMap");
-      if (map) {
-        map.querySelectorAll("[data-map-room]").forEach((btn) => {
-          const key = btn.getAttribute("data-map-room");
-          const room = rooms.find((r) => r.mapKey === key);
-          const isActive = key === activeMapKey;
-          const isNear = canInspectMapRoom(key);
-          btn.classList.toggle("is-active", isActive);
-          btn.classList.toggle("is-near", isNear);
-          btn.setAttribute("aria-pressed", isActive ? "true" : "false");
-          btn.title = room ? room.name : (ROOM_MAP_LAYOUT[key] ? ROOM_MAP_LAYOUT[key].label : key);
-          btn.onclick = () => setCurrentMapRoom(key);
-        });
-      }
-      const mapHint = $("#roomMapHint");
-      if (mapHint) {
-        const here = activeRoom ? activeRoom.name : "Гостиная";
-        mapHint.textContent = "Вы сейчас: " + here + ". Нажмите на комнату, чтобы перейти. Осматривать можно активную или соседнюю комнату.";
-      }
-      const wrap = $("#investigationRooms");
-      if (wrap) {
-        const visibleRooms = rooms.filter((room) => room.mapKey === activeMapKey || canInspectMapRoom(room.mapKey));
-        wrap.innerHTML = visibleRooms.map((room) => {
-          const active = room.mapKey === activeMapKey;
-          const near = canInspectMapRoom(room.mapKey);
-          const disabled = left <= 0 || !near;
-          const reason = !near ? ' title="Сначала перейдите ближе к этой комнате"' : '';
-          return '<button class="investigation-btn" type="button" data-search-room="' + escapeHtml(room.key) + '" data-map-key="' + escapeHtml(room.mapKey) + '"' + (disabled ? ' disabled' : '') + reason + '>🔍 Осмотреть: ' + escapeHtml(room.name) + (active ? " (вы здесь)" : "") + '</button>';
-        }).join('');
-        wrap.querySelectorAll('[data-search-room]').forEach((btn) => {
-          btn.addEventListener('click', () => submitRoomSearch(btn.getAttribute('data-search-room'), btn.getAttribute('data-map-key')));
-        });
-      }
-      const result = $("#investigationResult");
-      const notebook = $("#investigationNotebook");
-      const found = Array.isArray(inv.found) ? inv.found : [];
-      if (result) {
-        if (found.length) {
-          const last = found[found.length - 1];
-          const text = typeof last === 'string' ? last : (last && last.text ? last.text : 'Улика найдена.');
-          result.textContent = "Последний осмотр: " + text;
-        } else if (Number(inv.count || 0) > 0) {
-          const lastLog = Array.isArray(inv.log) && inv.log.length ? inv.log[inv.log.length - 1] : null;
-          result.textContent = (lastLog && lastLog.text) ? ("Последний осмотр: " + lastLog.text) : "Пока ничего не найдено.";
-        } else {
-          result.textContent = "";
-        }
-      }
-      if (notebook) {
-        if (found.length) {
-          notebook.innerHTML = '<p style="margin:0 0 6px; font-size:10px; font-weight:700; letter-spacing:.16em; text-transform:uppercase; color:var(--muted);">Блокнот</p>' +
-            found.map((f) => {
-              const text = typeof f === 'string' ? f : (f && f.text ? f.text : 'Улика');
-              const roomName = typeof f === 'object' && f && f.roomName ? (' (' + escapeHtml(f.roomName) + ')') : (typeof f === 'object' && f && f.room ? (' (' + escapeHtml(f.room) + ')') : '');
-              return '<div style="padding:6px 0; border-top:1px solid rgba(255,255,255,0.06);">• ' + escapeHtml(text) + roomName + '</div>';
-            }).join('');
-        } else {
-          notebook.innerHTML = '';
-        }
-      }
-    }
-
-    async function submitRoomSearch(roomKey, mapKey) {
-      if (!playerContext || playerContext.ended) return;
-      const inv = getInvestigationForMe();
-      const count = Number(inv.count || 0);
-      if (count >= 2) { showToast("Попытки осмотра закончились"); return; }
-      const rooms = getDetectiveScenarioRooms();
-      const room = rooms.find((r) => r.key === roomKey && (!mapKey || r.mapKey === mapKey)) || rooms.find((r) => r.key === roomKey) || rooms.find((r) => r.name === roomKey) || { key: String(roomKey || "room"), name: String(roomKey || "Локация"), desc: "", empty: "Вы ничего не нашли.", mapKey: mapKey || "living" };
-      const targetMapKey = room.mapKey || mapKey || "living";
-      if (targetMapKey && !canInspectMapRoom(targetMapKey)) {
-        showToast("Сначала перейдите в эту комнату или соседнюю");
-        const result = $("#investigationResult");
-        if (result) result.textContent = "Слишком далеко: перейдите ближе, чтобы осмотреть эту комнату.";
-        return;
-      }
-      const safeRoomKey = room.key;
-      const safeRoomName = room.name;
-      const foundList = Array.isArray(inv.found) ? inv.found.slice() : [];
-      const invMap = (playerContext.card && playerContext.card.investigations && typeof playerContext.card.investigations === "object")
-        ? playerContext.card.investigations
-        : null;
-      let foundNow = false;
-      let clueText = "";
-      let outcomeText = "";
-      if (invMap && Object.prototype.hasOwnProperty.call(invMap, safeRoomKey)) {
-        const entry = invMap[safeRoomKey] || {};
-        clueText = entry && entry.text ? String(entry.text) : ((playerContext.card && playerContext.card.clue) ? String(playerContext.card.clue) : "Вы нашли улику.");
-        outcomeText = clueText;
-        const already = foundList.some((f) => f && (f.roomKey === safeRoomKey || f.fact === entry.fact));
-        if (!already) {
-          foundNow = true;
-          foundList.push({ roomKey: safeRoomKey, room: safeRoomKey, roomName: safeRoomName, text: clueText, fact: entry.fact || null, at: Date.now() });
-        } else {
-          outcomeText = "Вы уже осмотрели это место: " + clueText;
-        }
-      } else {
-        outcomeText = room.empty || "Вы ничего не нашли.";
-        if (!invMap) {
-          const roleRoom = playerContext.card && playerContext.card.searchRoom ? String(playerContext.card.searchRoom) : "";
-          if (roleRoom && safeRoomName === roleRoom && !foundList.length) {
-            foundNow = Math.random() < 0.5;
-            if (foundNow) {
-              clueText = (playerContext.card && playerContext.card.clue) ? String(playerContext.card.clue) : "Вы нашли подозрительную улику.";
-              outcomeText = clueText;
-              foundList.push({ roomKey: safeRoomKey, room: safeRoomKey, roomName: safeRoomName, text: clueText, at: Date.now() });
-            } else {
-              outcomeText = "Вы ничего не нашли.";
-            }
-          }
-        }
-      }
-      const log = Array.isArray(inv.log) ? inv.log.slice() : [];
-      log.push({ room: safeRoomKey, roomKey: safeRoomKey, roomName: safeRoomName, found: foundNow, text: outcomeText, at: Date.now() });
-      const nextInv = { count: Math.min(2, count + 1), found: foundList, log: log.slice(-10) };
-      const state = getPlayerRoomState() || {};
-      const investigation = Object.assign({}, state.investigation || {});
-      investigation[String(playerContext.player)] = nextInv;
-      if (playerContext.roomState) playerContext.roomState.investigation = investigation;
-
-      const actionLog = Array.isArray(state.actionLog) ? state.actionLog.slice() : [];
-      const action = { type: "search", byPlayer: Number(playerContext.player), byName: playerContext.card ? playerContext.card.name : "", room: safeRoomName, roomKey: safeRoomKey, found: foundNow, outcome: "done", at: Date.now() };
-      if (!actionLog.some(a => a.type === 'search' && a.byPlayer === action.byPlayer && (a.room === safeRoomName || a.roomKey === safeRoomKey) && Math.abs((a.at||0)-action.at) < 2000)) actionLog.push(action);
-      if (playerContext.roomState) playerContext.roomState.actionLog = actionLog;
-
-      renderInvestigationPanel();
-      await savePlayerState({ investigation, detectiveAction: action, actionLog });
-      const result = $("#investigationResult");
-      if (result) result.textContent = "Последний осмотр: " + outcomeText;
-      showToast(foundNow ? "Улика найдена" : "Осмотр завершён");
-    }
-
-    function renderWitnessAction() {
-      const panel = $("#witnessActionPanel");
-      if (!panel) return;
-      if (!playerContext || !isDetectiveTheme(playerContext.theme) || playerContext.ended) { panel.hidden = true; return; }
-      const label = playerContext.card && playerContext.card.witness_action_label;
-      const secret = playerContext.card && playerContext.card.secret_task;
-      if (!label || !secret || playerContext.card.isDetective || playerContext.card.isKiller || playerContext.card.isThief) { panel.hidden = true; return; }
-      panel.hidden = false;
-      const note = $("#witnessActionNote");
-      if (note) note.textContent = secret;
-      const btn = $("#witnessActionBtn");
-      const done = hasMyAction('witness');
-      if (btn) { btn.textContent = label; btn.disabled = done; }
-      const result = $("#witnessActionResult");
-      if (result) result.textContent = done ? "Твой секрет выполнен!" : "";
-    }
-
-    async function submitWitnessAction() {
-      if (!playerContext || playerContext.ended) return;
-      const label = playerContext.card && playerContext.card.witness_action_label;
-      const secret = playerContext.card && playerContext.card.secret_task;
-      if (!label || !secret) return;
-      if (hasMyAction('witness')) { showToast("Действие уже выполнено"); return; }
-      const action = { type: 'witness', byPlayer: Number(playerContext.player), byName: playerContext.card ? playerContext.card.name : '', label: String(label), message: 'Тайное действие выполнено', outcome: 'done', at: Date.now() };
-      const state = getPlayerRoomState() || {};
-      const log = Array.isArray(state.actionLog) ? state.actionLog.slice() : [];
-      if (!log.some(a => a.type==='witness' && Number(a.byPlayer)===Number(action.byPlayer))) log.push(action);
-      if (playerContext.roomState) playerContext.roomState.actionLog = log;
-      renderWitnessAction();
-      await savePlayerState({ detectiveAction: action, actionLog: log });
-      showToast("Твой секрет выполнен!");
-      vibrate([15,30,15]);
-    }
-
-    function getMyActions() {
-      const state = getPlayerRoomState() || {};
-      const log = Array.isArray(state.actionLog) ? state.actionLog : [];
-      const me = Number(playerContext && playerContext.player);
-      return log.filter((a) => Number(a.byPlayer) === me);
-    }
-    function hasMyAction(type) {
-      return getMyActions().some((a) => a.type === type);
-    }
-
-    function renderDetectiveActions() {
-      const panel = $("#detectiveActions");
-      if (!panel) return;
-      const perm = detectiveActionAllowed();
-      if (!perm || !perm.allowed) {
-        panel.hidden = true;
-        return;
-      }
-      panel.hidden = false;
-      const note = $("#detectiveActionsNote");
-      const title = $("#detectiveActionsTitle");
-      const killBtn = $("#killBtn");
-      const accuseBtn = $("#accuseBtn");
-      const stealBtn = $("#stealBtn");
-      const accuseThiefBtn = $("#accuseThiefBtn");
-      const select = $("#detectiveTargetSelect");
-      const result = $("#detectiveActionResult");
-      const state = getPlayerRoomState() || {};
-      const assignments = getDetectiveAssignments();
-      const me = Number(playerContext.player);
-      const myActions = getMyActions();
-      const myPrimary = myActions.find(a => ["kill","accuse","accuse_thief","steal"].includes(a.type)) || state.detectiveAction || null;
-
-      if (title) {
-        if (perm.isDetective) title.textContent = "Действия детектива";
-        else if (perm.isKiller) title.textContent = "Действие убийцы";
-        else if (perm.isThief) title.textContent = "Действие вора";
-        else title.textContent = "Действие";
-      }
-      if (note) {
-        if (perm.isDetective) {
-          note.textContent = perm.crimeType === "theft"
-            ? "Выберите подозреваемого и обвините вора. Это действие можно сделать один раз."
-            : "Выберите подозреваемого и обвините убийцу. Это действие можно сделать один раз.";
-        } else if (perm.isKiller) {
-          note.textContent = "Выберите игрока и нажмите «Убить». Это действие можно сделать один раз.";
-        } else if (perm.isThief) {
-          note.textContent = "Вы можете тайно украсть важную улику один раз. Нажмите «Украсть».";
-        } else {
-          note.textContent = "";
-        }
-      }
-
-      if (select) {
-        const previous = select.value;
-        const options = assignments
-          .filter((a) => Number(a.player) !== me)
-          .map((a) => {
-            const n = Number(a.player);
-            return '<option value="' + n + '">Игрок ' + n + '</option>';
-          });
-        select.innerHTML = options.length ? options : '<option value="">Нет целей</option>';
-        if (previous && Array.from(select.options).some(o => o.value === previous)) select.value = previous;
-        const needsTarget = perm.isKiller || (perm.isDetective && (perm.crimeType === "murder" || perm.crimeType === "theft"));
-        select.disabled = !needsTarget;
-        select.style.display = needsTarget ? '' : 'none';
-        const label = panel.querySelector('label[for="detectiveTargetSelect"]');
-        if (label) label.style.display = needsTarget ? '' : 'none';
-      }
-
-      const canAccuseKiller = perm.isDetective && perm.crimeType === "murder";
-      const canAccuseThief = perm.isDetective && perm.crimeType === "theft";
-      if (killBtn) { killBtn.hidden = !perm.isKiller; killBtn.disabled = hasMyAction("kill"); }
-      if (accuseBtn) { accuseBtn.hidden = !canAccuseKiller; accuseBtn.disabled = hasMyAction("accuse"); }
-      if (stealBtn) { stealBtn.hidden = !perm.isThief; stealBtn.disabled = hasMyAction("steal"); }
-      if (accuseThiefBtn) { accuseThiefBtn.hidden = !canAccuseThief; accuseThiefBtn.disabled = hasMyAction("accuse_thief"); }
-
-      if (result) {
-        result.className = "detective-action-result";
-        const lines = [];
-        myActions.filter(a => ["kill","accuse","accuse_thief","steal"].includes(a.type)).forEach((action) => {
-          const byMe = Number(action.byPlayer) === me;
-          const target = action.targetPlayer ? ("Игрок " + action.targetPlayer + (action.targetName ? " (" + action.targetName + ")" : "")) : "";
-          if (action.type === "kill") {
-            lines.push((byMe ? "Вы попытались убить " : "Убийца попытался убить ") + target + (action.outcome === "success" ? ". Детектив устранён." : ". Это был не детектив."));
-          } else if (action.type === "accuse") {
-            lines.push((byMe ? "Вы обвинили в убийстве " : "Детектив обвинил ") + target + (action.outcome === "success" ? ". Это убийца!" : ". Это не убийца."));
-          } else if (action.type === "accuse_thief") {
-            lines.push((byMe ? "Вы обвинили в краже " : "Детектив обвинил в краже ") + target + (action.outcome === "success" ? ". Это вор!" : ". Это не вор."));
-          } else if (action.type === "steal") {
-            lines.push(byMe ? ("Вы украли улику: " + (action.message || "важный предмет") + ".") : "Вор совершил кражу.");
-          }
-        });
-        if (!lines.length && state.detectiveAction && Number(state.detectiveAction.byPlayer) !== me) {
-          const action = state.detectiveAction;
-          const target = "Игрок " + action.targetPlayer + (action.targetName ? " (" + action.targetName + ")" : "");
-          if (action.type === "kill") lines.push("Убийца уже сделал ход" + (action.outcome ? "." : "."));
-          if (action.type === "accuse") lines.push("Детектив уже сделал обвинение.");
-        }
-        result.textContent = lines.join(" ");
-        if (myActions.some(a => a.outcome === "success")) result.classList.add("is-success");
-        else if (myActions.some(a => a.outcome === "fail")) result.classList.add("is-fail");
-      }
-    }
-
-    async function submitDetectiveAction(type) {
-      if (!playerContext || playerContext.ended) return;
-      const perm = detectiveActionAllowed();
-      if (!perm || !perm.allowed) return;
-      if (type === "kill" && !perm.isKiller) return;
-      if (type === "accuse" && !perm.isDetective) return;
-      if (type === "accuse_thief" && !perm.isDetective) return;
-      if (type === "steal" && !perm.isThief) return;
-      if (hasMyAction(type)) { showToast("Действие уже было сделано"); renderDetectiveActions(); return; }
-
-      let target = null;
-      let targetPlayer = null;
-      if (type !== "steal") {
-        const select = $("#detectiveTargetSelect");
-        targetPlayer = Number(select && select.value);
-        if (!targetPlayer) { showToast("Выберите игрока"); return; }
-        target = assignmentByPlayer(targetPlayer);
-        if (!target) { showToast("Игрок не найден"); return; }
-      }
-
-      let outcome = "fail";
-      if (type === "accuse") {
-        outcome = target.role === "enchanted" ? "success" : "fail";
-      } else if (type === "accuse_thief") {
-        const targetCard = (target.role === "disperser")
-          ? (themeDeck(playerContext.theme, "disperser")[Number(target.card)] || null)
-          : null;
-        outcome = !!(targetCard && targetCard.isThief) ? "success" : "fail";
-      } else if (type === "kill") {
-        const targetCard = (target.role === "disperser")
-          ? (themeDeck(playerContext.theme, "disperser")[Number(target.card)] || null)
-          : null;
-        outcome = targetCard && targetCard.isDetective ? "success" : "fail";
-      } else if (type === "steal") {
-        outcome = "done";
-      }
-
-      const targetName = target ? (function() {
-        const deck = target.role === "enchanted" ? themeDeck(playerContext.theme, "enchanted") : themeDeck(playerContext.theme, "disperser");
-        const c = deck[Number(target.card)];
-        return c ? c.name : "";
-      })() : "";
-
-      const action = {
-        type,
-        byPlayer: Number(playerContext.player),
-        targetPlayer: targetPlayer || null,
-        targetName,
-        byName: playerContext.card ? playerContext.card.name : "",
-        outcome,
-        at: Date.now(),
-        message: type === "steal" ? (playerContext.card && playerContext.card.stolenItem ? String(playerContext.card.stolenItem) : "важная улика") : undefined
-      };
-
-      // Optimistic local apply
-      if (playerContext.roomState) {
-        const log = Array.isArray(playerContext.roomState.actionLog) ? playerContext.roomState.actionLog.slice() : [];
-        if (!log.some(a => a.type === action.type && Number(a.byPlayer) === Number(action.byPlayer))) log.push(action);
-        playerContext.roomState.actionLog = log;
-        if (!playerContext.roomState.detectiveAction && (action.type === "kill" || action.type === "accuse" || action.type === "accuse_thief")) {
-          playerContext.roomState.detectiveAction = action;
-        }
-      }
-      renderDetectiveActions();
-      await savePlayerState({ detectiveAction: action });
-      const labels = { kill: "Решение принято", accuse: "Обвинение отправлено", accuse_thief: "Обвинение вора отправлено", steal: "Кража совершена" };
-      showToast(labels[type] || "Действие отправлено");
-      vibrate([20, 40, 20]);
-    }
-
-    function bindPlayerActions() {
-      $("#getRoleBtn").addEventListener("click", () => {
-        if (!playerContext || playerContext.ended) return;
-        playerContext.runtime.phase = "role";
-        savePlayerRuntime(playerContext.runtime);
-        showPlayerScreen("role");
-        vibrate([18, 30, 18]);
-      });
-
-      $("#showTaskFromRoleBtn").addEventListener("click", () => {
-        if (!playerContext || playerContext.ended) return;
-        playerContext.runtime.phase = "task";
-        savePlayerRuntime(playerContext.runtime);
-        showPlayerScreen("task");
-        vibrate(15);
-      });
-
-      $("#hideTaskBtn").addEventListener("click", () => {
-        if (!playerContext || playerContext.ended) return;
-        playerContext.runtime.phase = "game";
-        if (!playerContext.runtime.localEndsAt) {
-          playerContext.runtime.localEndsAt = Date.now() + durationForMode(playerMode());
-        }
-        savePlayerRuntime(playerContext.runtime);
-        showPlayerScreen("game");
-        vibrate([20, 35, 20]);
-        
-      });
-
-      $("#showTaskBtn").addEventListener("click", () => {
-        if (!playerContext || playerContext.ended) return;
-        openPlayerTaskModal();
-      });
-
-      $("#completeBtn").addEventListener("click", () => {
-        if (!playerContext || playerContext.ended) return;
-        playerContext.runtime.completed = true;
-        savePlayerRuntime(playerContext.runtime);
-        updatePlayerStatus("done");
-        updateGameCompletionUi();
-        showToast("Отмечено. Ждём остальных");
-        vibrate([30, 40, 30]);
-      });
-
-      $("#undoCompleteBtn").addEventListener("click", () => {
-        if (!playerContext || playerContext.ended) return;
-        playerContext.runtime.completed = false;
-        savePlayerRuntime(playerContext.runtime);
-        updatePlayerStatus("playing", true);
-        updateGameCompletionUi();
-        showToast("Отметка снята");
-        vibrate(10);
-      });
-
-      const killBtn = $("#killBtn");
-      if (killBtn) killBtn.addEventListener("click", () => { submitDetectiveAction("kill"); });
-      const accuseBtn = $("#accuseBtn");
-      if (accuseBtn) accuseBtn.addEventListener("click", () => { submitDetectiveAction("accuse"); });
-      const stealBtn = $("#stealBtn");
-      if (stealBtn) stealBtn.addEventListener("click", () => { submitDetectiveAction("steal"); });
-      const accuseThiefBtn = $("#accuseThiefBtn");
-      if (accuseThiefBtn) accuseThiefBtn.addEventListener("click", () => { submitDetectiveAction("accuse_thief"); });
-      const witnessActionBtn = $("#witnessActionBtn");
-      if (witnessActionBtn) witnessActionBtn.addEventListener("click", () => { submitWitnessAction(); });
-
-      const backToLobbyBtn = $("#backToLobbyBtn");
-      if (backToLobbyBtn) backToLobbyBtn.addEventListener("click", () => {
-        const url = new URL(window.location.href);
-        ["room","player","role","card","mode","theme"].forEach((k) => url.searchParams.delete(k));
-        window.location.href = url.toString();
-      });
-
-      const refreshLobbyBtn = $("#refreshLobbyBtn");
-      if (refreshLobbyBtn) refreshLobbyBtn.addEventListener("click", () => {
-        syncPlayerRoom(true);
-        renderLobby();
-        showToast("Обновлено");
-      });
-    }
-
-    function roomIsStarted(state) {
-      if (!state) return false;
-      return Boolean(state.startedAt) || state.status === "playing" || state.status === "ended";
-    }
-
-    function renderLobby() {
-      if (!playerContext) return;
-      const state = getPlayerRoomState() || {};
-      const roomEl = $("#lobbyRoom");
-      const playerEl = $("#lobbyPlayer");
-      const listEl = $("#lobbyPlayers");
-      const storyWrap = $("#lobbyStory");
-      const storyText = $("#lobbyStoryText");
-      const backstory = playerContext.card && playerContext.card.backstory ? String(playerContext.card.backstory) : "";
-      if (storyWrap) storyWrap.hidden = !backstory;
-      if (storyText) storyText.textContent = backstory;
-      if (roomEl) roomEl.textContent = playerContext.room || "—";
-      if (playerEl) playerEl.textContent = String(playerContext.player || "—");
-      const assignments = Array.isArray(state.assignments) ? state.assignments : [];
-      const statuses = state.statuses || {};
-      if (listEl) {
-        if (!assignments.length) {
-          listEl.innerHTML = '<div class="lobby-player-row"><span>Ожидание данных комнаты...</span><span></span></div>';
-        } else {
-          listEl.innerHTML = assignments.map((a) => {
-            const p = a.player;
-            const st = statuses[String(p)] || "not_joined";
-            const label = st === "connected" ? "подключился" : (st === "playing" ? "в игре" : (st === "done" ? "готов" : "не подключился"));
-            const me = Number(p) === Number(playerContext.player) ? " (вы)" : "";
-            return '<div class="lobby-player-row"><span>Игрок ' + escapeHtml(String(p)) + me + '</span><span>' + escapeHtml(label) + '</span></div>';
-          }).join("");
-        }
-      }
-    }
-
-    function syncPlayerLobbyState() {
-      if (!playerContext || playerContext.ended) return;
-      const state = getPlayerRoomState();
-      if (!state) return;
-      if (state.status === "ended" || state.endedAt) { endPlayerGame(); return; }
-      if (!roomIsStarted(state)) {
-        renderLobby();
-        showPlayerScreen("lobby", false);
-        return;
-      }
-      // started: if currently on lobby, move to normal flow
-      const lobbyVisible = !$("#playerView [data-player-screen=\"lobby\"]").hidden;
-      if (lobbyVisible) {
-        const phase = playerContext.runtime.phase || "welcome";
-        showPlayerScreen(phase === "lobby" ? "welcome" : phase, false);
-      }
-    }
-
-    function showPlayerScreen(name, persist = true) {
-      if (!playerContext) return;
-      $$("[data-player-screen]").forEach((screen) => {
-        screen.hidden = screen.dataset.playerScreen !== name;
-      });
-      if (persist && name !== "end") {
-        playerContext.runtime.phase = name;
-        savePlayerRuntime(playerContext.runtime);
-      }
-      if (name === "game") {
-        updateGameCompletionUi();
-        updatePlayerTimer();
-        renderDetectiveActions();
-        renderInvestigationPanel();
-        renderWitnessAction();
-      }
-      
-    }
-
-    function updateGameCompletionUi() {
-      if (!playerContext) return;
-      $("#gamePlayerScreen").classList.toggle("is-complete", Boolean(playerContext.runtime.completed));
-      $("#completeBtn").disabled = Boolean(playerContext.runtime.completed);
-    }
-
-    function updatePlayerStatus(status, force = false) {
-      if (!playerContext) return;
-      const state = loadRoom(playerContext.room);
-      if (!state || state.endedAt || state.status === "ended") return;
-      state.statuses = state.statuses || {};
-      const current = state.statuses[playerContext.player];
-      if (!force && status === "playing" && current === "done") return;
-      state.statuses[playerContext.player] = status;
-      saveRoom(state);
-      playerContext.roomState = state;
-    }
-
-    async function savePlayerState(patch) {
-      if (!playerContext) return;
-      const state = loadRoom(playerContext.room) || { room: playerContext.room, statuses: {}, playerMeta: {} };
-      state.statuses = state.statuses || {};
-      state.playerMeta = state.playerMeta || {};
-      if (patch && Object.prototype.hasOwnProperty.call(patch, "detectiveAction")) {
-        state.detectiveAction = patch.detectiveAction;
-      }
-      if (patch && Object.prototype.hasOwnProperty.call(patch, "actionLog")) {
-        state.actionLog = patch.actionLog;
-      }
-      if (patch && Object.prototype.hasOwnProperty.call(patch, "playerNames")) {
-        state.playerNames = patch.playerNames;
-      }
-      if (patch && Object.prototype.hasOwnProperty.call(patch, "investigation")) {
-        state.investigation = patch.investigation;
-      }
-      if (patch && Object.prototype.hasOwnProperty.call(patch, "status")) {
-        state.status = patch.status;
-      }
-      saveRoom(state);
-      playerContext.roomState = { ...(playerContext.roomState || {}), ...state };
-    }
-
-    function playerMode() {
-      if (playerContext && playerContext.roomState && playerContext.roomState.mode) {
-        return normalizeMode(playerContext.roomState.mode);
-      }
-      return normalizeMode(playerContext && playerContext.mode);
-    }
-
-    function getPlayerEndsAt() {
-      if (!playerContext) return null;
-      const state = playerContext.roomState;
-      if (state && (state.endedAt || state.status === "ended")) return 0;
-      if (state && state.startedAt) return state.endsAt || playerContext.runtime.localEndsAt || null;
-      if (state && !state.startedAt) return null;
-      return playerContext.runtime.localEndsAt || null;
-    }
-
-    function updatePlayerTimer() {
-      if (!playerContext) return;
-      const mode = playerMode();
-      const config = modeConfig(mode);
-      const duration = durationForMode(mode);
-      const cleanup = playerContext.runtime.phase === "game" && !playerContext.runtime.localEndsAt;
-      if (cleanup) {
-        playerContext.runtime.localEndsAt = Date.now() + duration;
-        savePlayerRuntime(playerContext.runtime);
-      }
-
-      const now = Date.now();
-      const state = playerContext.roomState;
-      const waitingForHost = Boolean(state && !state.startedAt && !state.endedAt);
-      const endsAt = getPlayerEndsAt();
-      let remaining = duration;
-      let fraction = 1;
-      let note = config.label + " · " + config.minutes + " минут";
-
-      if (state && (state.endedAt || state.status === "ended")) {
-        remaining = 0;
-        note = "Игра завершена";
-      } else if (waitingForHost) {
-        note = config.label + " · ожидаем старта";
-      } else if (endsAt !== null) {
-        remaining = Math.max(0, endsAt - now);
-        if (remaining <= 0) note = "Время вышло";
-        else if (remaining <= 5 * 60 * 1000) note = config.label + " · осталось мало времени";
-      }
-
-      fraction = clamp(remaining / duration, 0, 1);
-      const label = $("#playerTimerLabel");
-      if (label) label.textContent = "До конца игры · " + config.short;
-      $("#playerTimer").textContent = formatTime(remaining);
-      $("#playerTimer").setAttribute("aria-label", "Оставшееся время: " + formatTime(remaining));
-      $("#playerTimerNote").textContent = note;
-      $("#playerTimerRing").style.setProperty("--progress", String(fraction));
-      const taskMode = $("#taskMode");
-      if (taskMode) taskMode.textContent = "Режим «" + config.label + "» · " + config.rules;
-    }
-
-    function playerTick() {
-      if (!playerContext || playerContext.ended) return;
-      updatePlayerTimer();
-      const endsAt = getPlayerEndsAt();
-      if (endsAt !== null && Date.now() >= endsAt) {
-        endPlayerGame();
-        return;
-      }
-      if (Date.now() - playerContext.lastSync > 950) {
-        syncPlayerRoom(false);
-      }
-    }
-
-    function syncPlayerRoom(force) {
-      if (!playerContext || playerContext.ended) return;
-      const now = Date.now();
-      if (!force && now - playerContext.lastSync < 900) return;
-      playerContext.lastSync = now;
-      const fresh = loadRoom(playerContext.room);
-      if (!fresh) return;
-      applyServerState(playerContext.room, fresh, fresh.rev);
-    }
-
-    function checkPlayerEnding() {
-      if (!playerContext) return false;
-      const state = playerContext.roomState;
-      const endsAt = getPlayerEndsAt();
-      if ((state && (state.endedAt || state.status === "ended")) || (endsAt !== null && endsAt > 0 && Date.now() >= endsAt)) {
-        endPlayerGame();
-        return true;
-      }
-      return false;
-    }
-
-    function winnerLabelJS(winner, theme) {
-      if (isDetectiveTheme(theme)) {
-        return { detective: "Победил детектив", killer: "Победил убийца", players: "Победили свидетели" }[winner] || "Победитель не определён";
-      }
-      return { players: "Победили игроки", possessed: "Победили зачарованные", killer: "Победил убийца", detective: "Победил детектив" }[winner] || "Победитель не определён";
-    }
-
-    function reasonLabelJS(reason) {
-      return {
-        accusation: "Детектив верно обвинил убийцу.",
-        kill: "Убийца устранил детектива.",
-        timeout: "Время вышло.",
-        timer: "Время вышло.",
-        tasks: "Игроки выполнили достаточно заданий.",
-        manual: "Ведущий завершил игру."
-      }[reason] || "Игра завершена.";
-    }
-
-    function roleNameForAssignment(assignment, theme, state) {
-      const t = normalizeTheme(theme);
-      const role = assignment.role;
-      const cardIndex = Number(assignment.card);
-      if (isDetectiveTheme(t)) {
-        const deck = themeDeck(t, role);
-        const card = deck && deck[cardIndex];
-        if (card && card.name) return card.name;
-        if (role === "enchanted") return "Убийца";
-        const dcard = (themeDeck(t, "disperser") || [])[cardIndex];
-        if (dcard && dcard.isDetective) return "Детектив";
-        if (dcard && dcard.isThief && detectiveCrimeType(state || hostState || {} ) === "theft") return "Вор";
-        return "Свидетель";
-      }
-      const conf = themeConfig(t);
-      return role === "enchanted" ? conf.possessedName : conf.disperserName;
-    }
-
-    function cardNameForAssignment(assignment, theme) {
-      const t = normalizeTheme(theme);
-      const deck = themeDeck(t, assignment.role);
-      const card = deck[Number(assignment.card)];
-      return card ? card.name : ("Игрок " + assignment.player);
-    }
-
-    function renderEndScreen() {
-      if (!playerContext) return;
-      const state = getPlayerRoomState() || {};
-      const theme = normalizeTheme((state && state.theme) || playerContext.theme);
-      const winner = state.winner || null;
-      const reason = state.reason || (state.endedAt ? "timeout" : "manual");
-
-      const title = $("#endTitle");
-      const reasonEl = $("#endReason");
-      const winnerEl = $("#endWinner");
-      const rolesEl = $("#endRoles");
-      const roomEl = $("#endRoom");
-      const playerEl = $("#endPlayer");
-
-      if (title) title.textContent = "Игра окончена";
-      if (reasonEl) reasonEl.textContent = reasonLabelJS(reason);
-      if (winnerEl) {
-        winnerEl.textContent = winnerLabelJS(winner, theme);
-        winnerEl.className = "end-winner" + (winner === "killer" || winner === "possessed" ? " is-killer" : (winner === "detective" ? " is-detective" : ""));
-      }
-      if (roomEl) roomEl.textContent = playerContext.room || "—";
-      if (playerEl) playerEl.textContent = String(playerContext.player || "—");
-
-      const assignments = (state.finalAssignments && state.finalAssignments.length ? state.finalAssignments : state.assignments) || [];
-      if (rolesEl) {
-        rolesEl.innerHTML = assignments.map((a) => {
-          const role = roleNameForAssignment(a, theme, state);
-          const name = cardNameForAssignment(a, theme);
-          const killer = a.role === "enchanted";
-          const detective = isDetectiveTheme(theme) && a.role === "disperser" && Number(a.card) === 0;
-          const roleClass = killer ? " is-killer" : (detective ? " is-detective" : "");
-          return '<div class="end-role-row">' +
-            '<span class="end-role-num">Игрок ' + escapeHtml(String(a.player)) + '</span>' +
-            '<span class="end-role-name">' + escapeHtml(name) + '</span>' +
-            '<span class="end-role-role' + roleClass + '">' + escapeHtml(role) + '</span>' +
-          '</div>';
-        }).join("");
-      }
-    }
-
-    function playFinalSound(winner) {
-      const id = winner === "detective" ? "sfxWinDetective"
-        : (winner === "players" ? "sfxWinPlayers"
-        : ((winner === "killer" || winner === "possessed") ? "sfxWinKiller" : null));
-      if (!id) return;
-      const audio = document.getElementById(id);
-      if (!audio) return;
-      try {
-        audio.currentTime = 0;
-        const p = audio.play();
-        if (p && typeof p.catch === "function") p.catch(() => {});
-      } catch (e) { /* no sound file is fine */ }
-    }
-
-    function endPlayerGame() {
-      if (!playerContext) return;
-      const firstEnd = !playerContext.ended;
-      if (firstEnd) {
-        playerContext.ended = true;
-        vibrate([100, 65, 100, 65, 220]);
-      }
-      if (!$("#modalRoot").hidden) closeModal(true);
-      renderEndScreen();
-      showPlayerScreen("end", false);
-      updatePlayerTimer();
-      document.title = "Игра окончена — " + themeConfig(playerContext.theme).name;
-      if (firstEnd) {
-        const state = getPlayerRoomState() || {};
-        playFinalSound(state.winner);
-      }
-    }
-
-    function openPlayerTaskModal() {
+function openPlayerTaskModal() {
       const ctx = playerContext;
       const isEnchanted = ctx.role === "enchanted";
       openModal({
@@ -5702,7 +4861,7 @@ const SCENARIO_CAPLI = {"title": "Капли для сердца", "prologue": "
         label: "Зачарованные",
         hint: "чары и задания",
         themes: [
-          { id: "enchanted", name: "Фэнтези", note: "Особняк, ритуал, спасение" },
+          { id: "enchanted", name: "Фэнтези", note: "Особняк, игру, спасение" },
           { id: "scifi", name: "Sci-Fi", note: "Станция, вирус, антидот" },
           { id: "mystic", name: "Мистика", note: "Лабиринт, души, выход" }
         ]
