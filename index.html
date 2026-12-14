@@ -54,7 +54,7 @@
       0%, 100% { box-shadow: 0 0 0 rgba(230,57,70,0.0), 0 4px 15px rgba(0,0,0,0.3); }
       50% { box-shadow: 0 0 0 6px rgba(230,57,70,0.08), 0 0 18px rgba(230,57,70,0.45), 0 4px 15px rgba(0,0,0,0.3); }
     }
-    body {
+    body, .stApp {
       margin: 0;
       min-width: 280px;
       min-height: 100svh;
@@ -1635,6 +1635,51 @@
       .game-type-btn { min-height: 0; flex-direction: row; flex-wrap: wrap; align-items: center; }
       .game-type-icon { font-size: 16px; }
       .game-type-desc { flex-basis: 100%; padding-left: 24px; }
+    }
+
+    /* Visual polish */
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 0 rgba(230,57,70,0.0), 0 4px 15px rgba(0,0,0,0.30); }
+      50% { box-shadow: 0 0 0 6px rgba(230,57,70,0.08), 0 0 18px rgba(230,57,70,0.45), 0 4px 15px rgba(0,0,0,0.30); }
+    }
+    .task-section, .player-card {
+      background: rgba(255,255,255,0.05) !important;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.1) !important;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.30);
+      transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+    }
+    .task-card, .modal, .modal-card, .investigation-panel, .room-map, .event-card {
+      background: rgba(255,255,255,0.05) !important;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.1) !important;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.30);
+    }
+    .game-card, .task-section, .btn {
+      box-shadow: 0 4px 15px rgba(0,0,0,0.30);
+    }
+    .btn, .player-btn, .investigation-btn, .detective-action-btn {
+      box-shadow: 0 4px 15px rgba(0,0,0,0.25);
+    }
+    .btn--danger, .detective-action-btn, #detKillBtn, #detStealBtn, #detAccuseBtn {
+      animation: pulse 2s infinite;
+    }
+    .btn--danger, #detKillBtn, #detStealBtn {
+      box-shadow: 0 0 15px rgba(230,57,70,0.5), 0 4px 15px rgba(0,0,0,0.30);
+    }
+    #detAccuseBtn, .btn--gold {
+      box-shadow: 0 0 15px rgba(212,175,55,0.45), 0 4px 15px rgba(0,0,0,0.30);
+    }
+    @media (hover:hover) and (min-width: 601px) {
+      .task-section:hover, .player-card:hover {
+        transform: rotateY(5deg) scale(1.02);
+        box-shadow: 0 10px 28px rgba(0,0,0,0.35);
+      }
+    }
+    @media (max-width: 600px) {
+      .task-section:hover, .player-card:hover { transform: none; }
     }
 </style>
 </head>
