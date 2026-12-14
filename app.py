@@ -46,7 +46,7 @@ html_path = Path(__file__).parent / "index.html"
 html_content = html_path.read_text(encoding="utf-8")
 
 params = st.query_params
-room_id = str(params.get("room", "DEFAULT") or "DEFAULT").strip() or "DEFAULT"
+query_room = str(params.get("room", "") or "").strip()
 player_raw = params.get("player")
 role = str(params.get("role", "host") or "host").strip().lower()
 player_id = None
@@ -54,6 +54,17 @@ if player_raw is not None and str(player_raw).strip().isdigit():
     player_id = int(str(player_raw).strip())
 if player_id is not None:
     role = "player"
+
+# A host creates its room inside the component, so the browser URL may not carry
+# ?room= on the first run. Remember the active room in this Streamlit session and
+# keep polling it instead of the placeholder "DEFAULT" room.
+if role == "player":
+    room_id = query_room or "DEFAULT"
+    st.session_state["active_room"] = room_id
+else:
+    room_id = query_room or str(st.session_state.get("active_room") or "DEFAULT")
+    if query_room:
+        st.session_state["active_room"] = room_id
 
 # Register player presence early (idempotent).
 if role == "player" and player_id is not None:
@@ -74,40 +85,55 @@ if role != "player":
 
 @st.fragment(run_every=2.0)
 def render_game():
-    room_state = game_store.get_room(room_id)
+    active_room = room_id
+    if role != "player":
+        active_room = str(st.session_state.get("active_room") or room_id)
+    room_state = game_store.get_room(active_room)
     rev = int((room_state or {}).get("rev") or 0)
     # Public app base URL for QR links (never use internal Streamlit component iframe URL).
     base_url = get_public_base_url()
     payload = game_component(
         html=html_content,
-        room=room_id,
+        room=active_room,
         sender_role="player" if role == "player" else "host",
         sender_player=player_id,
         server_state=room_state,
         server_rev=rev,
         base_url=base_url,
-        key=f"game-{room_id}-{role}-{player_id if player_id is not None else 'host'}",
+        # Keep the component identity stable when the host room changes, otherwise
+        # the game iframe would remount on every room creation.
+        key=f"game-{role}-{player_id if player_id is not None else 'host'}",
     )
 
     if not isinstance(payload, dict):
         return
 
     ptype = payload.get("type")
+
+    # Streamlit keeps returning the last component value on every fragment run.
+    # Process each bridge message once, otherwise a stale host save (with an empty
+    # action log) is re-applied every two seconds and erases player actions.
+    token = str(payload.get("token") or "")
+    seq = payload.get("seq")
+    if token or seq is not None:
+        signature = f"{ptype}:{token}:{seq}"
+        if st.session_state.get("last_payload_signature") == signature:
+            return
+        st.session_state["last_payload_signature"] = signature
+
     if ptype == "session-reset":
-        # Host requested reset; drop room state.
+        # Host requested reset; drop the remembered room so a new one can be made.
         if role != "player":
-            try:
-                # no explicit reset API; reuse internal-safe path via save empty not desired
-                # simplest: ignore (host UI handles local reset) unless we add reset support
-                pass
-            except Exception:
-                pass
+            st.session_state.pop("active_room", None)
+            st.session_state.pop("last_payload_signature", None)
         return
 
     if ptype != "room-save":
         return
 
-    incoming_room = str(payload.get("room") or room_id)
+    incoming_room = str(payload.get("room") or active_room)
+    if role != "player":
+        st.session_state["active_room"] = incoming_room
     state_obj = payload.get("state")
     if isinstance(state_obj, str):
         try:

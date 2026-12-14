@@ -66,13 +66,14 @@ _LIFECYCLE_FIELDS = (
     "finalStatuses",
     "event",
     "lastEventIndex",
-    "detectiveAction",
-    "actionLog",
-    "playerNames",
     "newYear",
-    "investigation",
     "crimeType",
 )
+
+# These fields are produced by players while the game is running. A host only
+# mirrors them for display, so its (possibly stale) copy must never overwrite
+# what the players have already published to the shared store.
+_PLAYER_OWNED_FIELDS = ("actionLog", "investigation", "detectiveAction", "playerNames")
 
 
 def _now_ms() -> int:
@@ -115,9 +116,12 @@ def normalize_detective_action(value: Any) -> dict[str, Any] | None:
             target_player = int(target_player_raw)
         except (TypeError, ValueError):
             target_player = None
-    if action_type in ("kill", "accuse", "steal", "accuse_thief"):
+    if action_type in ("kill", "accuse", "accuse_thief"):
         if target_player is None or target_player < 1 or by_player == target_player:
             return None
+    elif action_type == "steal":
+        # Theft is a personal action: the thief steals an item, not from a player.
+        target_player = None
     outcome = str(value.get("outcome") or "").strip().lower()
     if outcome not in ("success", "fail", "done"):
         outcome = ""
