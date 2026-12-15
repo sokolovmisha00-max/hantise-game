@@ -206,9 +206,11 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      width: min(1240px, calc(100% - 48px));
+      width: 100%;
+      max-width: 100%;
       margin: 0 auto;
-      padding: 25px 0 10px;
+      padding: 25px 16px 10px;
+      box-sizing: border-box;
     }
     .brand {
       display: inline-flex;
@@ -275,10 +277,11 @@
       grid-template-columns: minmax(0, 1.12fr) minmax(330px, 0.88fr);
       gap: clamp(32px, 6vw, 92px);
       align-items: center;
-      width: min(1120px, calc(100% - 48px));
+      width: min(1680px, calc(100% - 32px));
       min-height: calc(100svh - 100px);
       margin: 0 auto;
-      padding: 54px 0 72px;
+      padding: 54px 16px 72px;
+      box-sizing: border-box;
     }
     .hero-block { max-width: 660px; }
     .hero-title {
@@ -580,9 +583,10 @@
 
     /* HOST GAME */
     .game-screen {
-      width: min(1240px, calc(100% - 48px));
+      width: 100%; max-width: 100%;
       margin: 0 auto;
-      padding: 18px 0 64px;
+      padding: 18px 16px 64px;
+      box-sizing: border-box;
     }
     .game-topbar {
       display: flex;
@@ -829,10 +833,12 @@
       position: relative;
       display: flex;
       flex-direction: column;
-      width: min(100%, 540px);
+      width: 100%;
+      max-width: 100%;
       min-height: 100svh;
       margin: 0 auto;
       padding: 0 18px;
+      box-sizing: border-box;
     }
     .player-view[data-role="enchanted"] { --accent: var(--red); --accent-rgb: var(--red-rgb); }
     .player-view[data-role="disperser"] { --accent: var(--blue); --accent-rgb: var(--blue-rgb); }
@@ -1630,6 +1636,16 @@
 
     .setup-submit { margin-top: 18px; }
 
+    .room-settings { margin-top: 14px; border: 1px solid var(--line); border-radius: 10px; background: rgba(255,255,255,0.03); padding: 10px 12px; }
+    .room-settings-summary { cursor: pointer; font-size: 12px; font-weight: 700; letter-spacing: .04em; color: #efe6d2; list-style: none; }
+    .room-settings-summary::-webkit-details-marker { display:none; }
+    .room-settings-grid { display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; margin-top: 10px; }
+    .room-settings-field { display:flex; flex-direction:column; gap:6px; min-width:0; }
+    .room-settings-field span { font-size:11px; color:var(--muted); }
+    .room-settings-field input.mode-select { width:100%; min-width:0; }
+    @media (max-width: 680px) { .room-settings-grid { grid-template-columns: 1fr; } }
+
+
     @media (max-width: 560px) {
       .game-type-grid { grid-template-columns: 1fr; }
       .game-type-btn { min-height: 0; flex-direction: row; flex-wrap: wrap; align-items: center; }
@@ -1711,7 +1727,7 @@
           <div class="hero-meta" aria-label="Параметры игры">
             <span>30 минут</span>
             <span>QR-вход</span>
-            <span>6–12 игроков</span>
+            <span>5–12 игроков</span>
           </div>
 
           <div class="lore" aria-label="Как играть">
@@ -1738,12 +1754,12 @@
             <p class="setup-kicker">Новая сессия</p>
             <label class="count-label" for="playerCount">
               <span>Количество игроков</span>
-              <span>от 6 до 12</span>
+              <span>от 5 до 12</span>
             </label>
             <div class="stepper">
               <button class="stepper-btn" type="button" data-count-change="-1" aria-label="Уменьшить количество игроков">−</button>
               <div class="count-field">
-                <input id="playerCount" name="playerCount" type="number" min="6" max="12" step="1" value="8" inputmode="numeric" aria-label="Количество игроков от 6 до 12">
+                <input id="playerCount" name="playerCount" type="number" min="5" max="12" step="1" value="8" inputmode="numeric" aria-label="Количество игроков от 5 до 12">
                 <span class="count-suffix">игроков</span>
               </div>
               <button class="stepper-btn" type="button" data-count-change="1" aria-label="Увеличить количество игроков">+</button>
@@ -1759,7 +1775,7 @@
               <option value="hardcore">Хардкор — 45 минут</option>
             </select>
             <p class="mode-hint" id="modeHint">Спасите 60% зачарованных за 30 минут. Рассеиватели могут ошибаться сколько угодно раз.</p>
-            <div id="crimeTypeBlock">
+                        <div id="crimeTypeBlock">
               <label class="count-label count-label--mode" for="crimeTypeSelect" style="margin-top:10px;">
                 <span>Тип преступления</span>
                 <span id="crimeTypeLabel">для детектива</span>
@@ -1770,6 +1786,18 @@
               </select>
               <p class="mode-hint" id="crimeTypeHint">Убийство: ищем убийцу. Кража: ищем вора (кнопка «Украсть»).</p>
             </div>
+
+            <details class="room-settings" id="roomSettingsBlock">
+              <summary class="room-settings-summary">Настройка комнат (для вашей квартиры)</summary>
+              <p class="mode-hint" style="margin-top:8px;">Введите названия 3–5 комнат. Они появятся на карте и в расследовании.</p>
+              <div class="room-settings-grid">
+                <label class="room-settings-field"><span>Комната 1 (центр)</span><input id="roomName_living" class="mode-select" type="text" maxlength="28" placeholder="Гостиная"></label>
+                <label class="room-settings-field"><span>Комната 2 (верх)</span><input id="roomName_kitchen" class="mode-select" type="text" maxlength="28" placeholder="Кухня"></label>
+                <label class="room-settings-field"><span>Комната 3 (справа)</span><input id="roomName_bedroom" class="mode-select" type="text" maxlength="28" placeholder="Спальня"></label>
+                <label class="room-settings-field"><span>Комната 4 (слева)</span><input id="roomName_storage" class="mode-select" type="text" maxlength="28" placeholder="Кладовая"></label>
+                <label class="room-settings-field"><span>Комната 5 (низ)</span><input id="roomName_corridor" class="mode-select" type="text" maxlength="28" placeholder="Коридор"></label>
+              </div>
+            </details>
             <label class="count-label count-label--theme">
               <span>Тема игры</span>
               <span id="themeLabel">Фэнтези</span>
@@ -2126,7 +2154,7 @@
     const DEFAULT_MODE = "classic";
     const LAST_MODE_KEY = "zacharovannye.lastMode";
     const DURATION_MS = GAME_MODES.classic.durationMs;
-    const MIN_PLAYERS = 6;
+    const MIN_PLAYERS = 5;
     const MAX_PLAYERS = 12;
     const ROOM_KEY_PREFIX = "zacharovannye.room.";
     const PLAYER_KEY_PREFIX = "zacharovannye.player.";
@@ -2216,6 +2244,23 @@
         footer: "Восточный экспресс · не выдавай себя",
         intro: "Поезд «Восточный экспресс» застрял в снегах. Виктор Рэтчетт найден мёртвым в купе. Убийца среди вас.",
         searchLocations: ["Салон-вагон", "Купе Рэтчетта", "Бар-вагон", "Купе проводника", "Коридор и тамбур"]
+      },
+      detective_dinner: {
+        label: "Детектив",
+        name: "Последний ужин",
+        display: "ПОСЛЕДНИЙ УЖИН",
+        heroHtml: "Последний<span>ужин</span>",
+        leadHtml: "Семейный ужин закончился преступлением. <strong>Убийца</strong> среди пятерых. <strong>Детектив</strong> должен раскрыть правду.",
+        possessedLabel: "УБИЙЦА",
+        disperserLabel: "СВИДЕТЕЛЬ",
+        possessedName: "Убийца",
+        disperserName: "Свидетель",
+        possessedPlural: "убийца",
+        disperserPlural: "свидетелей",
+        possessedTarget: "убийцу",
+        footer: "Последний ужин · не выдавай себя",
+        intro: "В старом особняке после семейного ужина хозяин найден без сознания. Убийца среди пятерых.",
+        searchLocations: ["Гостиная", "Кухня", "Кабинет/спальня", "Кладовая", "Коридор"]
       },
       detective_mousetrap: {
         intro: "Снегопад отрезал пансион от внешнего мира. В гостиной найден труп хозяйки. Кто-то также украл ключ от сейфа. Убийца — один из постояльцев. У вас есть 25 минут, пока не приедет полиция.",
@@ -3315,6 +3360,10 @@ detective_castle: {
         playerContext.roomState = cloneJson(state);
         if (state.mode) playerContext.mode = normalizeMode(state.mode);
         if (typeof state.newYear === 'boolean') { applyNewYearMode(state.newYear); }
+        if (state.roomNames && typeof state.roomNames === 'object') {
+          customRoomNames = { ...(state.roomNames || {}) };
+          try { saveRoomNameSettings(); } catch (e) {}
+        }
         if (state.theme && !playerContext.themePinned) {
           const nextTheme = normalizeTheme(state.theme);
           if (nextTheme !== playerContext.theme) {
@@ -3333,6 +3382,7 @@ detective_castle: {
         }
         updatePlayerTimer();
         renderDetectiveActions();
+        try { applyRoomNamesToStaticMap(); } catch(e) {}
         renderInvestigationPanel();
         renderWitnessAction();
         const endsAt = (state.endedAt || state.status === "ended") ? 0 : (state.endsAt || null);
@@ -3666,9 +3716,20 @@ detective_castle: {
 
     function initHost(params) {
       setWorkingMode("host");
+      loadRoomNameSettings();
+      applyRoomNameInputs();
+      try { applyRoomNamesToStaticMap(); } catch (e) {}
+      ["living","kitchen","bedroom","storage","corridor"].forEach((key) => {
+        const input = $("#roomName_" + key);
+        if (input && !input.dataset.bound) {
+          input.dataset.bound = "1";
+          input.addEventListener("input", () => { readRoomNameInputs(); });
+          input.addEventListener("change", () => { readRoomNameInputs(); });
+        }
+      });
       currentTheme = normalizeTheme(params.get("theme") || currentTheme);
       applyThemeChrome(currentTheme);
-      document.title = themeConfig(currentTheme).name + " — экран ведущего";
+      document.title = themeConfig(currentTheme).name + " — Ведущий";
 
       const countInput = $("#playerCount");
       const setupForm = $("#setupForm");
@@ -3699,6 +3760,14 @@ detective_castle: {
         const value = Number.isFinite(parsed) ? clamp(parsed, MIN_PLAYERS, MAX_PLAYERS) : 8;
         countInput.value = String(value);
         return value;
+      }
+
+      function getCountValue() {
+        return normalizeCount();
+      }
+
+      function syncCount() {
+        renderPreview();
       }
 
       function renderPreview() {
@@ -3885,7 +3954,8 @@ detective_castle: {
         actionLog: [],
         playerNames: {},
         newYear: !!(hostState && hostState.newYear),
-        investigation: {}
+        investigation: {},
+        roomNames: (typeof customRoomNames === "object" && customRoomNames) ? { ...customRoomNames } : {}
       };
 
       try {
@@ -3893,6 +3963,7 @@ detective_castle: {
         localStorage.setItem(LAST_MODE_KEY, mode);
         localStorage.setItem(LAST_THEME_KEY, theme);
       } catch (error) { /* optional */ }
+      try { hostState.roomNames = (typeof readRoomNameInputs === "function") ? { ...(readRoomNameInputs() || {}) } : (hostState.roomNames || {}); } catch (e) {}
       saveRoom(hostState);
       putRoomInUrl(room);
       hostExpiredNotified = false;
@@ -4544,9 +4615,50 @@ detective_castle: {
         showPlayerScreen(startScreen, false);
       }
       updatePlayerTimer();
+      try { loadRoomNameSettings(); if (playerContext.roomState && playerContext.roomState.roomNames) { customRoomNames = { ...(playerContext.roomState.roomNames||{}) }; saveRoomNameSettings(); } applyRoomNamesToStaticMap(); } catch(e) {}
       syncPlayerRoom(true);
 
       window.setInterval(playerTick, 250);
+    }
+
+    function roleNameForPlayer(ctx) {
+      if (!ctx) return "";
+      const card = ctx.card || {};
+      return card.name || card.title || (ctx.role === "enchanted" ? "Убийца" : "Игрок");
+    }
+
+    function fillPlayerTask() {
+      const isEnchanted = playerContext.role === "enchanted";
+      const theme = themeConfig(playerContext.theme);
+      const detectiveTheme = isDetectiveTheme(playerContext.theme);
+      const disperser = detectiveTheme ? detectiveRoleLabel(playerContext.card, { label: theme.disperserLabel, name: theme.disperserName }, playerContext.roomState) : { label: theme.disperserLabel, name: theme.disperserName };
+      $("#taskGlyph").textContent = playerContext.card.glyph || "•";
+      $("#taskHeadName").textContent = roleNameForPlayer(playerContext);
+      $("#taskName").textContent = roleNameForPlayer(playerContext);
+      $("#taskName").style.display = "none";
+      $("#taskRole").textContent = isEnchanted ? theme.possessedName : disperser.name;
+      $("#taskKicker").textContent = detectiveTheme ? "Досье персонажа" : (isEnchanted ? "Секретное задание" : "Секретная миссия");
+      const backstory = playerContext.card && playerContext.card.backstory ? String(playerContext.card.backstory) : "";
+      const taskBackstory = $("#taskBackstory");
+      if (taskBackstory) {
+        taskBackstory.textContent = backstory ? ("📖 " + backstory) : "";
+        taskBackstory.hidden = !backstory;
+      }
+      $("#taskSections").innerHTML = getTaskSectionsHtml();
+      if (detectiveTheme) {
+        $("#taskFoot").textContent = isEnchanted
+          ? "Скрывайся. Если детектив назовёт тебя убийцей — ты проиграл."
+          : (playerContext.card && playerContext.card.isDetective
+            ? "Наблюдай, собирай улики и не раскрывай себя. В конце ты должен назвать убийцу."
+            : "Делись уликами осторожно. Твоя личная цель — тоже часть игры.");
+      } else {
+        $("#taskFoot").textContent = isEnchanted
+          ? "Помни: окружающие видят только твои действия, но не этот экран."
+          : "Твоя цель — раскрыть " + theme.possessedTarget + ". Ошибка может стоить тебе роли.";
+      }
+      const config = modeConfig(playerMode());
+      const modeNote = $("#taskMode");
+      if (modeNote) modeNote.textContent = "Режим «" + config.label + "» · " + config.rules;
     }
 
     function detectiveRoleLabel(card, fallback, state) {
@@ -4635,6 +4747,941 @@ detective_castle: {
         "</div>"
       )).join("");
     }
+
+    function getPlayerRoomState() {
+      if (!playerContext) return null;
+      return playerContext.roomState || loadRoom(playerContext.room) || null;
+    }
+
+    function getDetectiveAssignments() {
+      const state = getPlayerRoomState();
+      return state && Array.isArray(state.assignments) ? state.assignments : [];
+    }
+
+    function assignmentByPlayer(player) {
+      return getDetectiveAssignments().find((a) => Number(a.player) === Number(player)) || null;
+    }
+
+    function detectiveActionAllowed() {
+      if (!playerContext || playerContext.ended) return false;
+      if (!isDetectiveTheme(playerContext.theme)) return false;
+      const state = getPlayerRoomState() || playerContext.roomState || {};
+      const crimeType = detectiveCrimeType(state);
+      const isDetective = !!(playerContext.card && playerContext.card.isDetective);
+      const isKiller = (crimeType === "murder") && (playerContext.role === "enchanted" || !!(playerContext.card && playerContext.card.isKiller));
+      const isThief = (crimeType === "theft") && !!(playerContext.card && playerContext.card.isThief);
+      return { isKiller, isDetective, isThief, crimeType, allowed: isKiller || isDetective || isThief };
+    }
+
+    function getInvestigationForMe() {
+      const state = getPlayerRoomState() || {};
+      const inv = state.investigation && state.investigation[String(playerContext.player)];
+      return inv || { count: 0, found: [], log: [] };
+    }
+
+    const ROOM_MAP_DEFAULTS = {
+      living:  { icon: "🚪", label: "Гостиная", neighbors: ["kitchen","storage","bedroom","corridor"] },
+      kitchen: { icon: "🍳", label: "Кухня", neighbors: ["living"] },
+      bedroom: { icon: "🛏️", label: "Спальня", neighbors: ["living"] },
+      storage: { icon: "🧹", label: "Кладовая", neighbors: ["living"] },
+      corridor:{ icon: "🚶", label: "Коридор", neighbors: ["living"] }
+    };
+    const ROOM_SETTINGS_KEY = "hantise_room_names_v1";
+    let customRoomNames = {};
+    function loadRoomNameSettings() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(ROOM_SETTINGS_KEY) || "{}");
+        if (raw && typeof raw === "object") customRoomNames = raw;
+      } catch (e) { customRoomNames = {}; }
+      return customRoomNames;
+    }
+    function saveRoomNameSettings() {
+      try { localStorage.setItem(ROOM_SETTINGS_KEY, JSON.stringify(customRoomNames || {})); } catch (e) {}
+    }
+    function getConfiguredRoomName(mapKey) {
+      const v = customRoomNames && customRoomNames[mapKey];
+      return String(v || "").trim();
+    }
+    function getRoomLayout(mapKey) {
+      const base = ROOM_MAP_DEFAULTS[mapKey] || ROOM_MAP_DEFAULTS.living;
+      const custom = getConfiguredRoomName(mapKey);
+      return { ...base, label: custom || base.label };
+    }
+    function getRoomMapLayout() {
+      return {
+        living: getRoomLayout("living"),
+        kitchen: getRoomLayout("kitchen"),
+        bedroom: getRoomLayout("bedroom"),
+        storage: getRoomLayout("storage"),
+        corridor: getRoomLayout("corridor"),
+      };
+    }
+    const ROOM_MAP_LAYOUT = new Proxy(ROOM_MAP_DEFAULTS, { get(_, prop) { return getRoomMapLayout()[prop]; } });
+
+    function applyRoomNameInputs() {
+      ["living","kitchen","bedroom","storage","corridor"].forEach((key) => {
+        const input = $("#roomName_" + key);
+        if (input && !input.value) input.value = getConfiguredRoomName(key);
+      });
+    }
+    function applyRoomNamesToStaticMap() {
+      const map = $("#roomMap");
+      if (!map) return;
+      map.querySelectorAll("[data-map-room]").forEach((btn) => {
+        const key = btn.getAttribute("data-map-room");
+        const layout = (typeof getRoomLayout === "function") ? getRoomLayout(key) : (ROOM_MAP_LAYOUT[key] || {});
+        const nameEl = btn.querySelector(".room-map-name");
+        const iconEl = btn.querySelector(".room-map-icon");
+        if (nameEl && layout.label) nameEl.textContent = layout.label;
+        if (iconEl && layout.icon) iconEl.textContent = layout.icon;
+      });
+    }
+    function readRoomNameInputs() {
+      const next = {};
+      ["living","kitchen","bedroom","storage","corridor"].forEach((key) => {
+        const input = $("#roomName_" + key);
+        const val = input ? String(input.value || "").trim() : "";
+        if (val) next[key] = val;
+      });
+      customRoomNames = next;
+      saveRoomNameSettings();
+      if (hostState) {
+        hostState.roomNames = { ...customRoomNames };
+        try { saveRoom(hostState); } catch (e) {}
+      }
+      try { renderInvestigationPanel(); } catch (e) {}
+      return customRoomNames;
+    }
+
+    function normalizeRoomKey(roomKey, roomName) {
+      const raw = String(roomKey || roomName || "").toLowerCase();
+      if (/kitchen|кухн|бар|буфет/.test(raw)) return "kitchen";
+      if (/bed|спаль|купе|комнат|грим|кабинет|ratchett/.test(raw)) return "bedroom";
+      if (/storage|кладов|пост|аппарат|conductor|охраны|офис/.test(raw)) return "storage";
+      if (/corridor|корид|холл|тамбур|лестниц|hall|stairs/.test(raw)) return "corridor";
+      if (/living|гостин|салон|студ|опенспейс|lounge|studio|salon/.test(raw)) return "living";
+      return "living";
+    }
+
+    function getDetectiveScenarioRooms() {
+      const themeId = playerContext ? playerContext.theme : currentTheme;
+      const scenario = (typeof scenarioForTheme === "function") ? scenarioForTheme(themeId) : null;
+      let rooms = [];
+      if (scenario && scenario.rooms) {
+        rooms = Object.keys(scenario.rooms).map((key) => {
+          const room = scenario.rooms[key] || {};
+          const name = room.game || room.real || key;
+          return { key, name, desc: room.desc || "", empty: room.empty || "Вы ничего не нашли.", mapKey: normalizeRoomKey(key, name) };
+        });
+      } else if (playerContext && isDetectiveTheme(playerContext.theme) && Array.isArray(window.__detectiveScenarioRooms) && window.__detectiveScenarioRooms.length) {
+        rooms = window.__detectiveScenarioRooms.map((r) => ({ ...r, mapKey: normalizeRoomKey(r.key, r.name) }));
+      } else {
+        const theme = themeConfig(themeId);
+        const names = Array.isArray(theme.searchLocations) && theme.searchLocations.length
+          ? theme.searchLocations
+          : ["Гостиная", "Спальня", "Кухня", "Коридор"];
+        rooms = names.map((name, idx) => ({ key: "room_" + idx, name: String(name), desc: "", empty: "Вы ничего не нашли.", mapKey: normalizeRoomKey("room_"+idx, name) }));
+      }
+      // guarantee all 5 visual rooms exist as clickable entries (map to nearest scenario room by mapKey)
+      const byMap = {};
+      rooms.forEach((r) => { if (!byMap[r.mapKey]) byMap[r.mapKey] = r; });
+      const full = ["kitchen","storage","living","bedroom","corridor"].map((mapKey) => {
+        const found = byMap[mapKey];
+        const customName = (typeof getConfiguredRoomName === "function") ? getConfiguredRoomName(mapKey) : "";
+        if (found) return { ...found, mapKey, displayName: customName || found.name, name: customName || found.name };
+        const fallback = rooms[0] || { key: "room_0", name: "Гостиная", desc: "", empty: "Вы ничего не нашли." };
+        const label = customName || (ROOM_MAP_LAYOUT[mapKey] && ROOM_MAP_LAYOUT[mapKey].label) || mapKey;
+        return { key: fallback.key, name: label, displayName: label, desc: "", empty: "Здесь пока нечего осматривать.", mapKey, virtual: true };
+      });
+      return full;
+    }
+
+    function getCurrentMapRoom() {
+      if (!playerContext) return "living";
+      const key = String((playerContext.currentLocation || playerContext.roomState && playerContext.roomState.playerLocations && playerContext.roomState.playerLocations[String(playerContext.player)]) || "living");
+      return ROOM_MAP_LAYOUT[key] ? key : "living";
+    }
+
+    function canInspectMapRoom(targetKey) {
+      const current = getCurrentMapRoom();
+      if (targetKey === current) return true;
+      const layout = ROOM_MAP_LAYOUT[current];
+      return !!(layout && Array.isArray(layout.neighbors) && layout.neighbors.includes(targetKey));
+    }
+
+    function setCurrentMapRoom(mapKey) {
+      if (!playerContext) return;
+      const target = ROOM_MAP_LAYOUT[mapKey] ? mapKey : "living";
+      playerContext.currentLocation = target;
+      try {
+        const roomState = getPlayerRoomState() || {};
+        const playerLocations = Object.assign({}, roomState.playerLocations || {});
+        playerLocations[String(playerContext.player)] = target;
+        if (playerContext.roomState) playerContext.roomState.playerLocations = playerLocations;
+        savePlayerState({ playerLocations });
+      } catch (e) { /* local-only fallback */ }
+      renderInvestigationPanel();
+    }
+
+    function renderInvestigationPanel() {
+      const panel = $("#investigationPanel");
+      if (!panel) return;
+      if (!playerContext || !isDetectiveTheme(playerContext.theme) || playerContext.ended) { panel.hidden = true; return; }
+      panel.hidden = false;
+      const rooms = getDetectiveScenarioRooms();
+      const inv = getInvestigationForMe();
+      const left = Math.max(0, 2 - Number(inv.count || 0));
+      const note = $("#investigationNote");
+      if (note) note.textContent = "У вас есть " + left + " попытки осмотра за игру. Осматривайте активную или соседнюю локацию.";
+      const activeMapKey = getCurrentMapRoom();
+      const activeRoom = rooms.find((r) => r.mapKey === activeMapKey) || rooms.find((r) => r.mapKey === "living") || rooms[0];
+      const map = $("#roomMap");
+      if (map) {
+        map.querySelectorAll("[data-map-room]").forEach((btn) => {
+          const key = btn.getAttribute("data-map-room");
+          const room = rooms.find((r) => r.mapKey === key);
+          const layout = (typeof getRoomLayout === "function") ? getRoomLayout(key) : (ROOM_MAP_LAYOUT[key] || {});
+          const isActive = key === activeMapKey;
+          const isNear = canInspectMapRoom(key);
+          btn.classList.toggle("is-active", isActive);
+          btn.classList.toggle("is-near", isNear);
+          btn.setAttribute("aria-pressed", isActive ? "true" : "false");
+          const label = (room && room.name) ? room.name : (layout.label || key);
+          const nameEl = btn.querySelector(".room-map-name");
+          const iconEl = btn.querySelector(".room-map-icon");
+          if (nameEl) nameEl.textContent = label;
+          if (iconEl && layout.icon) iconEl.textContent = layout.icon;
+          btn.title = label;
+          btn.onclick = () => setCurrentMapRoom(key);
+        });
+      }
+      const mapHint = $("#roomMapHint");
+      if (mapHint) {
+        const here = activeRoom ? activeRoom.name : "Гостиная";
+        mapHint.textContent = "Вы сейчас: " + here + ". Нажмите на комнату, чтобы перейти. Осматривать можно активную или соседнюю комнату.";
+      }
+      const wrap = $("#investigationRooms");
+      if (wrap) {
+        const visibleRooms = rooms.filter((room) => room.mapKey === activeMapKey || canInspectMapRoom(room.mapKey));
+        wrap.innerHTML = visibleRooms.map((room) => {
+          const active = room.mapKey === activeMapKey;
+          const near = canInspectMapRoom(room.mapKey);
+          const disabled = left <= 0 || !near;
+          const reason = !near ? ' title="Сначала перейдите ближе к этой комнате"' : '';
+          return '<button class="investigation-btn" type="button" data-search-room="' + escapeHtml(room.key) + '" data-map-key="' + escapeHtml(room.mapKey) + '"' + (disabled ? ' disabled' : '') + reason + '>🔍 Осмотреть: ' + escapeHtml(room.name) + (active ? " (вы здесь)" : "") + '</button>';
+        }).join('');
+        wrap.querySelectorAll('[data-search-room]').forEach((btn) => {
+          btn.addEventListener('click', () => submitRoomSearch(btn.getAttribute('data-search-room'), btn.getAttribute('data-map-key')));
+        });
+      }
+      const result = $("#investigationResult");
+      const notebook = $("#investigationNotebook");
+      const found = Array.isArray(inv.found) ? inv.found : [];
+      if (result) {
+        if (found.length) {
+          const last = found[found.length - 1];
+          const text = typeof last === 'string' ? last : (last && last.text ? last.text : 'Улика найдена.');
+          result.textContent = "Последний осмотр: " + text;
+        } else if (Number(inv.count || 0) > 0) {
+          const lastLog = Array.isArray(inv.log) && inv.log.length ? inv.log[inv.log.length - 1] : null;
+          result.textContent = (lastLog && lastLog.text) ? ("Последний осмотр: " + lastLog.text) : "Пока ничего не найдено.";
+        } else {
+          result.textContent = "";
+        }
+      }
+      if (notebook) {
+        if (found.length) {
+          notebook.innerHTML = '<p style="margin:0 0 6px; font-size:10px; font-weight:700; letter-spacing:.16em; text-transform:uppercase; color:var(--muted);">Блокнот</p>' +
+            found.map((f) => {
+              const text = typeof f === 'string' ? f : (f && f.text ? f.text : 'Улика');
+              const roomName = typeof f === 'object' && f && f.roomName ? (' (' + escapeHtml(f.roomName) + ')') : (typeof f === 'object' && f && f.room ? (' (' + escapeHtml(f.room) + ')') : '');
+              return '<div style="padding:6px 0; border-top:1px solid rgba(255,255,255,0.06);">• ' + escapeHtml(text) + roomName + '</div>';
+            }).join('');
+        } else {
+          notebook.innerHTML = '';
+        }
+      }
+    }
+
+    async function submitRoomSearch(roomKey, mapKey) {
+      if (!playerContext || playerContext.ended) return;
+      const inv = getInvestigationForMe();
+      const count = Number(inv.count || 0);
+      if (count >= 2) { showToast("Попытки осмотра закончились"); return; }
+      const rooms = getDetectiveScenarioRooms();
+      const room = rooms.find((r) => r.key === roomKey && (!mapKey || r.mapKey === mapKey)) || rooms.find((r) => r.key === roomKey) || rooms.find((r) => r.name === roomKey) || { key: String(roomKey || "room"), name: String(roomKey || "Локация"), desc: "", empty: "Вы ничего не нашли.", mapKey: mapKey || "living" };
+      const targetMapKey = room.mapKey || mapKey || "living";
+      if (targetMapKey && !canInspectMapRoom(targetMapKey)) {
+        showToast("Сначала перейдите в эту комнату или соседнюю");
+        const result = $("#investigationResult");
+        if (result) result.textContent = "Слишком далеко: перейдите ближе, чтобы осмотреть эту комнату.";
+        return;
+      }
+      const safeRoomKey = room.key;
+      const safeRoomName = room.name;
+      const foundList = Array.isArray(inv.found) ? inv.found.slice() : [];
+      const invMap = (playerContext.card && playerContext.card.investigations && typeof playerContext.card.investigations === "object")
+        ? playerContext.card.investigations
+        : null;
+      let foundNow = false;
+      let clueText = "";
+      let outcomeText = "";
+      if (invMap && Object.prototype.hasOwnProperty.call(invMap, safeRoomKey)) {
+        const entry = invMap[safeRoomKey] || {};
+        clueText = entry && entry.text ? String(entry.text) : ((playerContext.card && playerContext.card.clue) ? String(playerContext.card.clue) : "Вы нашли улику.");
+        outcomeText = clueText;
+        const already = foundList.some((f) => f && (f.roomKey === safeRoomKey || f.fact === entry.fact));
+        if (!already) {
+          foundNow = true;
+          foundList.push({ roomKey: safeRoomKey, room: safeRoomKey, roomName: safeRoomName, text: clueText, fact: entry.fact || null, at: Date.now() });
+        } else {
+          outcomeText = "Вы уже осмотрели это место: " + clueText;
+        }
+      } else {
+        outcomeText = room.empty || "Вы ничего не нашли.";
+        if (!invMap) {
+          const roleRoom = playerContext.card && playerContext.card.searchRoom ? String(playerContext.card.searchRoom) : "";
+          if (roleRoom && safeRoomName === roleRoom && !foundList.length) {
+            foundNow = Math.random() < 0.5;
+            if (foundNow) {
+              clueText = (playerContext.card && playerContext.card.clue) ? String(playerContext.card.clue) : "Вы нашли подозрительную улику.";
+              outcomeText = clueText;
+              foundList.push({ roomKey: safeRoomKey, room: safeRoomKey, roomName: safeRoomName, text: clueText, at: Date.now() });
+            } else {
+              outcomeText = "Вы ничего не нашли.";
+            }
+          }
+        }
+      }
+      const log = Array.isArray(inv.log) ? inv.log.slice() : [];
+      log.push({ room: safeRoomKey, roomKey: safeRoomKey, roomName: safeRoomName, found: foundNow, text: outcomeText, at: Date.now() });
+      const nextInv = { count: Math.min(2, count + 1), found: foundList, log: log.slice(-10) };
+      const state = getPlayerRoomState() || {};
+      const investigation = Object.assign({}, state.investigation || {});
+      investigation[String(playerContext.player)] = nextInv;
+      if (playerContext.roomState) playerContext.roomState.investigation = investigation;
+
+      const actionLog = Array.isArray(state.actionLog) ? state.actionLog.slice() : [];
+      const action = { type: "search", byPlayer: Number(playerContext.player), byName: playerContext.card ? playerContext.card.name : "", room: safeRoomName, roomKey: safeRoomKey, found: foundNow, outcome: "done", at: Date.now() };
+      if (!actionLog.some(a => a.type === 'search' && a.byPlayer === action.byPlayer && (a.room === safeRoomName || a.roomKey === safeRoomKey) && Math.abs((a.at||0)-action.at) < 2000)) actionLog.push(action);
+      if (playerContext.roomState) playerContext.roomState.actionLog = actionLog;
+
+      renderInvestigationPanel();
+      await savePlayerState({ investigation, detectiveAction: action, actionLog });
+      const result = $("#investigationResult");
+      if (result) result.textContent = "Последний осмотр: " + outcomeText;
+      showToast(foundNow ? "Улика найдена" : "Осмотр завершён");
+    }
+
+    function renderWitnessAction() {
+      const panel = $("#witnessActionPanel");
+      if (!panel) return;
+      if (!playerContext || !isDetectiveTheme(playerContext.theme) || playerContext.ended) { panel.hidden = true; return; }
+      const label = playerContext.card && playerContext.card.witness_action_label;
+      const secret = playerContext.card && playerContext.card.secret_task;
+      if (!label || !secret || playerContext.card.isDetective || playerContext.card.isKiller || playerContext.card.isThief) { panel.hidden = true; return; }
+      panel.hidden = false;
+      const note = $("#witnessActionNote");
+      if (note) note.textContent = secret;
+      const btn = $("#witnessActionBtn");
+      const done = hasMyAction('witness');
+      if (btn) { btn.textContent = label; btn.disabled = done; }
+      const result = $("#witnessActionResult");
+      if (result) result.textContent = done ? "Твой секрет выполнен!" : "";
+    }
+
+    async function submitWitnessAction() {
+      if (!playerContext || playerContext.ended) return;
+      const label = playerContext.card && playerContext.card.witness_action_label;
+      const secret = playerContext.card && playerContext.card.secret_task;
+      if (!label || !secret) return;
+      if (hasMyAction('witness')) { showToast("Действие уже выполнено"); return; }
+      const action = { type: 'witness', byPlayer: Number(playerContext.player), byName: playerContext.card ? playerContext.card.name : '', label: String(label), message: 'Тайное действие выполнено', outcome: 'done', at: Date.now() };
+      const state = getPlayerRoomState() || {};
+      const log = Array.isArray(state.actionLog) ? state.actionLog.slice() : [];
+      if (!log.some(a => a.type==='witness' && Number(a.byPlayer)===Number(action.byPlayer))) log.push(action);
+      if (playerContext.roomState) playerContext.roomState.actionLog = log;
+      renderWitnessAction();
+      await savePlayerState({ detectiveAction: action, actionLog: log });
+      showToast("Твой секрет выполнен!");
+      vibrate([15,30,15]);
+    }
+
+    function getMyActions() {
+      const state = getPlayerRoomState() || {};
+      const log = Array.isArray(state.actionLog) ? state.actionLog : [];
+      const me = Number(playerContext && playerContext.player);
+      return log.filter((a) => Number(a.byPlayer) === me);
+    }
+    function hasMyAction(type) {
+      return getMyActions().some((a) => a.type === type);
+    }
+
+    function renderDetectiveActions() {
+      const panel = $("#detectiveActions");
+      if (!panel) return;
+      const perm = detectiveActionAllowed();
+      if (!perm || !perm.allowed) {
+        panel.hidden = true;
+        return;
+      }
+      panel.hidden = false;
+      const note = $("#detectiveActionsNote");
+      const title = $("#detectiveActionsTitle");
+      const killBtn = $("#killBtn");
+      const accuseBtn = $("#accuseBtn");
+      const stealBtn = $("#stealBtn");
+      const accuseThiefBtn = $("#accuseThiefBtn");
+      const select = $("#detectiveTargetSelect");
+      const result = $("#detectiveActionResult");
+      const state = getPlayerRoomState() || {};
+      const assignments = getDetectiveAssignments();
+      const me = Number(playerContext.player);
+      const myActions = getMyActions();
+      const myPrimary = myActions.find(a => ["kill","accuse","accuse_thief","steal"].includes(a.type)) || state.detectiveAction || null;
+
+      if (title) {
+        if (perm.isDetective) title.textContent = "Действия детектива";
+        else if (perm.isKiller) title.textContent = "Действие убийцы";
+        else if (perm.isThief) title.textContent = "Действие вора";
+        else title.textContent = "Действие";
+      }
+      if (note) {
+        if (perm.isDetective) {
+          note.textContent = perm.crimeType === "theft"
+            ? "Выберите подозреваемого и обвините вора. Это действие можно сделать один раз."
+            : "Выберите подозреваемого и обвините убийцу. Это действие можно сделать один раз.";
+        } else if (perm.isKiller) {
+          note.textContent = "Выберите игрока и нажмите «Убить». Это действие можно сделать один раз.";
+        } else if (perm.isThief) {
+          note.textContent = "Вы можете тайно украсть важную улику один раз. Нажмите «Украсть».";
+        } else {
+          note.textContent = "";
+        }
+      }
+
+      if (select) {
+        const previous = select.value;
+        const options = assignments
+          .filter((a) => Number(a.player) !== me)
+          .map((a) => {
+            const n = Number(a.player);
+            return '<option value="' + n + '">Игрок ' + n + '</option>';
+          });
+        select.innerHTML = options.length ? options : '<option value="">Нет целей</option>';
+        if (previous && Array.from(select.options).some(o => o.value === previous)) select.value = previous;
+        const needsTarget = perm.isKiller || (perm.isDetective && (perm.crimeType === "murder" || perm.crimeType === "theft"));
+        select.disabled = !needsTarget;
+        select.style.display = needsTarget ? '' : 'none';
+        const label = panel.querySelector('label[for="detectiveTargetSelect"]');
+        if (label) label.style.display = needsTarget ? '' : 'none';
+      }
+
+      const canAccuseKiller = perm.isDetective && perm.crimeType === "murder";
+      const canAccuseThief = perm.isDetective && perm.crimeType === "theft";
+      if (killBtn) { killBtn.hidden = !perm.isKiller; killBtn.disabled = hasMyAction("kill"); }
+      if (accuseBtn) { accuseBtn.hidden = !canAccuseKiller; accuseBtn.disabled = hasMyAction("accuse"); }
+      if (stealBtn) { stealBtn.hidden = !perm.isThief; stealBtn.disabled = hasMyAction("steal"); }
+      if (accuseThiefBtn) { accuseThiefBtn.hidden = !canAccuseThief; accuseThiefBtn.disabled = hasMyAction("accuse_thief"); }
+
+      if (result) {
+        result.className = "detective-action-result";
+        const lines = [];
+        myActions.filter(a => ["kill","accuse","accuse_thief","steal"].includes(a.type)).forEach((action) => {
+          const byMe = Number(action.byPlayer) === me;
+          const target = action.targetPlayer ? ("Игрок " + action.targetPlayer + (action.targetName ? " (" + action.targetName + ")" : "")) : "";
+          if (action.type === "kill") {
+            lines.push((byMe ? "Вы попытались убить " : "Убийца попытался убить ") + target + (action.outcome === "success" ? ". Детектив устранён." : ". Это был не детектив."));
+          } else if (action.type === "accuse") {
+            lines.push((byMe ? "Вы обвинили в убийстве " : "Детектив обвинил ") + target + (action.outcome === "success" ? ". Это убийца!" : ". Это не убийца."));
+          } else if (action.type === "accuse_thief") {
+            lines.push((byMe ? "Вы обвинили в краже " : "Детектив обвинил в краже ") + target + (action.outcome === "success" ? ". Это вор!" : ". Это не вор."));
+          } else if (action.type === "steal") {
+            lines.push(byMe ? ("Вы украли улику: " + (action.message || "важный предмет") + ".") : "Вор совершил кражу.");
+          }
+        });
+        if (!lines.length && state.detectiveAction && Number(state.detectiveAction.byPlayer) !== me) {
+          const action = state.detectiveAction;
+          const target = "Игрок " + action.targetPlayer + (action.targetName ? " (" + action.targetName + ")" : "");
+          if (action.type === "kill") lines.push("Убийца уже сделал ход" + (action.outcome ? "." : "."));
+          if (action.type === "accuse") lines.push("Детектив уже сделал обвинение.");
+        }
+        result.textContent = lines.join(" ");
+        if (myActions.some(a => a.outcome === "success")) result.classList.add("is-success");
+        else if (myActions.some(a => a.outcome === "fail")) result.classList.add("is-fail");
+      }
+    }
+
+    async function submitDetectiveAction(type) {
+      if (!playerContext || playerContext.ended) return;
+      const perm = detectiveActionAllowed();
+      if (!perm || !perm.allowed) return;
+      if (type === "kill" && !perm.isKiller) return;
+      if (type === "accuse" && !perm.isDetective) return;
+      if (type === "accuse_thief" && !perm.isDetective) return;
+      if (type === "steal" && !perm.isThief) return;
+      if (hasMyAction(type)) { showToast("Действие уже было сделано"); renderDetectiveActions(); return; }
+
+      let target = null;
+      let targetPlayer = null;
+      if (type !== "steal") {
+        const select = $("#detectiveTargetSelect");
+        targetPlayer = Number(select && select.value);
+        if (!targetPlayer) { showToast("Выберите игрока"); return; }
+        target = assignmentByPlayer(targetPlayer);
+        if (!target) { showToast("Игрок не найден"); return; }
+      }
+
+      let outcome = "fail";
+      if (type === "accuse") {
+        outcome = target.role === "enchanted" ? "success" : "fail";
+      } else if (type === "accuse_thief") {
+        const targetCard = (target.role === "disperser")
+          ? (themeDeck(playerContext.theme, "disperser")[Number(target.card)] || null)
+          : null;
+        outcome = !!(targetCard && targetCard.isThief) ? "success" : "fail";
+      } else if (type === "kill") {
+        const targetCard = (target.role === "disperser")
+          ? (themeDeck(playerContext.theme, "disperser")[Number(target.card)] || null)
+          : null;
+        outcome = targetCard && targetCard.isDetective ? "success" : "fail";
+      } else if (type === "steal") {
+        outcome = "done";
+      }
+
+      const targetName = target ? (function() {
+        const deck = target.role === "enchanted" ? themeDeck(playerContext.theme, "enchanted") : themeDeck(playerContext.theme, "disperser");
+        const c = deck[Number(target.card)];
+        return c ? c.name : "";
+      })() : "";
+
+      const action = {
+        type,
+        byPlayer: Number(playerContext.player),
+        targetPlayer: targetPlayer || null,
+        targetName,
+        byName: playerContext.card ? playerContext.card.name : "",
+        outcome,
+        at: Date.now(),
+        message: type === "steal" ? (playerContext.card && playerContext.card.stolenItem ? String(playerContext.card.stolenItem) : "важная улика") : undefined
+      };
+
+      // Optimistic local apply
+      if (playerContext.roomState) {
+        const log = Array.isArray(playerContext.roomState.actionLog) ? playerContext.roomState.actionLog.slice() : [];
+        if (!log.some(a => a.type === action.type && Number(a.byPlayer) === Number(action.byPlayer))) log.push(action);
+        playerContext.roomState.actionLog = log;
+        if (!playerContext.roomState.detectiveAction && (action.type === "kill" || action.type === "accuse" || action.type === "accuse_thief")) {
+          playerContext.roomState.detectiveAction = action;
+        }
+      }
+      renderDetectiveActions();
+      await savePlayerState({ detectiveAction: action });
+      const labels = { kill: "Решение принято", accuse: "Обвинение отправлено", accuse_thief: "Обвинение вора отправлено", steal: "Кража совершена" };
+      showToast(labels[type] || "Действие отправлено");
+      vibrate([20, 40, 20]);
+    }
+
+    function bindPlayerActions() {
+      $("#getRoleBtn").addEventListener("click", () => {
+        if (!playerContext || playerContext.ended) return;
+        playerContext.runtime.phase = "role";
+        savePlayerRuntime(playerContext.runtime);
+        showPlayerScreen("role");
+        vibrate([18, 30, 18]);
+      });
+
+      $("#showTaskFromRoleBtn").addEventListener("click", () => {
+        if (!playerContext || playerContext.ended) return;
+        playerContext.runtime.phase = "task";
+        savePlayerRuntime(playerContext.runtime);
+        showPlayerScreen("task");
+        vibrate(15);
+      });
+
+      $("#hideTaskBtn").addEventListener("click", () => {
+        if (!playerContext || playerContext.ended) return;
+        playerContext.runtime.phase = "game";
+        if (!playerContext.runtime.localEndsAt) {
+          playerContext.runtime.localEndsAt = Date.now() + durationForMode(playerMode());
+        }
+        savePlayerRuntime(playerContext.runtime);
+        showPlayerScreen("game");
+        vibrate([20, 35, 20]);
+        
+      });
+
+      $("#showTaskBtn").addEventListener("click", () => {
+        if (!playerContext || playerContext.ended) return;
+        openPlayerTaskModal();
+      });
+
+      $("#completeBtn").addEventListener("click", () => {
+        if (!playerContext || playerContext.ended) return;
+        playerContext.runtime.completed = true;
+        savePlayerRuntime(playerContext.runtime);
+        updatePlayerStatus("done");
+        updateGameCompletionUi();
+        showToast("Отмечено. Ждём остальных");
+        vibrate([30, 40, 30]);
+      });
+
+      $("#undoCompleteBtn").addEventListener("click", () => {
+        if (!playerContext || playerContext.ended) return;
+        playerContext.runtime.completed = false;
+        savePlayerRuntime(playerContext.runtime);
+        updatePlayerStatus("playing", true);
+        updateGameCompletionUi();
+        showToast("Отметка снята");
+        vibrate(10);
+      });
+
+      const killBtn = $("#killBtn");
+      if (killBtn) killBtn.addEventListener("click", () => { submitDetectiveAction("kill"); });
+      const accuseBtn = $("#accuseBtn");
+      if (accuseBtn) accuseBtn.addEventListener("click", () => { submitDetectiveAction("accuse"); });
+      const stealBtn = $("#stealBtn");
+      if (stealBtn) stealBtn.addEventListener("click", () => { submitDetectiveAction("steal"); });
+      const accuseThiefBtn = $("#accuseThiefBtn");
+      if (accuseThiefBtn) accuseThiefBtn.addEventListener("click", () => { submitDetectiveAction("accuse_thief"); });
+      const witnessActionBtn = $("#witnessActionBtn");
+      if (witnessActionBtn) witnessActionBtn.addEventListener("click", () => { submitWitnessAction(); });
+
+      const backToLobbyBtn = $("#backToLobbyBtn");
+      if (backToLobbyBtn) backToLobbyBtn.addEventListener("click", () => {
+        const url = new URL(window.location.href);
+        ["room","player","role","card","mode","theme"].forEach((k) => url.searchParams.delete(k));
+        window.location.href = url.toString();
+      });
+
+      const refreshLobbyBtn = $("#refreshLobbyBtn");
+      if (refreshLobbyBtn) refreshLobbyBtn.addEventListener("click", () => {
+        syncPlayerRoom(true);
+        renderLobby();
+        showToast("Обновлено");
+      });
+    }
+
+    function roomIsStarted(state) {
+      if (!state) return false;
+      return Boolean(state.startedAt) || state.status === "playing" || state.status === "ended";
+    }
+
+    function renderLobby() {
+      if (!playerContext) return;
+      const state = getPlayerRoomState() || {};
+      const roomEl = $("#lobbyRoom");
+      const playerEl = $("#lobbyPlayer");
+      const listEl = $("#lobbyPlayers");
+      const storyWrap = $("#lobbyStory");
+      const storyText = $("#lobbyStoryText");
+      const backstory = playerContext.card && playerContext.card.backstory ? String(playerContext.card.backstory) : "";
+      if (storyWrap) storyWrap.hidden = !backstory;
+      if (storyText) storyText.textContent = backstory;
+      if (roomEl) roomEl.textContent = playerContext.room || "—";
+      if (playerEl) playerEl.textContent = String(playerContext.player || "—");
+      const assignments = Array.isArray(state.assignments) ? state.assignments : [];
+      const statuses = state.statuses || {};
+      if (listEl) {
+        if (!assignments.length) {
+          listEl.innerHTML = '<div class="lobby-player-row"><span>Ожидание данных комнаты...</span><span></span></div>';
+        } else {
+          listEl.innerHTML = assignments.map((a) => {
+            const p = a.player;
+            const st = statuses[String(p)] || "not_joined";
+            const label = st === "connected" ? "подключился" : (st === "playing" ? "в игре" : (st === "done" ? "готов" : "не подключился"));
+            const me = Number(p) === Number(playerContext.player) ? " (вы)" : "";
+            return '<div class="lobby-player-row"><span>Игрок ' + escapeHtml(String(p)) + me + '</span><span>' + escapeHtml(label) + '</span></div>';
+          }).join("");
+        }
+      }
+    }
+
+    function syncPlayerLobbyState() {
+      if (!playerContext || playerContext.ended) return;
+      const state = getPlayerRoomState();
+      if (!state) return;
+      if (state.status === "ended" || state.endedAt) { endPlayerGame(); return; }
+      if (!roomIsStarted(state)) {
+        renderLobby();
+        showPlayerScreen("lobby", false);
+        return;
+      }
+      // started: if currently on lobby, move to normal flow
+      const lobbyVisible = !$("#playerView [data-player-screen=\"lobby\"]").hidden;
+      if (lobbyVisible) {
+        const phase = playerContext.runtime.phase || "welcome";
+        showPlayerScreen(phase === "lobby" ? "welcome" : phase, false);
+      }
+    }
+
+    function showPlayerScreen(name, persist = true) {
+      if (!playerContext) return;
+      $$("[data-player-screen]").forEach((screen) => {
+        screen.hidden = screen.dataset.playerScreen !== name;
+      });
+      if (persist && name !== "end") {
+        playerContext.runtime.phase = name;
+        savePlayerRuntime(playerContext.runtime);
+      }
+      if (name === "game") {
+        updateGameCompletionUi();
+        updatePlayerTimer();
+        renderDetectiveActions();
+        renderInvestigationPanel();
+        renderWitnessAction();
+      }
+      
+    }
+
+    function updateGameCompletionUi() {
+      if (!playerContext) return;
+      $("#gamePlayerScreen").classList.toggle("is-complete", Boolean(playerContext.runtime.completed));
+      $("#completeBtn").disabled = Boolean(playerContext.runtime.completed);
+    }
+
+    function updatePlayerStatus(status, force = false) {
+      if (!playerContext) return;
+      const state = loadRoom(playerContext.room);
+      if (!state || state.endedAt || state.status === "ended") return;
+      state.statuses = state.statuses || {};
+      const current = state.statuses[playerContext.player];
+      if (!force && status === "playing" && current === "done") return;
+      state.statuses[playerContext.player] = status;
+      saveRoom(state);
+      playerContext.roomState = state;
+    }
+
+    async function savePlayerState(patch) {
+      if (!playerContext) return;
+      const state = loadRoom(playerContext.room) || { room: playerContext.room, statuses: {}, playerMeta: {} };
+      state.statuses = state.statuses || {};
+      state.playerMeta = state.playerMeta || {};
+      if (patch && Object.prototype.hasOwnProperty.call(patch, "detectiveAction")) {
+        state.detectiveAction = patch.detectiveAction;
+      }
+      if (patch && Object.prototype.hasOwnProperty.call(patch, "actionLog")) {
+        state.actionLog = patch.actionLog;
+      }
+      if (patch && Object.prototype.hasOwnProperty.call(patch, "playerNames")) {
+        state.playerNames = patch.playerNames;
+      }
+      if (patch && Object.prototype.hasOwnProperty.call(patch, "investigation")) {
+        state.investigation = patch.investigation;
+      }
+      if (patch && Object.prototype.hasOwnProperty.call(patch, "status")) {
+        state.status = patch.status;
+      }
+      saveRoom(state);
+      playerContext.roomState = { ...(playerContext.roomState || {}), ...state };
+    }
+
+    function playerMode() {
+      if (playerContext && playerContext.roomState && playerContext.roomState.mode) {
+        return normalizeMode(playerContext.roomState.mode);
+      }
+      return normalizeMode(playerContext && playerContext.mode);
+    }
+
+    function getPlayerEndsAt() {
+      if (!playerContext) return null;
+      const state = playerContext.roomState;
+      if (state && (state.endedAt || state.status === "ended")) return 0;
+      if (state && state.startedAt) return state.endsAt || playerContext.runtime.localEndsAt || null;
+      if (state && !state.startedAt) return null;
+      return playerContext.runtime.localEndsAt || null;
+    }
+
+    function updatePlayerTimer() {
+      if (!playerContext) return;
+      const mode = playerMode();
+      const config = modeConfig(mode);
+      const duration = durationForMode(mode);
+      const cleanup = playerContext.runtime.phase === "game" && !playerContext.runtime.localEndsAt;
+      if (cleanup) {
+        playerContext.runtime.localEndsAt = Date.now() + duration;
+        savePlayerRuntime(playerContext.runtime);
+      }
+
+      const now = Date.now();
+      const state = playerContext.roomState;
+      const waitingForHost = Boolean(state && !state.startedAt && !state.endedAt);
+      const endsAt = getPlayerEndsAt();
+      let remaining = duration;
+      let fraction = 1;
+      let note = config.label + " · " + config.minutes + " минут";
+
+      if (state && (state.endedAt || state.status === "ended")) {
+        remaining = 0;
+        note = "Игра завершена";
+      } else if (waitingForHost) {
+        note = config.label + " · ожидаем старта";
+      } else if (endsAt !== null) {
+        remaining = Math.max(0, endsAt - now);
+        if (remaining <= 0) note = "Время вышло";
+        else if (remaining <= 5 * 60 * 1000) note = config.label + " · осталось мало времени";
+      }
+
+      fraction = clamp(remaining / duration, 0, 1);
+      const label = $("#playerTimerLabel");
+      if (label) label.textContent = "До конца игры · " + config.short;
+      $("#playerTimer").textContent = formatTime(remaining);
+      $("#playerTimer").setAttribute("aria-label", "Оставшееся время: " + formatTime(remaining));
+      $("#playerTimerNote").textContent = note;
+      $("#playerTimerRing").style.setProperty("--progress", String(fraction));
+      const taskMode = $("#taskMode");
+      if (taskMode) taskMode.textContent = "Режим «" + config.label + "» · " + config.rules;
+    }
+
+    function playerTick() {
+      if (!playerContext || playerContext.ended) return;
+      updatePlayerTimer();
+      const endsAt = getPlayerEndsAt();
+      if (endsAt !== null && Date.now() >= endsAt) {
+        endPlayerGame();
+        return;
+      }
+      if (Date.now() - playerContext.lastSync > 950) {
+        syncPlayerRoom(false);
+      }
+    }
+
+    function syncPlayerRoom(force) {
+      if (!playerContext || playerContext.ended) return;
+      const now = Date.now();
+      if (!force && now - playerContext.lastSync < 900) return;
+      playerContext.lastSync = now;
+      const fresh = loadRoom(playerContext.room);
+      if (!fresh) return;
+      applyServerState(playerContext.room, fresh, fresh.rev);
+    }
+
+    function checkPlayerEnding() {
+      if (!playerContext) return false;
+      const state = playerContext.roomState;
+      const endsAt = getPlayerEndsAt();
+      if ((state && (state.endedAt || state.status === "ended")) || (endsAt !== null && endsAt > 0 && Date.now() >= endsAt)) {
+        endPlayerGame();
+        return true;
+      }
+      return false;
+    }
+
+    function winnerLabelJS(winner, theme) {
+      if (isDetectiveTheme(theme)) {
+        return { detective: "Победил детектив", killer: "Победил убийца", players: "Победили свидетели" }[winner] || "Победитель не определён";
+      }
+      return { players: "Победили игроки", possessed: "Победили зачарованные", killer: "Победил убийца", detective: "Победил детектив" }[winner] || "Победитель не определён";
+    }
+
+    function reasonLabelJS(reason) {
+      return {
+        accusation: "Детектив верно обвинил убийцу.",
+        kill: "Убийца устранил детектива.",
+        timeout: "Время вышло.",
+        timer: "Время вышло.",
+        tasks: "Игроки выполнили достаточно заданий.",
+        manual: "Ведущий завершил игру."
+      }[reason] || "Игра завершена.";
+    }
+
+    function roleNameForAssignment(assignment, theme, state) {
+      const t = normalizeTheme(theme);
+      const role = assignment.role;
+      const cardIndex = Number(assignment.card);
+      if (isDetectiveTheme(t)) {
+        const deck = themeDeck(t, role);
+        const card = deck && deck[cardIndex];
+        if (card && card.name) return card.name;
+        if (role === "enchanted") return "Убийца";
+        const dcard = (themeDeck(t, "disperser") || [])[cardIndex];
+        if (dcard && dcard.isDetective) return "Детектив";
+        if (dcard && dcard.isThief && detectiveCrimeType(state || hostState || {} ) === "theft") return "Вор";
+        return "Свидетель";
+      }
+      const conf = themeConfig(t);
+      return role === "enchanted" ? conf.possessedName : conf.disperserName;
+    }
+
+    function cardNameForAssignment(assignment, theme) {
+      const t = normalizeTheme(theme);
+      const deck = themeDeck(t, assignment.role);
+      const card = deck[Number(assignment.card)];
+      return card ? card.name : ("Игрок " + assignment.player);
+    }
+
+    function renderEndScreen() {
+      if (!playerContext) return;
+      const state = getPlayerRoomState() || {};
+      const theme = normalizeTheme((state && state.theme) || playerContext.theme);
+      const winner = state.winner || null;
+      const reason = state.reason || (state.endedAt ? "timeout" : "manual");
+
+      const title = $("#endTitle");
+      const reasonEl = $("#endReason");
+      const winnerEl = $("#endWinner");
+      const rolesEl = $("#endRoles");
+      const roomEl = $("#endRoom");
+      const playerEl = $("#endPlayer");
+
+      if (title) title.textContent = "Игра окончена";
+      if (reasonEl) reasonEl.textContent = reasonLabelJS(reason);
+      if (winnerEl) {
+        winnerEl.textContent = winnerLabelJS(winner, theme);
+        winnerEl.className = "end-winner" + (winner === "killer" || winner === "possessed" ? " is-killer" : (winner === "detective" ? " is-detective" : ""));
+      }
+      if (roomEl) roomEl.textContent = playerContext.room || "—";
+      if (playerEl) playerEl.textContent = String(playerContext.player || "—");
+
+      const assignments = (state.finalAssignments && state.finalAssignments.length ? state.finalAssignments : state.assignments) || [];
+      if (rolesEl) {
+        rolesEl.innerHTML = assignments.map((a) => {
+          const role = roleNameForAssignment(a, theme, state);
+          const name = cardNameForAssignment(a, theme);
+          const killer = a.role === "enchanted";
+          const detective = isDetectiveTheme(theme) && a.role === "disperser" && Number(a.card) === 0;
+          const roleClass = killer ? " is-killer" : (detective ? " is-detective" : "");
+          return '<div class="end-role-row">' +
+            '<span class="end-role-num">Игрок ' + escapeHtml(String(a.player)) + '</span>' +
+            '<span class="end-role-name">' + escapeHtml(name) + '</span>' +
+            '<span class="end-role-role' + roleClass + '">' + escapeHtml(role) + '</span>' +
+          '</div>';
+        }).join("");
+      }
+    }
+
+    function playFinalSound(winner) {
+      const id = winner === "detective" ? "sfxWinDetective"
+        : (winner === "players" ? "sfxWinPlayers"
+        : ((winner === "killer" || winner === "possessed") ? "sfxWinKiller" : null));
+      if (!id) return;
+      const audio = document.getElementById(id);
+      if (!audio) return;
+      try {
+        audio.currentTime = 0;
+        const p = audio.play();
+        if (p && typeof p.catch === "function") p.catch(() => {});
+      } catch (e) { /* no sound file is fine */ }
+    }
+
+    function endPlayerGame() {
+      if (!playerContext) return;
+      const firstEnd = !playerContext.ended;
+      if (firstEnd) {
+        playerContext.ended = true;
+        vibrate([100, 65, 100, 65, 220]);
+      }
+      if (!$("#modalRoot").hidden) closeModal(true);
+      renderEndScreen();
+      showPlayerScreen("end", false);
+      updatePlayerTimer();
+      document.title = "Игра окончена — " + themeConfig(playerContext.theme).name;
+      if (firstEnd) {
+        const state = getPlayerRoomState() || {};
+        playFinalSound(state.winner);
+      }
+    }
+
 
 function openPlayerTaskModal() {
       const ctx = playerContext;
@@ -4733,7 +5780,90 @@ function openPlayerTaskModal() {
       }
     }
 
-    const DETECTIVE_SCENARIOS = {"detective_castle": {"id": "detective_castle", "difficulty": 3, "title": "Тайна старого замка", "prologue": "Гроза отрезала старый замок от мира. В полночь лорд Блэквуд найден мёртвым в кабинете. Двери были заперты, а среди гостей — тот, кто знал замок слишком хорошо. До рассвета у вас есть время понять, кто убийца.", "truth": "Племянница Элеонора убила лорда Блэквуда, чтобы получить наследство. Она знала о тайном ходе из библиотеки в кабинет, выскользнула туда во время отключения света и ударила лорда тяжёлым подсвечником. После этого вернулась через библиотеку, спрятав перчатку с пятном крови в каминной золе.", "rooms": {"cabinet": {"real": "Спальня", "game": "Кабинет лорда", "desc": "Место преступления. Стол, бумаги, тяжёлый подсвечник.", "empty": "Вы осмотрели кабинет, но полезных улик для себя не нашли."}, "library": {"real": "Гостиная", "game": "Библиотека", "desc": "Старинные книги и портреты. Здесь пахнет пылью и воском.", "empty": "Книги молчат. Ничего полезного вам не попалось."}, "kitchen": {"real": "Кухня", "game": "Кухня замка", "desc": "Медная посуда, запах трав и следы суеты.", "empty": "На кухне только грязная посуда и чужие разговоры."}, "hall": {"real": "Коридор", "game": "Холл", "desc": "Главный вход, лестница и тени от свечей.", "empty": "В холле пусто и скользко от дождевой воды. Улик нет."}}, "facts": {"F1": {"title": "Тайный ход", "text": "За книжным шкафом в библиотеке есть проход, ведущий прямо в кабинет лорда."}, "F2": {"title": "Мотив наследства", "text": "Лорд собирался изменить завещание и лишить племянницу наследства."}, "F3": {"title": "Перчатка в золе", "text": "В камине библиотеки найдена женская перчатка с тёмным пятном."}, "F4": {"title": "Следы у шкафа", "text": "У книжного шкафа в библиотеке заметны свежие следы и сдвинутая книга."}, "F5": {"title": "Ссора перед смертью", "text": "Незадолго до убийства племянница громко спорила с лордом о деньгах."}, "F6": {"title": "Врач подтвердил время", "text": "Смерть наступила около полуночи, сразу после отключения света."}}, "roles": [{"id": "eleonora", "name": "Племянница Элеонора", "kind": "killer", "icon": "🕯️", "title": "Убийца", "intro": "Вы выросли в этом замке и знали каждый его скрип. Лорд обещал вам будущее, но сегодня вы услышали, что он вычёркивает вас из завещания. После ссоры вы улыбались гостям, но внутри всё кипело. Когда погас свет, вы воспользовались старым проходом из библиотеки — тем, о котором знали только вы.", "speech": "Спокойно, с достоинством, иногда дрожащим голосом. Не оправдывайтесь слишком быстро.", "goal": "Скрыть свою вину и убедить всех, что убийца — кто-то из слуг или гостей.", "motive": "Меня хотели лишить наследства после многих лет ожидания.", "alibi": "Я была в гостиной и пыталась успокоить гостей во время грозы.", "trait": "Когда нервничаете, теребите кольцо на пальце.", "secret": "Вы знали о тайном ходе и использовали его.", "knows": ["Тайный ход ведёт из библиотеки в кабинет.", "В камине библиотеки можно спрятать улику."], "task": {"title": "Отвести подозрение", "text": "До конца игры убедите минимум двоих, что виноват дворецкий или врач, и не будьте обвинены.", "success": "Двое подозревают другого, вас не обвинили."}, "investigations": {"library": {"fact": "F3", "text": "В каминной золе вы видите свою перчатку. Нужно незаметно отвлечь внимание от библиотеки."}, "cabinet": {"fact": "F2", "text": "На столе лежит черновик нового завещания — лорд действительно собирался вас вычеркнуть."}}}, {"id": "inspector", "name": "Инспектор Грей", "kind": "detective", "icon": "🔍", "title": "Детектив", "intro": "Вы оказались в замке случайно, но привычка замечать детали никуда не делась. Ещё до ужина вы почувствовали напряжение между лордом и его племянницей. Когда гроза погасила свет, вы услышал быстрые шаги и тихий скрип мебели. Теперь хозяин замка мёртв, а значит спокойный вечер закончился.", "speech": "Сухо, вежливо, по делу. Задавайте короткие вопросы и ловите противоречия.", "goal": "Найти убийцу и собрать достаточно доказательств для обвинения.", "motive": "Я хочу установить правду.", "alibi": "Я проверял окна в холле во время грозы.", "trait": "Вы записываете мелочи и редко смотрите в глаза первым.", "secret": null, "knows": [], "task": {"title": "Допрос", "text": "Опросите минимум четырёх гостей и найдите противоречие в алиби.", "success": "Опрошено 4+ человек, противоречие найдено."}, "notebook": ["F1", "F2", "F3", "F4", "F5", "F6"], "investigations": {"library": {"fact": "F1", "text": "За книжным шкафом есть щель и свежие царапины. Здесь скрыт проход."}, "cabinet": {"fact": "F6", "text": "По следам на полу видно: убийца вошёл не через дверь, а изнутри комнаты."}}}, {"id": "butler", "name": "Дворецкий Джеймс", "kind": "witness", "icon": "🕴️", "title": "Свидетель", "intro": "Вы служите в замке двадцать лет и знаете привычки лорда лучше всех. В последнее время он стал подозрительным и часто прятал бумаги. Сегодня вы видели, как племянница выходила из библиотеки бледной и злой. Вы не убийца, но боитесь, что вас обвинят первым.", "speech": "Очень вежливо, чуть дрожа: «Сэр», «мэм», «позвольте пояснить».", "goal": "Снять с себя подозрения и помочь найти настоящего убийцу.", "motive": "Лорд угрожал уволить меня без рекомендаций.", "alibi": "Я относил чай в холл и проверял свечи.", "trait": "Вы поправляете манжеты, когда нервничаете.", "secret": "Вы подслушивали разговоры лорда о завещании.", "knows": ["Племянница спорила с лордом перед смертью.", "В библиотеке недавно двигали шкаф."], "task": {"title": "Чистая репутация", "text": "Расскажите детективу о ссоре в библиотеке, но не признавайтесь, что подслушивали.", "success": "Вы передали важную информацию и не стали главным подозреваемым."}, "investigations": {"library": {"fact": "F4", "text": "У шкафа сдвинута книга и видны свежие следы. Кто-то спешил."}, "hall": {"fact": null, "text": "В холле только мокрые следы от дождя. Ничего важного."}}}, {"id": "doctor", "name": "Врач Харпер", "kind": "witness", "icon": "🩺", "title": "Свидетель", "intro": "Лорд пригласил вас из-за слабого сердца. Вы приехали помочь, но теперь должны объяснять смерть. Вы осмотрели тело и поняли: удар был нанесён быстро и точно. Это не несчастный случай. Вас мучает чувство вины, что вы не уберегли пациента.", "speech": "Спокойно, профессионально, иногда слишком подробно.", "goal": "Помочь расследованию фактами о смерти.", "motive": "Я не хотел смерти лорда, я был его врачом.", "alibi": "Я собирал сумку в своей комнате после осмотра.", "trait": "Вы смотрите на руки собеседника, будто ищете симптомы.", "secret": "Вы дали лорду сильное успокоительное и боитесь, что это всплывёт.", "knows": ["Смерть наступила около полуночи.", "Удар нанесён тяжёлым предметом."], "task": {"title": "Медицинский факт", "text": "Сообщите детективу точное время смерти и убедите его осмотреть кабинет.", "success": "Детектив получил от вас ключевой медицинский факт."}, "investigations": {"cabinet": {"fact": "F6", "text": "Рана и поза тела говорят: смерть наступила около полуночи, сразу после отключения света."}, "kitchen": {"fact": null, "text": "На кухне нет ничего, связанного с причиной смерти."}}}, {"id": "maid", "name": "Горничная Мэри", "kind": "witness", "icon": "🧺", "title": "Свидетель", "intro": "Вы разносили полотенца и слышали больше, чем хотели. Вечером племянница кричала на лорда из-за денег. Позже вы видели, как она быстро шла из библиотеки к лестнице. Вы боитесь говорить прямо — в этом доме легко стать виноватой.", "speech": "Тихо, сбивчиво, но честно. Часто начинаете с «я не хотела подслушивать…».", "goal": "Передать то, что видели, и не стать подозреваемой.", "motive": "Мне было страшно, но я не желала лорду смерти.", "alibi": "Я убирала в коридоре у лестницы.", "trait": "Вы комкаете фартук, когда волнуетесь.", "secret": "Вы подслушали ссору о наследстве.", "knows": ["Племянница громко спорила с лордом.", "После грохота она спешила из библиотеки."], "task": {"title": "Неловкое признание", "text": "Намекните детективу на ссору и путь через библиотеку, не называя себя подслушивающей напрямую.", "success": "Детектив узнал о ссоре и библиотеке."}, "investigations": {"hall": {"fact": "F5", "text": "Из холла было слышно, как племянница кричала: «Вы не смеете меня вычеркнуть!»"}, "kitchen": {"fact": null, "text": "На кухне вы только мешали бы повару. Ничего полезного."}}}, {"id": "countess", "name": "Графиня Ларина", "kind": "witness", "icon": "💎", "title": "Свидетель", "intro": "Вы приехали в замок по приглашению лорда и надеялись на спокойный вечер. Вместо этого — гроза, крики и смерть. Вы заметили, как племянница слишком внимательно смотрела на старые портреты в библиотеке, будто искала что-то знакомое. Вы не знаете замок, но чувствуете ложь.", "speech": "Холодно, слегка свысока. Не любите, когда вам задают личные вопросы.", "goal": "Защитить свою репутацию и указать на странное поведение племянницы.", "motive": "Лорд был мне неприятен, но убийство мне не нужно.", "alibi": "Я сидела в гостиной с бокалом вина.", "trait": "Вы делаете паузу перед каждым ответом.", "secret": "Вы приехали просить у лорда деньги в долг.", "knows": ["Племянница знала замок лучше всех.", "В библиотеке она вела себя подозрительно спокойно."], "task": {"title": "Светский наблюдатель", "text": "Публично намекните на странное поведение племянницы и расскажите это детективу.", "success": "Вы бросили тень подозрения на настоящую убийцу."}, "investigations": {"library": {"fact": "F4", "text": "Один из портретов у шкафа выглядит сдвинутым, а пол рядом натёрт. Здесь есть секрет."}, "cabinet": {"fact": null, "text": "В кабинет вас не пускали. Вы видите только хаос."}}}], "accusation": {"killer_id": "eleonora", "min_real_facts": 2, "required_all": ["F1"], "required_any": ["F2", "F3"]}, "endings": {"detective_wins": {"title": "Убийца найдена", "text": "Тайный ход, мотив наследства и перчатка в золе сложились в одну картину. Племянница призналась.", "winner": "detective"}, "detective_unproven": {"title": "Подозрение без доказательств", "text": "Вы указали на племянницу, но не смогли доказать, как она попала в кабинет.", "winner": "killer"}, "detective_wrong": {"title": "Не тот человек", "text": "Обвинение пало на невиновного, а настоящая убийца дождалась рассвета.", "winner": "killer"}, "time_out": {"title": "Время вышло", "text": "Гроза закончилась раньше, чем расследование. Убийца ушла вместе со всеми.", "winner": "killer"}}}, "detective_radio": {"id": "detective_radio", "difficulty": 3, "title": "Последний эфир", "prologue": "Ночью на радиостанции «Голос города» во время прямого эфира погиб ведущий Аркадий Вольский. Двери студии были закрыты, а в эфир ушла странная пауза. Кто-то в этой комнате хотел, чтобы голос Аркадия смолк навсегда.", "truth": "Вера, соведущая, подменила таблетки Аркадия на яд и подстроила всё так, будто ему стало плохо прямо в эфире. Мотив — компромат: Аркадий узнал о её махинациях и собирался рассказать после программы. Она использовала доступ к гримёрке и стакану воды ведущего.", "rooms": {"studio": {"real": "Гостиная", "game": "Студия эфира", "desc": "Микрофоны, пульт и красная лампа ON AIR.", "empty": "В студии всё на виду, но нужной улики здесь нет."}, "control": {"real": "Коридор", "game": "Аппаратная", "desc": "Провода, записи эфира и панель управления.", "empty": "Аппаратная гудит, но ничего полезного для вас здесь нет."}, "green": {"real": "Спальня", "game": "Гримёрка", "desc": "Стол с косметикой, кружки, личные вещи ведущих.", "empty": "В гримёрке только пудра и пустые стаканы."}, "kitchen": {"real": "Кухня", "game": "Кухня-буфет", "desc": "Кофе, чай, аптечка и вода для сотрудников.", "empty": "На кухне обычная суета. Для вас тут ничего важного."}}, "facts": {"F1": {"title": "Подмененные таблетки", "text": "В упаковке Аркадия таблетки выглядят иначе и пахнут миндалём."}, "F2": {"title": "Мотив-компромат", "text": "Аркадий готовил разоблачение махинаций Веры и сказал ей об этом до эфира."}, "F3": {"title": "Доступ к гримёрке", "text": "Вера заходила в гримёрку одна за 10 минут до эфира."}, "F4": {"title": "Запись паузы", "text": "На записи слышно, как кто-то вошёл в студию прямо перед тем, как Аркадию стало плохо."}, "F5": {"title": "Стакан воды", "text": "На стакане Аркадия отпечатки Веры и след порошка."}, "F6": {"title": "Фальшивый отчёт", "text": "В документах Веры найдены поддельные суммы по рекламе."}}, "roles": [{"id": "vera", "name": "Вера Лисицына", "kind": "killer", "icon": "🎙️", "title": "Убийца", "intro": "Вы вели вечерний эфир вместе с Аркадием и улыбались слушателям так, будто всё идеально. Но Аркадий нашёл ваши поддельные отчёты и дал выбор: признание или прямой эфир-разоблачение. Вы выбрали третий вариант. Перед программой вы зашли в гримёрку и подменили таблетки.", "speech": "Уверенно, профессионально, с лёгкой улыбкой. Переводите разговор на других.", "goal": "Скрыть убийство и выставить виновным техника или продюсера.", "motive": "Аркадий собирался разрушить мою карьеру и жизнь.", "alibi": "Я была в студии и готовилась к эфиру.", "trait": "Вы поправляете наушники, даже когда их нет.", "secret": "Вы подменили таблетки и трогали стакан Аркадия.", "knows": ["В гримёрке остался след от подмены.", "Аркадий знал о махинациях."], "task": {"title": "Чистый эфир", "text": "Убедите двоих, что виноват техник Павел или продюсер Лидия.", "success": "Подозрение ушло на других, вас не обвинили."}, "investigations": {"green": {"fact": "F5", "text": "На стакане ваши отпечатки. Нужно срочно переключить внимание."}, "kitchen": {"fact": "F1", "text": "Вы узнаёте упаковку: таблетки подменены, и это заметно."}}}, {"id": "oleg", "name": "Олег Сомов", "kind": "detective", "icon": "🔍", "title": "Детектив", "intro": "Вы пришли на эфир как приглашённый эксперт по криминальным историям. Ирония судьбы: преступление случилось у вас на глазах. Когда Аркадий схватился за горло, вы сразу поняли — это не случайность. В студии мало людей, а значит правда близко.", "speech": "Спокойно, наблюдательно. Любите уточнять время и детали.", "goal": "Найти убийцу и доказать умысел.", "motive": "Я хочу докопаться до правды.", "alibi": "Я сидел в аппаратной и слушал эфир.", "trait": "Вы запоминаете времена до минуты.", "secret": null, "knows": [], "task": {"title": "Хронометраж", "text": "Опросите минимум четырёх сотрудников и восстановите, кто где был за 10 минут до эфира.", "success": "Опрошено 4+ человек, цепочка времени собрана."}, "notebook": ["F1", "F2", "F3", "F4", "F5", "F6"], "investigations": {"control": {"fact": "F4", "text": "На записи слышны шаги и дверь перед инцидентом. Кто-то входил в студию."}, "green": {"fact": "F3", "text": "По графику и словам сотрудников: Вера была в гримёрке одна."}}}, {"id": "pavel", "name": "Павел Громов", "kind": "witness", "icon": "🎚️", "title": "Свидетель (техник)", "intro": "Вы отвечаете за звук и знаете, что в эфире не бывает случайных пауз. Сегодня вы слышали странный шум и видел, как Вера нервно ходила у гримёрки. Вам неприятно подозревать коллегу, но факты — упрямая вещь.", "speech": "Прямо, немного резко. Говорите техническими словами.", "goal": "Помочь детективу и снять подозрение с себя.", "motive": "Аркадий часто кричал на меня, но я не убийца.", "alibi": "Я был в аппаратной у пульта.", "trait": "Вы щёлкаете ручкой, когда злитесь.", "secret": "Вы ушли с поста на минуту покурить.", "knows": ["Вера заходила в гримёрку перед эфиром.", "Запись паузы можно проверить."], "task": {"title": "Запись эфира", "text": "Покажите детективу улику из аппаратной и объясните паузу в эфире.", "success": "Детектив получил запись/улику из аппаратной."}, "investigations": {"control": {"fact": "F4", "text": "На ленте слышно: дверь, шаги, затем сбой дыхания Аркадия."}, "studio": {"fact": null, "text": "В студии только провода и микрофоны. Ничего нового."}}}, {"id": "lidiya", "name": "Лидия Маркова", "kind": "witness", "icon": "📋", "title": "Свидетель (продюсер)", "intro": "Вы держали радиостанцию на себе и закрывали глаза на мелкие странности. Но сегодня Аркадий сказал, что в отчётах Веры дыра на крупную сумму. Вы видели эти бумаги и испугались скандала. Теперь скандал стал смертельным.", "speech": "Деловито, быстро, чуть раздражённо.", "goal": "Сохранить репутацию станции и передать документы детективу.", "motive": "Скандал мог уничтожить станцию.", "alibi": "Я была в коридоре и звонила спонсору.", "trait": "Вы всё время смотрите на телефон.", "secret": "Вы знали о поддельных отчётах, но молчали.", "knows": ["Аркадий собирался разоблачить Веру.", "В отчётах есть подделки."], "task": {"title": "Грязные цифры", "text": "Передайте детективу мотив Веры, но не признайтесь сразу, что скрывали подделку.", "success": "Мотив Веры раскрыт."}, "investigations": {"kitchen": {"fact": "F6", "text": "В папке на столе торчит отчёт с поддельными суммами по рекламе."}, "control": {"fact": null, "text": "Техника вам не поддаётся. Толку ноль."}}}, {"id": "mikhail", "name": "Михаил Рудин", "kind": "witness", "icon": "☕", "title": "Свидетель", "intro": "Вы работаете администратором и носили кофе в студию. Вы видели, как Вера ставила стакан воды Аркадию и слишком долго задержалась рядом. Тогда это казалось заботой. Теперь — пугающей деталью.", "speech": "Простым языком, осторожно. Боитесь ошибиться.", "goal": "Рассказать, что видели, но не выглядеть обвинителем.", "motive": "Я никого не хотел убивать.", "alibi": "Я был на кухне-буфете и мыл кружки.", "trait": "Вы вытираете руки о одежду.", "secret": "Вы забыли закрыть аптечку на кухне.", "knows": ["Вера носила стакан Аркадию.", "На кухне аптечка была открыта."], "task": {"title": "Стакан воды", "text": "Сообщите детективу про стакан и аптечку.", "success": "Детектив узнал про стакан/аптечку."}, "investigations": {"kitchen": {"fact": "F1", "text": "В аптечке беспорядок, упаковки перепутаны. Кто-то рылся в лекарствах."}, "green": {"fact": "F5", "text": "На стакане видны следы порошка и отпечатки."}}}, {"id": "sonya", "name": "Соня Белова", "kind": "witness", "icon": "📰", "title": "Свидетель", "intro": "Вы стажёр и мечтали о карьере на радио. Аркадий был строгим, но справедливым. Перед эфиром вы слышали его разговор с Верой: он говорил о «последнем шансе». Вы не поняли всего, но почувствовали угрозу.", "speech": "Тихо, взволнованно, с паузами.", "goal": "Помочь расследованию, несмотря на страх.", "motive": "Я боялась потерять стажировку.", "alibi": "Я бегала за сценариями между студией и коридором.", "trait": "Вы говорите очень быстро, когда нервничаете.", "secret": "Вы слышали ссору, но не сразу рассказали.", "knows": ["Аркадий угрожал Вере разоблачением.", "Вера нервничала перед эфиром."], "task": {"title": "Случайный свидетель", "text": "Расскажите детективу о ссоре до эфира.", "success": "Вы сообщили о ссоре Веры и Аркадия."}, "investigations": {"studio": {"fact": "F2", "text": "Вы вспоминаете слова Аркадия: «После эфира все узнают правду о твоих цифрах»."}, "hall": {"fact": null, "text": "В коридоре только плакаты и провода."}}}], "accusation": {"killer_id": "vera", "min_real_facts": 2, "required_all": ["F1"], "required_any": ["F2", "F3"]}, "endings": {"detective_wins": {"title": "Убийца найдена", "text": "Подмена таблеток, доступ к гримёрке и мотив-компромат указывают на Веру. Эфир закончился правдой.", "winner": "detective"}, "detective_unproven": {"title": "Подозрение без доказательств", "text": "Версия против Веры звучала убедительно, но доказательств не хватило.", "winner": "killer"}, "detective_wrong": {"title": "Не тот человек", "text": "Вы обвинили невиновного, а Вера успела уничтожить следы.", "winner": "killer"}, "time_out": {"title": "Время вышло", "text": "Эфир оборвался, а убийца растворился в ночном городе.", "winner": "killer"}}},
+    const DETECTIVE_SCENARIOS = {
+  "detective_dinner": {
+    "id":"detective_dinner","difficulty":2,"title":"Последний ужин",
+    "prologue":"В старом особняке прошёл семейный ужин. Когда гости разошлись по комнатам, хозяин дома был найден без сознания в кабинете. Двери были закрыты, а кто-то из пятерых явно что-то скрывает. У вас мало времени, чтобы понять, кто виноват.",
+    "truth":"Виновница — племянница Лиза. Она подмешала хозяину сильнодействующее средство в бокал во время ужина, чтобы заполучить доступ к сейфу и документам на наследство. Её выдали следы порошка, нервное алиби и мотив наследства.",
+    "rooms":{
+      "lounge":{"real":"Гостиная","game":"Гостиная","desc":"Место ужина. На столе остались бокалы и следы спешки.","empty":"На столе только пустые бокалы. Полезных улик нет."},
+      "kitchen":{"real":"Кухня","game":"Кухня","desc":"Здесь готовили ужин и разливали напитки.","empty":"На кухне пахнет едой, но ничего подозрительного."},
+      "bedroom":{"real":"Спальня","game":"Кабинет/спальня","desc":"Комната хозяина, где он был найден.","empty":"В комнате тихо, но явных улик не видно."},
+      "storage":{"real":"Кладовая","game":"Кладовая","desc":"Тут хранятся лекарства, посуда и мелочи.","empty":"В кладовой пыль и старые коробки. Ничего важного."},
+      "corridor":{"real":"Коридор","game":"Коридор","desc":"Проход между комнатами, где можно было кого-то заметить.","empty":"В коридоре пусто."}
+    },
+    "facts":{
+      "F1":{"title":"След порошка","text":"На салфетке рядом с бокалом хозяина заметны следы белого порошка."},
+      "F2":{"title":"Мотив наследства","text":"Лиза спорила с хозяином из-за документов и наследства перед ужином."},
+      "F3":{"title":"Ложное алиби","text":"Лиза сказала, что не выходила из гостиной, но её видели у кладовой."},
+      "F4":{"title":"Открытая кладовая","text":"Кладовая с лекарствами была открыта, хотя обычно её держали закрытой."},
+      "F5":{"title":"Пятно на рукаве","text":"На рукаве Лизы заметно светлое пятно, похожее на порошок."},
+      "F6":{"title":"Показания свидетеля","text":"Друг семьи видел, как Лиза торопливо убирала что-то в карман."}
+    },
+    "roles":[
+      {"id":"liza","name":"Племянница Лиза","kind":"killer","icon":"🕯️","title":"Убийца",
+       "intro":"Вы приехали на ужин с улыбкой, но внутри кипели. Хозяин обещал помочь, а потом отказал и пригрозил лишить вас наследства. Во время суеты на кухне вы подмешали ему средство в напиток. Теперь главное — выглядеть shocked и направить подозрения на других.",
+       "speech":"Эмоционально, но старайтесь быстро брать себя в руки. Говорите, что вам больно это обсуждать.",
+       "goal":"Скрыть свою вину и убедить остальных, что виноват кто-то другой.",
+       "motive":"Меня хотели лишить наследства и выставить из семьи.",
+       "alibi":"Я почти весь вечер была в гостиной и только помогала подавать блюда.",
+       "trait":"Когда нервничаете, теребите рукав или украшение.",
+       "secret":"Вы были у кладовой и трогали бокал хозяина.",
+       "knows":["В кладовой лежали лекарства/порошки.","Хозяин собирался изменить бумаги о наследстве."],
+       "task":{"title":"Отвести подозрение","text":"До конца игры убедите хотя бы одного игрока, что виноват повар или друг семьи.","success":"Вы отвели подозрение и не были разоблачены."},
+       "investigations":{"kitchen":{"fact":"F1","text":"На салфетке у бокала есть след порошка — это опасно для вас."},"storage":{"fact":"F4","text":"Кладовая открыта. Кто-то явно искал здесь нужное средство."}}},
+      {"id":"detective_sokolov","name":"Детектив Соколов","kind":"detective","icon":"🔍","title":"Детектив",
+       "intro":"Вы приехали на ужин как знакомый семьи, но привычка замечать детали не выключается. Слишком много нервных взглядов, слишком много пауз. Когда хозяину стало плохо, вы сразу поняли: это не случайность.",
+       "speech":"Спокойно, короткими вопросами. Сравнивайте время, места и мотивы.",
+       "goal":"Найти виновного и собрать достаточно улик для обвинения.",
+       "motive":"Я хочу понять, что произошло на самом деле.",
+       "alibi":"Я ходил между гостиной и коридором, наблюдая за гостями.",
+       "trait":"Вы внимательно смотрите на руки и реакции людей.",
+       "secret":null,"knows":[],"task":{"title":"Собрать улики","text":"Опросите всех игроков и найдите противоречие в алиби.","success":"Вы собрали показания и нашли ключевое противоречие."},
+       "notebook":["F1","F2","F3","F4","F5","F6"],
+       "investigations":{"corridor":{"fact":"F3","text":"В коридоре кто-то видел, как Лиза шла не в гостиную, а к кладовой."},"bedroom":{"fact":"F1","text":"Рядом с местом, где нашли хозяина, остались следы порошка."}}},
+      {"id":"cook","name":"Повар Артур","kind":"witness","icon":"🍲","title":"Свидетель",
+       "intro":"Вы готовили ужин и точно знаете, что еда была в порядке. Но когда началась суета, гости сами лезли к напиткам. Вы видели, как Лиза нервничала и слишком быстро забрала бокал. Вам не хочется проблем, но правда важнее.",
+       "speech":"Прямо, по делу, иногда раздражённо. Вы защищаете свою работу.",
+       "goal":"Снять подозрение с себя и рассказать, что видели на кухне.",
+       "motive":"Я не хотел вредить хозяину — я просто работал.",
+       "alibi":"Я почти всё время был на кухне и убирал посуду.",
+       "trait":"Вы машинально вытираете руки полотенцем.",
+       "secret":"Вы отлучались на пару минут и оставили напитки без присмотра.",
+       "knows":["Лиза подходила к напиткам.","Кладовая была открыта во время ужина."],
+       "task":{"title":"Чистая кухня","text":"Скажите детективу, что видели Лизу у напитков/кладовой.","success":"Вы передали важную улику."},
+       "investigations":{"kitchen":{"fact":"F6","text":"Вы вспоминаете: Лиза торопливо убирала что-то в карман возле стола с напитками."},"storage":{"fact":"F4","text":"Кладовая открыта, хотя вы её закрывали."}}},
+      {"id":"friend","name":"Друг семьи Марк","kind":"witness","icon":"🥂","title":"Свидетель",
+       "intro":"Вы давно знаете эту семью и слышали их споры о деньгах. Сегодня Лиза выглядела особенно напряжённой. После ужина вы заметили на её рукаве странное светлое пятно. Возможно, это мелочь. А возможно — нет.",
+       "speech":"Дружелюбно, но осторожно. Не любите обвинять без причины.",
+       "goal":"Поделиться наблюдениями и помочь разобраться.",
+       "motive":"Мне неприятно подозревать друзей, но я хочу правду.",
+       "alibi":"Я был в гостиной и разговаривал с хозяином до инцидента.",
+       "trait":"Вы часто начинаете фразы со «может, это не важно, но…».",
+       "secret":"Вы знали о споре из-за наследства, но не хотел вмешиваться.",
+       "knows":["Лиза спорила с хозяином о наследстве.","На рукаве Лизы было пятно."],
+       "task":{"title":"Неловкое наблюдение","text":"Расскажите детективу о мотиве или пятне на рукаве.","success":"Вы дали детективу полезную зацепку."},
+       "investigations":{"lounge":{"fact":"F2","text":"За ужином Лиза резко спорила с хозяином о документах и наследстве."},"corridor":{"fact":"F5","text":"При свете в коридоре видно светлое пятно на рукаве Лизы."}}},
+      {"id":"medic","name":"Врач Елена","kind":"witness","icon":"🩺","title":"Свидетель",
+       "intro":"Вы сидели рядом и первой заметили, что хозяину стало плохо. По симптомам это похоже на воздействие средства, а не на обычное недомогание. Вы не обвиняете вслух, но понимаете: кто-то действовал намеренно.",
+       "speech":"Спокойно и уверенно, как врач. Опирайтесь на факты.",
+       "goal":"Помочь расследованию фактами о состоянии хозяина.",
+       "motive":"Я хотела помочь хозяину, а не навредить.",
+       "alibi":"Я была в гостиной рядом с хозяином.",
+       "trait":"Вы автоматически проверяете пульс и дыхание, когда волнуетесь.",
+       "secret":"Вы видели открытую кладовую, но сначала подумали, что это пустяк.",
+       "knows":["Состояние хозяина похоже на действие средства.","Кладовая была открыта."],
+       "task":{"title":"Медицинский факт","text":"Сообщите детективу, что это похоже на подмешанное средство, и укажите на кладовую.","success":"Детектив получил важный медицинский факт."},
+       "investigations":{"bedroom":{"fact":"F1","text":"Симптомы и следы рядом указывают на подмешанное средство."},"storage":{"fact":"F4","text":"В кладовой не хватает порядка: кто-то явно рылся в средствах."}}}
+    ],
+    "accusation":{"killer_id":"liza","min_real_facts":2,"required_all":["F1"],"required_any":["F2","F3"]},
+    "endings":{
+      "detective_wins":{"title":"Виновная найдена","text":"След порошка, мотив наследства и ложное алиби указали на Лизу.","winner":"detective"},
+      "detective_unproven":{"title":"Подозрение без доказательств","text":"Подозрение было близко, но доказательств не хватило.","winner":"killer"},
+      "detective_wrong":{"title":"Ошибка обвинения","text":"Обвинили невиновного, а Лиза скрыла следы.","winner":"killer"},
+      "time_out":{"title":"Время вышло","text":"Гости разъехались, а правда осталась нераскрытой.","winner":"killer"}
+    }
+  },"detective_castle": {"id": "detective_castle", "difficulty": 3, "title": "Тайна старого замка", "prologue": "Гроза отрезала старый замок от мира. В полночь лорд Блэквуд найден мёртвым в кабинете. Двери были заперты, а среди гостей — тот, кто знал замок слишком хорошо. До рассвета у вас есть время понять, кто убийца.", "truth": "Племянница Элеонора убила лорда Блэквуда, чтобы получить наследство. Она знала о тайном ходе из библиотеки в кабинет, выскользнула туда во время отключения света и ударила лорда тяжёлым подсвечником. После этого вернулась через библиотеку, спрятав перчатку с пятном крови в каминной золе.", "rooms": {"cabinet": {"real": "Спальня", "game": "Кабинет лорда", "desc": "Место преступления. Стол, бумаги, тяжёлый подсвечник.", "empty": "Вы осмотрели кабинет, но полезных улик для себя не нашли."}, "library": {"real": "Гостиная", "game": "Библиотека", "desc": "Старинные книги и портреты. Здесь пахнет пылью и воском.", "empty": "Книги молчат. Ничего полезного вам не попалось."}, "kitchen": {"real": "Кухня", "game": "Кухня замка", "desc": "Медная посуда, запах трав и следы суеты.", "empty": "На кухне только грязная посуда и чужие разговоры."}, "hall": {"real": "Коридор", "game": "Холл", "desc": "Главный вход, лестница и тени от свечей.", "empty": "В холле пусто и скользко от дождевой воды. Улик нет."}}, "facts": {"F1": {"title": "Тайный ход", "text": "За книжным шкафом в библиотеке есть проход, ведущий прямо в кабинет лорда."}, "F2": {"title": "Мотив наследства", "text": "Лорд собирался изменить завещание и лишить племянницу наследства."}, "F3": {"title": "Перчатка в золе", "text": "В камине библиотеки найдена женская перчатка с тёмным пятном."}, "F4": {"title": "Следы у шкафа", "text": "У книжного шкафа в библиотеке заметны свежие следы и сдвинутая книга."}, "F5": {"title": "Ссора перед смертью", "text": "Незадолго до убийства племянница громко спорила с лордом о деньгах."}, "F6": {"title": "Врач подтвердил время", "text": "Смерть наступила около полуночи, сразу после отключения света."}}, "roles": [{"id": "eleonora", "name": "Племянница Элеонора", "kind": "killer", "icon": "🕯️", "title": "Убийца", "intro": "Вы выросли в этом замке и знали каждый его скрип. Лорд обещал вам будущее, но сегодня вы услышали, что он вычёркивает вас из завещания. После ссоры вы улыбались гостям, но внутри всё кипело. Когда погас свет, вы воспользовались старым проходом из библиотеки — тем, о котором знали только вы.", "speech": "Спокойно, с достоинством, иногда дрожащим голосом. Не оправдывайтесь слишком быстро.", "goal": "Скрыть свою вину и убедить всех, что убийца — кто-то из слуг или гостей.", "motive": "Меня хотели лишить наследства после многих лет ожидания.", "alibi": "Я была в гостиной и пыталась успокоить гостей во время грозы.", "trait": "Когда нервничаете, теребите кольцо на пальце.", "secret": "Вы знали о тайном ходе и использовали его.", "knows": ["Тайный ход ведёт из библиотеки в кабинет.", "В камине библиотеки можно спрятать улику."], "task": {"title": "Отвести подозрение", "text": "До конца игры убедите минимум двоих, что виноват дворецкий или врач, и не будьте обвинены.", "success": "Двое подозревают другого, вас не обвинили."}, "investigations": {"library": {"fact": "F3", "text": "В каминной золе вы видите свою перчатку. Нужно незаметно отвлечь внимание от библиотеки."}, "cabinet": {"fact": "F2", "text": "На столе лежит черновик нового завещания — лорд действительно собирался вас вычеркнуть."}}}, {"id": "inspector", "name": "Инспектор Грей", "kind": "detective", "icon": "🔍", "title": "Детектив", "intro": "Вы оказались в замке случайно, но привычка замечать детали никуда не делась. Ещё до ужина вы почувствовали напряжение между лордом и его племянницей. Когда гроза погасила свет, вы услышал быстрые шаги и тихий скрип мебели. Теперь хозяин замка мёртв, а значит спокойный вечер закончился.", "speech": "Сухо, вежливо, по делу. Задавайте короткие вопросы и ловите противоречия.", "goal": "Найти убийцу и собрать достаточно доказательств для обвинения.", "motive": "Я хочу установить правду.", "alibi": "Я проверял окна в холле во время грозы.", "trait": "Вы записываете мелочи и редко смотрите в глаза первым.", "secret": null, "knows": [], "task": {"title": "Допрос", "text": "Опросите минимум четырёх гостей и найдите противоречие в алиби.", "success": "Опрошено 4+ человек, противоречие найдено."}, "notebook": ["F1", "F2", "F3", "F4", "F5", "F6"], "investigations": {"library": {"fact": "F1", "text": "За книжным шкафом есть щель и свежие царапины. Здесь скрыт проход."}, "cabinet": {"fact": "F6", "text": "По следам на полу видно: убийца вошёл не через дверь, а изнутри комнаты."}}}, {"id": "butler", "name": "Дворецкий Джеймс", "kind": "witness", "icon": "🕴️", "title": "Свидетель", "intro": "Вы служите в замке двадцать лет и знаете привычки лорда лучше всех. В последнее время он стал подозрительным и часто прятал бумаги. Сегодня вы видели, как племянница выходила из библиотеки бледной и злой. Вы не убийца, но боитесь, что вас обвинят первым.", "speech": "Очень вежливо, чуть дрожа: «Сэр», «мэм», «позвольте пояснить».", "goal": "Снять с себя подозрения и помочь найти настоящего убийцу.", "motive": "Лорд угрожал уволить меня без рекомендаций.", "alibi": "Я относил чай в холл и проверял свечи.", "trait": "Вы поправляете манжеты, когда нервничаете.", "secret": "Вы подслушивали разговоры лорда о завещании.", "knows": ["Племянница спорила с лордом перед смертью.", "В библиотеке недавно двигали шкаф."], "task": {"title": "Чистая репутация", "text": "Расскажите детективу о ссоре в библиотеке, но не признавайтесь, что подслушивали.", "success": "Вы передали важную информацию и не стали главным подозреваемым."}, "investigations": {"library": {"fact": "F4", "text": "У шкафа сдвинута книга и видны свежие следы. Кто-то спешил."}, "hall": {"fact": null, "text": "В холле только мокрые следы от дождя. Ничего важного."}}}, {"id": "doctor", "name": "Врач Харпер", "kind": "witness", "icon": "🩺", "title": "Свидетель", "intro": "Лорд пригласил вас из-за слабого сердца. Вы приехали помочь, но теперь должны объяснять смерть. Вы осмотрели тело и поняли: удар был нанесён быстро и точно. Это не несчастный случай. Вас мучает чувство вины, что вы не уберегли пациента.", "speech": "Спокойно, профессионально, иногда слишком подробно.", "goal": "Помочь расследованию фактами о смерти.", "motive": "Я не хотел смерти лорда, я был его врачом.", "alibi": "Я собирал сумку в своей комнате после осмотра.", "trait": "Вы смотрите на руки собеседника, будто ищете симптомы.", "secret": "Вы дали лорду сильное успокоительное и боитесь, что это всплывёт.", "knows": ["Смерть наступила около полуночи.", "Удар нанесён тяжёлым предметом."], "task": {"title": "Медицинский факт", "text": "Сообщите детективу точное время смерти и убедите его осмотреть кабинет.", "success": "Детектив получил от вас ключевой медицинский факт."}, "investigations": {"cabinet": {"fact": "F6", "text": "Рана и поза тела говорят: смерть наступила около полуночи, сразу после отключения света."}, "kitchen": {"fact": null, "text": "На кухне нет ничего, связанного с причиной смерти."}}}, {"id": "maid", "name": "Горничная Мэри", "kind": "witness", "icon": "🧺", "title": "Свидетель", "intro": "Вы разносили полотенца и слышали больше, чем хотели. Вечером племянница кричала на лорда из-за денег. Позже вы видели, как она быстро шла из библиотеки к лестнице. Вы боитесь говорить прямо — в этом доме легко стать виноватой.", "speech": "Тихо, сбивчиво, но честно. Часто начинаете с «я не хотела подслушивать…».", "goal": "Передать то, что видели, и не стать подозреваемой.", "motive": "Мне было страшно, но я не желала лорду смерти.", "alibi": "Я убирала в коридоре у лестницы.", "trait": "Вы комкаете фартук, когда волнуетесь.", "secret": "Вы подслушали ссору о наследстве.", "knows": ["Племянница громко спорила с лордом.", "После грохота она спешила из библиотеки."], "task": {"title": "Неловкое признание", "text": "Намекните детективу на ссору и путь через библиотеку, не называя себя подслушивающей напрямую.", "success": "Детектив узнал о ссоре и библиотеке."}, "investigations": {"hall": {"fact": "F5", "text": "Из холла было слышно, как племянница кричала: «Вы не смеете меня вычеркнуть!»"}, "kitchen": {"fact": null, "text": "На кухне вы только мешали бы повару. Ничего полезного."}}}, {"id": "countess", "name": "Графиня Ларина", "kind": "witness", "icon": "💎", "title": "Свидетель", "intro": "Вы приехали в замок по приглашению лорда и надеялись на спокойный вечер. Вместо этого — гроза, крики и смерть. Вы заметили, как племянница слишком внимательно смотрела на старые портреты в библиотеке, будто искала что-то знакомое. Вы не знаете замок, но чувствуете ложь.", "speech": "Холодно, слегка свысока. Не любите, когда вам задают личные вопросы.", "goal": "Защитить свою репутацию и указать на странное поведение племянницы.", "motive": "Лорд был мне неприятен, но убийство мне не нужно.", "alibi": "Я сидела в гостиной с бокалом вина.", "trait": "Вы делаете паузу перед каждым ответом.", "secret": "Вы приехали просить у лорда деньги в долг.", "knows": ["Племянница знала замок лучше всех.", "В библиотеке она вела себя подозрительно спокойно."], "task": {"title": "Светский наблюдатель", "text": "Публично намекните на странное поведение племянницы и расскажите это детективу.", "success": "Вы бросили тень подозрения на настоящую убийцу."}, "investigations": {"library": {"fact": "F4", "text": "Один из портретов у шкафа выглядит сдвинутым, а пол рядом натёрт. Здесь есть секрет."}, "cabinet": {"fact": null, "text": "В кабинет вас не пускали. Вы видите только хаос."}}}], "accusation": {"killer_id": "eleonora", "min_real_facts": 2, "required_all": ["F1"], "required_any": ["F2", "F3"]}, "endings": {"detective_wins": {"title": "Убийца найдена", "text": "Тайный ход, мотив наследства и перчатка в золе сложились в одну картину. Племянница призналась.", "winner": "detective"}, "detective_unproven": {"title": "Подозрение без доказательств", "text": "Вы указали на племянницу, но не смогли доказать, как она попала в кабинет.", "winner": "killer"}, "detective_wrong": {"title": "Не тот человек", "text": "Обвинение пало на невиновного, а настоящая убийца дождалась рассвета.", "winner": "killer"}, "time_out": {"title": "Время вышло", "text": "Гроза закончилась раньше, чем расследование. Убийца ушла вместе со всеми.", "winner": "killer"}}}, "detective_radio": {"id": "detective_radio", "difficulty": 3, "title": "Последний эфир", "prologue": "Ночью на радиостанции «Голос города» во время прямого эфира погиб ведущий Аркадий Вольский. Двери студии были закрыты, а в эфир ушла странная пауза. Кто-то в этой комнате хотел, чтобы голос Аркадия смолк навсегда.", "truth": "Вера, соведущая, подменила таблетки Аркадия на яд и подстроила всё так, будто ему стало плохо прямо в эфире. Мотив — компромат: Аркадий узнал о её махинациях и собирался рассказать после программы. Она использовала доступ к гримёрке и стакану воды ведущего.", "rooms": {"studio": {"real": "Гостиная", "game": "Студия эфира", "desc": "Микрофоны, пульт и красная лампа ON AIR.", "empty": "В студии всё на виду, но нужной улики здесь нет."}, "control": {"real": "Коридор", "game": "Аппаратная", "desc": "Провода, записи эфира и панель управления.", "empty": "Аппаратная гудит, но ничего полезного для вас здесь нет."}, "green": {"real": "Спальня", "game": "Гримёрка", "desc": "Стол с косметикой, кружки, личные вещи ведущих.", "empty": "В гримёрке только пудра и пустые стаканы."}, "kitchen": {"real": "Кухня", "game": "Кухня-буфет", "desc": "Кофе, чай, аптечка и вода для сотрудников.", "empty": "На кухне обычная суета. Для вас тут ничего важного."}}, "facts": {"F1": {"title": "Подмененные таблетки", "text": "В упаковке Аркадия таблетки выглядят иначе и пахнут миндалём."}, "F2": {"title": "Мотив-компромат", "text": "Аркадий готовил разоблачение махинаций Веры и сказал ей об этом до эфира."}, "F3": {"title": "Доступ к гримёрке", "text": "Вера заходила в гримёрку одна за 10 минут до эфира."}, "F4": {"title": "Запись паузы", "text": "На записи слышно, как кто-то вошёл в студию прямо перед тем, как Аркадию стало плохо."}, "F5": {"title": "Стакан воды", "text": "На стакане Аркадия отпечатки Веры и след порошка."}, "F6": {"title": "Фальшивый отчёт", "text": "В документах Веры найдены поддельные суммы по рекламе."}}, "roles": [{"id": "vera", "name": "Вера Лисицына", "kind": "killer", "icon": "🎙️", "title": "Убийца", "intro": "Вы вели вечерний эфир вместе с Аркадием и улыбались слушателям так, будто всё идеально. Но Аркадий нашёл ваши поддельные отчёты и дал выбор: признание или прямой эфир-разоблачение. Вы выбрали третий вариант. Перед программой вы зашли в гримёрку и подменили таблетки.", "speech": "Уверенно, профессионально, с лёгкой улыбкой. Переводите разговор на других.", "goal": "Скрыть убийство и выставить виновным техника или продюсера.", "motive": "Аркадий собирался разрушить мою карьеру и жизнь.", "alibi": "Я была в студии и готовилась к эфиру.", "trait": "Вы поправляете наушники, даже когда их нет.", "secret": "Вы подменили таблетки и трогали стакан Аркадия.", "knows": ["В гримёрке остался след от подмены.", "Аркадий знал о махинациях."], "task": {"title": "Чистый эфир", "text": "Убедите двоих, что виноват техник Павел или продюсер Лидия.", "success": "Подозрение ушло на других, вас не обвинили."}, "investigations": {"green": {"fact": "F5", "text": "На стакане ваши отпечатки. Нужно срочно переключить внимание."}, "kitchen": {"fact": "F1", "text": "Вы узнаёте упаковку: таблетки подменены, и это заметно."}}}, {"id": "oleg", "name": "Олег Сомов", "kind": "detective", "icon": "🔍", "title": "Детектив", "intro": "Вы пришли на эфир как приглашённый эксперт по криминальным историям. Ирония судьбы: преступление случилось у вас на глазах. Когда Аркадий схватился за горло, вы сразу поняли — это не случайность. В студии мало людей, а значит правда близко.", "speech": "Спокойно, наблюдательно. Любите уточнять время и детали.", "goal": "Найти убийцу и доказать умысел.", "motive": "Я хочу докопаться до правды.", "alibi": "Я сидел в аппаратной и слушал эфир.", "trait": "Вы запоминаете времена до минуты.", "secret": null, "knows": [], "task": {"title": "Хронометраж", "text": "Опросите минимум четырёх сотрудников и восстановите, кто где был за 10 минут до эфира.", "success": "Опрошено 4+ человек, цепочка времени собрана."}, "notebook": ["F1", "F2", "F3", "F4", "F5", "F6"], "investigations": {"control": {"fact": "F4", "text": "На записи слышны шаги и дверь перед инцидентом. Кто-то входил в студию."}, "green": {"fact": "F3", "text": "По графику и словам сотрудников: Вера была в гримёрке одна."}}}, {"id": "pavel", "name": "Павел Громов", "kind": "witness", "icon": "🎚️", "title": "Свидетель (техник)", "intro": "Вы отвечаете за звук и знаете, что в эфире не бывает случайных пауз. Сегодня вы слышали странный шум и видел, как Вера нервно ходила у гримёрки. Вам неприятно подозревать коллегу, но факты — упрямая вещь.", "speech": "Прямо, немного резко. Говорите техническими словами.", "goal": "Помочь детективу и снять подозрение с себя.", "motive": "Аркадий часто кричал на меня, но я не убийца.", "alibi": "Я был в аппаратной у пульта.", "trait": "Вы щёлкаете ручкой, когда злитесь.", "secret": "Вы ушли с поста на минуту покурить.", "knows": ["Вера заходила в гримёрку перед эфиром.", "Запись паузы можно проверить."], "task": {"title": "Запись эфира", "text": "Покажите детективу улику из аппаратной и объясните паузу в эфире.", "success": "Детектив получил запись/улику из аппаратной."}, "investigations": {"control": {"fact": "F4", "text": "На ленте слышно: дверь, шаги, затем сбой дыхания Аркадия."}, "studio": {"fact": null, "text": "В студии только провода и микрофоны. Ничего нового."}}}, {"id": "lidiya", "name": "Лидия Маркова", "kind": "witness", "icon": "📋", "title": "Свидетель (продюсер)", "intro": "Вы держали радиостанцию на себе и закрывали глаза на мелкие странности. Но сегодня Аркадий сказал, что в отчётах Веры дыра на крупную сумму. Вы видели эти бумаги и испугались скандала. Теперь скандал стал смертельным.", "speech": "Деловито, быстро, чуть раздражённо.", "goal": "Сохранить репутацию станции и передать документы детективу.", "motive": "Скандал мог уничтожить станцию.", "alibi": "Я была в коридоре и звонила спонсору.", "trait": "Вы всё время смотрите на телефон.", "secret": "Вы знали о поддельных отчётах, но молчали.", "knows": ["Аркадий собирался разоблачить Веру.", "В отчётах есть подделки."], "task": {"title": "Грязные цифры", "text": "Передайте детективу мотив Веры, но не признайтесь сразу, что скрывали подделку.", "success": "Мотив Веры раскрыт."}, "investigations": {"kitchen": {"fact": "F6", "text": "В папке на столе торчит отчёт с поддельными суммами по рекламе."}, "control": {"fact": null, "text": "Техника вам не поддаётся. Толку ноль."}}}, {"id": "mikhail", "name": "Михаил Рудин", "kind": "witness", "icon": "☕", "title": "Свидетель", "intro": "Вы работаете администратором и носили кофе в студию. Вы видели, как Вера ставила стакан воды Аркадию и слишком долго задержалась рядом. Тогда это казалось заботой. Теперь — пугающей деталью.", "speech": "Простым языком, осторожно. Боитесь ошибиться.", "goal": "Рассказать, что видели, но не выглядеть обвинителем.", "motive": "Я никого не хотел убивать.", "alibi": "Я был на кухне-буфете и мыл кружки.", "trait": "Вы вытираете руки о одежду.", "secret": "Вы забыли закрыть аптечку на кухне.", "knows": ["Вера носила стакан Аркадию.", "На кухне аптечка была открыта."], "task": {"title": "Стакан воды", "text": "Сообщите детективу про стакан и аптечку.", "success": "Детектив узнал про стакан/аптечку."}, "investigations": {"kitchen": {"fact": "F1", "text": "В аптечке беспорядок, упаковки перепутаны. Кто-то рылся в лекарствах."}, "green": {"fact": "F5", "text": "На стакане видны следы порошка и отпечатки."}}}, {"id": "sonya", "name": "Соня Белова", "kind": "witness", "icon": "📰", "title": "Свидетель", "intro": "Вы стажёр и мечтали о карьере на радио. Аркадий был строгим, но справедливым. Перед эфиром вы слышали его разговор с Верой: он говорил о «последнем шансе». Вы не поняли всего, но почувствовали угрозу.", "speech": "Тихо, взволнованно, с паузами.", "goal": "Помочь расследованию, несмотря на страх.", "motive": "Я боялась потерять стажировку.", "alibi": "Я бегала за сценариями между студией и коридором.", "trait": "Вы говорите очень быстро, когда нервничаете.", "secret": "Вы слышали ссору, но не сразу рассказали.", "knows": ["Аркадий угрожал Вере разоблачением.", "Вера нервничала перед эфиром."], "task": {"title": "Случайный свидетель", "text": "Расскажите детективу о ссоре до эфира.", "success": "Вы сообщили о ссоре Веры и Аркадия."}, "investigations": {"studio": {"fact": "F2", "text": "Вы вспоминаете слова Аркадия: «После эфира все узнают правду о твоих цифрах»."}, "hall": {"fact": null, "text": "В коридоре только плакаты и провода."}}}], "accusation": {"killer_id": "vera", "min_real_facts": 2, "required_all": ["F1"], "required_any": ["F2", "F3"]}, "endings": {"detective_wins": {"title": "Убийца найдена", "text": "Подмена таблеток, доступ к гримёрке и мотив-компромат указывают на Веру. Эфир закончился правдой.", "winner": "detective"}, "detective_unproven": {"title": "Подозрение без доказательств", "text": "Версия против Веры звучала убедительно, но доказательств не хватило.", "winner": "killer"}, "detective_wrong": {"title": "Не тот человек", "text": "Вы обвинили невиновного, а Вера успела уничтожить следы.", "winner": "killer"}, "time_out": {"title": "Время вышло", "text": "Эфир оборвался, а убийца растворился в ночном городе.", "winner": "killer"}}},
   "detective_cyber": {"id": "detective_cyber", "difficulty": 4, "title": "Сбой в системе", "prologue": "В IT-офисе «НоваТек» ночью отключился свет. После перезагрузки серверов генеральный директор Артём Соколов найден мёртвым у серверной. Кто-то использовал хаос, чтобы скрыть преступление и стереть следы.", "truth": "Программист Денис Волков убил директора, потому что тот нашёл утечку данных и собирался передать дело в полицию. Во время аварийного отключения Денис проник в серверную, ударил директора и попытался стереть логи. Ошибка в системе резервного копирования сохранила часть следов.", "rooms": {"server": {"real": "Спальня", "game": "Серверная", "desc": "Стойки серверов, мигающие лампы, жар от оборудования.", "empty": "Серверы шумят, но полезных следов для вас нет."}, "office": {"real": "Гостиная", "game": "Опенспейс", "desc": "Столы, мониторы, кружки и пропуска.", "empty": "В опенспейсе только чужие кружки и бумаги."}, "kitchen": {"real": "Кухня", "game": "Кухня-брейк", "desc": "Кофемашина, холодильник, разговоры у кулера.", "empty": "Кофе остыл. Ничего полезного."}, "security": {"real": "Коридор", "game": "Пост охраны", "desc": "Журналы доступа, камеры, ключ-карты.", "empty": "На посту только журналы и скука. Ничего для вас."}}, "facts": {"F1": {"title": "Логи доступа", "text": "Ключ-карта Дениса открывала серверную во время отключения света."}, "F2": {"title": "Мотив утечки", "text": "Директор нашёл утечку данных и готовил увольнение и полицию для Дениса."}, "F3": {"title": "Неудачное удаление", "text": "Кто-то пытался стереть логи, но резервная копия сохранила часть действий."}, "F4": {"title": "След на клавиатуре", "text": "На клавиатуре в серверной след свежей царапины от браслета Дениса."}, "F5": {"title": "Ссора перед аварией", "text": "HR слышала, как директор кричал на Дениса за час до смерти."}, "F6": {"title": "Фальшивый алиби", "text": "Денис сказал, что был на кухне, но кофе он не покупал и камера его там не видела."}}, "roles": [{"id": "denis", "name": "Денис Волков", "kind": "killer", "icon": "💻", "title": "Убийца", "intro": "Вы были лучшим программистом компании, пока директор не нашёл вашу утечку данных. Он вызвал вас «на разговор» и намекнул на полицию. Когда офис погрузился в темноту из-за аварии, вы поняли, что это шанс. Вы знали серверную как свои пять пальцев.", "speech": "Спокойно, умно, немного снисходительно. Уходите в технические детали.", "goal": "Скрыть убийство и свалить всё на сбой системы или другого сотрудника.", "motive": "Директор собирался сдать меня за утечку данных.", "alibi": "Я был на кухне и ждал, когда включат свет.", "trait": "Вы барабаните пальцами, будто печатаете код.", "secret": "Вы удаляли логи и были в серверной.", "knows": ["Резервная копия могла сохранить логи.", "У директора были доказательства утечки."], "task": {"title": "Чистый лог", "text": "Убедите двоих, что виновата уборщица или стажёр, и не будьте обвинены.", "success": "Подозрение ушло на других, вас не обвинили."}, "investigations": {"server": {"fact": "F3", "text": "Удаление логов прошло не полностью — резервная копия всё ещё существует."}, "security": {"fact": "F1", "text": "На посту можно увидеть журнал доступа. Ваша карта светится лишний раз."}}}, {"id": "anna", "name": "Анна Крылова", "kind": "detective", "icon": "🔍", "title": "Детектив", "intro": "Вы специалист по безопасности и пришли ночью проверить систему после тревоги. Вместо отчёта получили труп директора. Для вас это не хаос, а набор следов: доступы, камеры, логи, время. Кто-то думал, что техника всё спрячет. Ошибка.", "speech": "Чётко, спокойно, с вопросами по фактам и времени.", "goal": "Найти убийцу через цифровые и реальные следы.", "motive": "Я хочу понять, кто устроил это внутри компании.", "alibi": "Я приехала после тревоги и сразу пошла к посту охраны.", "trait": "Вы фиксируете всё в заметках.", "secret": null, "knows": [], "task": {"title": "Аудит доступа", "text": "Опросите минимум четырёх сотрудников и найдите ложное алиби.", "success": "Опрошено 4+ человек, ложь найдена."}, "notebook": ["F1", "F2", "F3", "F4", "F5", "F6"], "investigations": {"security": {"fact": "F1", "text": "Журнал доступа: ключ-карта Дениса открывала серверную во время аварии."}, "server": {"fact": "F3", "text": "Логи пытались стереть, но резервная копия сохранила след."}}}, {"id": "lena_hr", "name": "Лена Орлова", "kind": "witness", "icon": "📁", "title": "Свидетель", "intro": "Вы из HR и знали, что вечер закончится скандалом. Директор был в ярости из-за утечки и обещал уволить Дениса. Вы слышали их ссору и видели, как Денис вышел бледный и злой. Вам страшно, но молчать хуже.", "speech": "Сдержанно, по-человечески, стараясь быть справедливой.", "goal": "Передать детективу мотив и ссору.", "motive": "Я хотела предотвратить конфликт, но опоздала.", "alibi": "Я собирала бумаги в опенспейсе.", "trait": "Вы нервно поправляете бейдж.", "secret": "Вы знали о жалобах на директора и боялись огласки.", "knows": ["Директор собирался уволить Дениса.", "Денис спорил с директором перед аварией."], "task": {"title": "Отчёт HR", "text": "Расскажите детективу о ссоре и мотиве утечки.", "success": "Детектив узнал мотив Дениса."}, "investigations": {"office": {"fact": "F5", "text": "Вы вспоминаете ссору: директор кричал на Дениса о полиции и утечке."}, "kitchen": {"fact": "F6", "text": "Вы не видели Дениса на кухне, хотя он так говорит."}}}, {"id": "intern", "name": "Стажёр Миша", "kind": "witness", "icon": "🧢", "title": "Свидетель", "intro": "Вы всего третий месяц в компании и просто хотели пережить ночную смену. Когда свет погас, вы испугались и побежали за помощью. Вы видели, как Денис шёл в сторону серверной с ноутбуком. Вам кажется, что это важно.", "speech": "Быстро, сбивчиво, с лишними деталями.", "goal": "Рассказать, что видел, и не попасть под подозрение.", "motive": "Я просто хотел работать здесь дальше.", "alibi": "Я искал фонарик в опенспейсе.", "trait": "Вы говорите «типа» и «короче».", "secret": "Вы случайно удалили тестовую папку и боитесь увольнения.", "knows": ["Денис шёл к серверной во время отключения.", "У него был ноутбук."], "task": {"title": "Неловкий свидетель", "text": "Скажите детективу, кого видели у серверной.", "success": "Детектив получил свидетельство против Дениса."}, "investigations": {"office": {"fact": "F4", "text": "На столе у серверной двери лежит браслет-ремешок, похожий на Денисов."}, "security": {"fact": null, "text": "Камеры вас пугают, но сами по себе ничего не дают."}}}, {"id": "cleaner", "name": "Уборщица Тамара", "kind": "witness", "icon": "🧹", "title": "Свидетель", "intro": "Вы убирали офис, когда всё началось. Вас часто не замечают, и именно поэтому вы многое видите. Денис прошёл мимо вас и даже не посмотрел, хотя обычно здоровается. Он торопился и прятал руки.", "speech": "Просто и прямо, иногда обидчиво.", "goal": "Снять с себя подозрения и рассказать правду.", "motive": "Мне не нужен этот хаос, я просто работаю.", "alibi": "Я мыла пол в коридоре у поста охраны.", "trait": "Вы крепко сжимаете швабру, когда нервничаете.", "secret": "Вы слышали часть ссоры, но не хотели вмешиваться.", "knows": ["Денис торопился к серверной.", "Директор был зол на него."], "task": {"title": "Невидимка", "text": "Передайте детективу, что видели Дениса у серверной, и не дайте себя обвинить.", "success": "Вы дали показания и сняли с себя подозрение."}, "investigations": {"security": {"fact": "F1", "text": "Вы видели, как Денис прикладывал карту к двери."}, "kitchen": {"fact": null, "text": "На кухне только грязные кружки."}}}, {"id": "lawyer", "name": "Юрист Кирилл", "kind": "witness", "icon": "⚖️", "title": "Свидетель", "intro": "Вы приехали обсудить договоры и оказались заперты в офисе с трупом. Плохая ночь для юриста. Вы видели документы об утечке на столе директора и поняли: мотив у кого-то был очень сильный. Вы любите факты, а не эмоции.", "speech": "Сухо, формально, осторожно в формулировках.", "goal": "Передать мотив и не стать крайним.", "motive": "Я защищал компанию, а не убивал директора.", "alibi": "Я был в переговорной рядом с опенспейсом.", "trait": "Вы начинаете фразы со «с юридической точки зрения».", "secret": "Вы советовали директору не идти в полицию сразу.", "knows": ["У директора были доказательства утечки.", "Денис был главным подозреваемым по утечке."], "task": {"title": "Документы на столе", "text": "Сообщите детективу о доказательствах утечки.", "success": "Детектив получил юридический мотив."}, "investigations": {"office": {"fact": "F2", "text": "В папке директора лежит отчёт об утечке с именем Дениса."}, "server": {"fact": null, "text": "Вы не разбираетесь в серверах и ничего не понимаете."}}}], "accusation": {"killer_id": "denis", "min_real_facts": 2, "required_all": ["F1"], "required_any": ["F2", "F3"]}, "endings": {"detective_wins": {"title": "Убийца найден", "text": "Ключ-карта, утечка и попытка стереть логи вывели на Дениса. Система сохранила правду.", "winner": "detective"}, "detective_unproven": {"title": "Подозрение без доказательств", "text": "На Дениса всё указывало, но цифровые доказательства не собрали.", "winner": "killer"}, "detective_wrong": {"title": "Не тот человек", "text": "Обвинили невиновного, а Денис успел спрятать следы.", "winner": "killer"}, "time_out": {"title": "Время вышло", "text": "Утро пришло, офис открылся, а убийца скрылся в толпе.", "winner": "killer"}}},
   "detective_mousetrap": {"id": "detective_mousetrap", "difficulty": 2, "title": "Мышеловка", "prologue": "В загородном пансионе «Монксуэлл-мэнор» гостей отрезало снегопадом. Вечером в гостиной находят мёртвым постояльца. Все напуганы, но кто-то из них притворяется лучше остальных.", "truth": "Миссис Бойл убила постояльца, узнав в нём человека из прошлого, разрушившего её жизнь. Она воспользовалась тем, что гости разошлись по комнатам, и ударила его в гостиной. Следы на её шали и пропавшая брошь выдали её.", "rooms": {"lounge": {"real": "Гостиная", "game": "Общая гостиная", "desc": "Камин, кресла и место преступления.", "empty": "В гостиной уже всё затоптали. Ничего полезного."}, "kitchen": {"real": "Кухня", "game": "Кухня пансиона", "desc": "Чайник, ножи, посуда и запах выпечки.", "empty": "На кухне только чай и крошки."}, "bedroom": {"real": "Спальня", "game": "Комнаты постояльцев", "desc": "Личные вещи гостей и чемоданы.", "empty": "В комнатах чужие вещи. Вам тут нечего искать."}, "stairs": {"real": "Коридор", "game": "Лестница и холл", "desc": "Скрипучие ступени и следы на ковре.", "empty": "Скрип ступеней ничего не объясняет."}}, "facts": {"F1": {"title": "Пропавшая брошь", "text": "Брошь миссис Бойл найдена рядом с телом."}, "F2": {"title": "Мотив из прошлого", "text": "Жертва в прошлом разрушила семью Бойл, и она узнала его."}, "F3": {"title": "След на шали", "text": "На шали миссис Бойл пятно, которое она пытается скрыть."}, "F4": {"title": "Слышали шаги", "text": "Молли слышала быстрые шаги миссис Бойл вниз перед криком."}, "F5": {"title": "Пустая гостиная", "text": "В момент убийства в гостиной с жертвой была одна женщина."}, "F6": {"title": "Ложное алиби", "text": "Бойл сказала, что была в комнате, но горничная её там не видела."}}, "roles": [{"id": "boyle", "name": "Миссис Бойл", "kind": "killer", "icon": "🧣", "title": "Убийца", "intro": "Вы приехали в пансион, чтобы переждать непогоду. Но среди гостей оказался человек, которого вы надеялись никогда не увидеть. Он разрушил вашу жизнь много лет назад. Когда вы услышали его голос, прошлое вернулось. Сегодня вы не выдержали.", "speech": "Строго, резко, с осуждением. Любите поучать других.", "goal": "Скрыть убийство и убедить всех, что это сделал кто-то чужой.", "motive": "Жертва разрушила мою семью в прошлом.", "alibi": "Я была у себя в комнате и отдыхала.", "trait": "Вы поправляете шаль, когда нервничаете.", "secret": "Вы были в гостиной и потеряли брошь.", "knows": ["Брошь может вас выдать.", "Кто-то слышал ваши шаги."], "task": {"title": "Строгая маска", "text": "Убедите двоих, что виноват мистер Паравичини, и не будьте обвинены.", "success": "Подозрение ушло на другого, вас не обвинили."}, "investigations": {"lounge": {"fact": "F1", "text": "На полу ваша брошь. Нужно срочно отвлечь внимание."}, "bedroom": {"fact": "F3", "text": "На шали пятно. Вы пытаетесь спрятать его."}}}, {"id": "trotter", "name": "Сержант Троттер", "kind": "detective", "icon": "🔍", "title": "Детектив", "intro": "Вы добрались до пансиона на лыжах сквозь метель. Снаружи — снег, внутри — убийство. Все гости ведут себя странно, но у вас есть опыт: в таких делах важны мелочи. Нужно найти убийцу до того, как метель закончится.", "speech": "По-деловому, чётко, как на допросе.", "goal": "Найти убийцу и собрать доказательства.", "motive": "Это моя работа — найти правду.", "alibi": "Я приехал позже и сразу начал опрос.", "trait": "Вы задаёте вопросы даже когда все молчат.", "secret": null, "knows": [], "task": {"title": "Опрос в пансионе", "text": "Опросите минимум четырёх гостей и найдите ложь в алиби.", "success": "Опрошено 4+ человек, ложь найдена."}, "notebook": ["F1", "F2", "F3", "F4", "F5", "F6"], "investigations": {"stairs": {"fact": "F4", "text": "На лестнице слышимость отличная: шаги вниз были отчётливо слышны."}, "lounge": {"fact": "F1", "text": "Рядом с телом лежит женская брошь. Это важная улика."}}}, {"id": "molly", "name": "Молли Ролстон", "kind": "witness", "icon": "🫖", "title": "Свидетель", "intro": "Вы хозяйка пансиона и хотели, чтобы первый день был идеальным. Вместо этого — метель и убийство. Вы слышали шаги по лестнице и заметили, что миссис Бойл была нервной. Вам страшно, но гости ждут от вас спокойствия.", "speech": "Вежливо, по-хозяйски, но с тревогой.", "goal": "Помочь детективу и защитить гостей.", "motive": "Я не хотела никому зла.", "alibi": "Я была на кухне и готовила чай.", "trait": "Вы начинаете убирать, когда нервничаете.", "secret": "Вы не заперли входную дверь вовремя.", "knows": ["Миссис Бойл спускалась вниз перед криком.", "Бойл выглядела взволнованной."], "task": {"title": "Хозяйка дома", "text": "Передайте детективу, что слышали шаги миссис Бойл.", "success": "Детектив узнал о шагах Бойл."}, "investigations": {"stairs": {"fact": "F4", "text": "Вы точно слышали быстрые шаги миссис Бойл вниз по лестнице."}, "kitchen": {"fact": null, "text": "На кухне всё спокойно."}}}, {"id": "giles", "name": "Джайлс Ролстон", "kind": "witness", "icon": "🗝️", "title": "Свидетель", "intro": "Вы пытались держать всё под контролем, но гости вышли из-под контроля. Вы заметили, что миссис Бойл врала про то, где была. Это может быть мелочью, а может быть ключом. Вы хотите защитить жену и пансион.", "speech": "Нервно, но решительно.", "goal": "Найти ложь в алиби.", "motive": "Я хочу защитить свой дом и жену.", "alibi": "Я проверял окна и двери.", "trait": "Вы говорите громче, когда волнуетесь.", "secret": "Вы сомневались в одном из гостей ещё до приезда.", "knows": ["Бойл сказала, что была в комнате, но это не подтвердилось."], "task": {"title": "Проверка алиби", "text": "Сообщите детективу, что алиби Бойл не подтверждается.", "success": "Ложное алиби вскрыто."}, "investigations": {"bedroom": {"fact": "F6", "text": "Комната Бойл пуста — её там не было в момент убийства."}, "lounge": {"fact": null, "text": "Вы не находите ничего нового."}}}, {"id": "casewell", "name": "Мисс Кейсуэлл", "kind": "witness", "icon": "📚", "title": "Свидетель", "intro": "Вы привыкли держаться отдельно и не любите чужие вопросы. Но вы заметили странную деталь: миссис Бойл что-то прятала в шали. Вам не нравится вмешиваться, однако убийство — слишком далеко.", "speech": "Коротко, холодно, без лишних эмоций.", "goal": "Передать наблюдение детективу.", "motive": "Я не хочу, чтобы меня подозревали.", "alibi": "Я читала в своей комнате.", "trait": "Вы смотрите прямо и долго молчите.", "secret": "Вы скрываете своё прошлое, не связанное с убийством.", "knows": ["У Бойл было пятно на шали.", "Бойл избегала смотреть на жертву."], "task": {"title": "Холодное наблюдение", "text": "Намекните детективу на пятно на шали Бойл.", "success": "Детектив узнал о пятне на шали."}, "investigations": {"lounge": {"fact": "F3", "text": "Вы замечаете на краю шали Бойл тёмное пятно, которое она прикрывает рукой."}, "stairs": {"fact": null, "text": "Слишком темно, ничего не видно."}}}, {"id": "paravicini", "name": "Мистер Паравичини", "kind": "witness", "icon": "🎩", "title": "Свидетель", "intro": "Вы появились в пансионе неожиданно и сразу привлекли подозрения. Это вам даже нравится — пусть смотрят на вас, а не на правду. Вы заметили, что миссис Бойл узнала жертву. Её лицо выдало её раньше слов.", "speech": "Театрально, загадочно, с улыбкой.", "goal": "Снять с себя подозрение и указать на мотив Бойл.", "motive": "Меня подозревают зря, и мне это надоело.", "alibi": "Я грелся у камина в холле.", "trait": "Вы отвечаете загадками, если вас не прижать.", "secret": "Вы приехали под чужой историей, но не убивали.", "knows": ["Бойл узнала жертву.", "У Бойл был личный мотив."], "task": {"title": "Подозрительный гость", "text": "Скажите детективу, что Бойл узнала жертву.", "success": "Детектив узнал о мотиве Бойл."}, "investigations": {"lounge": {"fact": "F2", "text": "Вы вспоминаете, как Бойл побледнела и прошептала имя жертвы. Это была личная ненависть."}, "kitchen": {"fact": null, "text": "Вы только стащили печенье. Улик нет."}}}], "accusation": {"killer_id": "boyle", "min_real_facts": 2, "required_all": ["F1"], "required_any": ["F2", "F4"]}, "endings": {"detective_wins": {"title": "Убийца найдена", "text": "Брошь, мотив из прошлого и ложное алиби указали на миссис Бойл.", "winner": "detective"}, "detective_unproven": {"title": "Подозрение без доказательств", "text": "Подозрение было верным, но доказательств не хватило.", "winner": "killer"}, "detective_wrong": {"title": "Не тот человек", "text": "Невиновный обвинён, а миссис Бойл скрылась за метелью.", "winner": "killer"}, "time_out": {"title": "Время вышло", "text": "Метель стихла, а правда осталась внутри пансиона.", "winner": "killer"}}}};
 
@@ -4925,12 +6055,13 @@ const SCENARIO_CAPLI = {"title": "Капли для сердца", "prologue": "
         label: "Детектив",
         hint: "расследование",
         themes: [
-          { id: "detective", name: "Экспресс", note: "Поезд, Рэтчетт, улики", difficulty: 2 },
-          { id: "detective_castle", name: "Замок", note: "Буря, лорд, наследство", difficulty: 3 },
-          { id: "detective_mousetrap", name: "Мышеловка", note: "Пансион, снег, постояльцы", difficulty: 2 },
-          { id: "detective_radio", name: "Последний эфир", note: "Радиостанция, эфир, улика", difficulty: 3 },
-          { id: "detective_cyber", name: "Сбой в системе", note: "Офис, серверная, утечка", difficulty: 4 },
-          { id: "detective_drops", name: "Капли для сердца", note: "Восточный экспресс, яд, ключ", difficulty: 2 },
+          { id: "detective_dinner", name: "Последний ужин", note: "Особняк, ужин, 5 игроков", difficulty: 2, minPlayers: 5, maxPlayers: 5 },
+          { id: "detective", name: "Экспресс", note: "Поезд, Рэтчетт, улики", difficulty: 2, minPlayers: 6, maxPlayers: 12 },
+          { id: "detective_castle", name: "Замок", note: "Буря, лорд, наследство", difficulty: 3, minPlayers: 6, maxPlayers: 12 },
+          { id: "detective_mousetrap", name: "Мышеловка", note: "Пансион, снег, постояльцы", difficulty: 2, minPlayers: 6, maxPlayers: 12 },
+          { id: "detective_radio", name: "Последний эфир", note: "Радиостанция, эфир, улика", difficulty: 3, minPlayers: 6, maxPlayers: 12 },
+          { id: "detective_cyber", name: "Сбой в системе", note: "Офис, серверная, утечка", difficulty: 4, minPlayers: 6, maxPlayers: 12 },
+          { id: "detective_drops", name: "Капли для сердца", note: "Восточный экспресс, яд, ключ", difficulty: 2, minPlayers: 6, maxPlayers: 12 },
         ]
       },
       survival: {
@@ -4976,7 +6107,7 @@ const SCENARIO_CAPLI = {"title": "Капли для сердца", "prologue": "
     }
 
     function scenarioDifficulty(themeId) {
-      const map = { detective: 2, detective_castle: 3, detective_radio: 3, detective_cyber: 4, detective_mousetrap: 2, detective_drops: 2 };
+      const map = { detective: 2, detective_castle: 3, detective_radio: 3, detective_cyber: 4, detective_mousetrap: 2, detective_drops: 2, detective_dinner: 2 };
       if (map[themeId]) return map[themeId];
       if (typeof window.__detectiveScenario === "object" && window.__detectiveScenario && window.__detectiveScenario.id === themeId && window.__detectiveScenario.difficulty) return window.__detectiveScenario.difficulty;
       return 0;
@@ -4986,21 +6117,36 @@ const SCENARIO_CAPLI = {"title": "Капли для сердца", "prologue": "
       return num ? " " + "⭐".repeat(num) : "";
     }
 
+    function scenarioAvailableForCount(scenario, count) {
+      const min = Number(scenario && scenario.minPlayers) || MIN_PLAYERS;
+      const max = Number(scenario && scenario.maxPlayers) || MAX_PLAYERS;
+      return count >= min && count <= max;
+    }
+
     function renderScenarioButtons(type) {
       const container = document.getElementById("scenarioButtons");
       if (!container) return;
       const config = GAME_TYPES[type] || GAME_TYPES.filler;
       container.innerHTML = "";
-      const activeTheme = normalizeTheme(currentTheme);
-      config.themes.forEach(function (scenario) {
+      const count = getCountValue();
+      let activeTheme = normalizeTheme(currentTheme);
+      const available = (config.themes || []).filter((sc) => scenarioAvailableForCount(sc, count));
+      if (type === "detective" && available.length && !available.some((sc) => sc.id === activeTheme)) {
+        activeTheme = available[0].id;
+        currentTheme = normalizeTheme(activeTheme);
+      }
+      (config.themes || []).forEach(function (scenario) {
+        const allowed = scenarioAvailableForCount(scenario, count);
+        if (type === "detective" && !allowed) return;
         const button = document.createElement("button");
         button.type = "button";
         button.className = "scenario-btn" + (activeTheme === scenario.id ? " active" : "");
         button.dataset.theme = scenario.id;
         const stars = (type === "detective") ? difficultyStars(scenario.difficulty || scenarioDifficulty(scenario.id)) : "";
+        const note = scenario.note + ((scenario.minPlayers && scenario.maxPlayers && scenario.minPlayers === scenario.maxPlayers) ? ` · ${scenario.minPlayers} игроков` : "");
         button.innerHTML =
           '<span class="scenario-name">' + escapeHtml(scenario.name + stars) + "</span>" +
-          '<span class="scenario-note">' + escapeHtml(scenario.note) + "</span>";
+          '<span class="scenario-note">' + escapeHtml(note) + "</span>";
         button.addEventListener("click", function () {
           if (typeof window.__hostSelectTheme === "function") {
             window.__hostSelectTheme(scenario.id, true);
@@ -5017,7 +6163,11 @@ const SCENARIO_CAPLI = {"title": "Капли для сердца", "prologue": "
         container.appendChild(button);
       });
       const hint = document.getElementById("scenarioHint");
-      if (hint) hint.textContent = config.hint;
+      if (hint) {
+        hint.textContent = (type === "detective")
+          ? (count <= 5 ? "Для 5 игроков доступен сценарий «Последний ужин»." : "Сценарии для 5–12 игроков.")
+          : config.hint;
+      }
       syncCrimeTypeUI();
     }
 

@@ -27,7 +27,7 @@ _ROOMS: dict[str, dict[str, Any]] = {}
 VALID_STATUSES = ("not_joined", "connected", "playing", "done")
 VALID_ROLES = ("enchanted", "disperser")
 VALID_MODES = ("classic", "blitz", "hardcore")
-VALID_THEMES = ("enchanted", "scifi", "mystic", "detective", "detective_castle", "detective_mousetrap", "detective_radio", "detective_cyber", "survival")
+VALID_THEMES = ("enchanted", "scifi", "mystic", "detective", "detective_dinner", "detective_castle", "detective_mousetrap", "detective_radio", "detective_cyber", "survival")
 
 MODE_CONFIG: dict[str, dict[str, Any]] = {
     "classic": {"label": "Классика", "minutes": 30, "duration_ms": 30 * 60 * 1000},
@@ -68,6 +68,7 @@ _LIFECYCLE_FIELDS = (
     "lastEventIndex",
     "newYear",
     "crimeType",
+    "roomNames",
 )
 
 # These fields are produced by players while the game is running. A host only
@@ -150,6 +151,17 @@ def normalize_action_log(value: Any) -> list[dict[str, Any]]:
         normalized = normalize_detective_action(item)
         if normalized:
             out.append(normalized)
+    return out
+
+
+def normalize_room_names(value: Any) -> dict[str, str]:
+    if not isinstance(value, dict):
+        return {}
+    out: dict[str, str] = {}
+    for key in ("living", "kitchen", "bedroom", "storage", "corridor"):
+        v = str(value.get(key) or "").strip()
+        if v:
+            out[key] = v[:28]
     return out
 
 
@@ -357,6 +369,9 @@ def save_room(
                     value = normalize_mode(value)
                 elif field == "theme":
                     value = normalize_theme(value)
+
+                elif field == "roomNames":
+                    value = normalize_room_names(value)
                 elif field == "detectiveAction":
                     value = normalize_detective_action(value)
                 if state.get(field) != value:
