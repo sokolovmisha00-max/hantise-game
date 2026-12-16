@@ -3728,6 +3728,19 @@ detective_castle: {
       return url.toString();
     }
 
+    function getObserverUrl(room) {
+      const base = resolveGameBaseUrl();
+      const url = new URL(base);
+      url.hash = "";
+      url.search = "";
+      url.searchParams.set("room", room);
+      url.searchParams.set("observer", "1");
+      url.searchParams.set("mode", normalizeMode((hostState && hostState.mode) || DEFAULT_MODE));
+      url.searchParams.set("theme", normalizeTheme((hostState && hostState.theme) || DEFAULT_THEME));
+      if (hostState && hostState.newYear) url.searchParams.set("ny", "1");
+      return url.toString();
+    }
+
     function putRoomInUrl(room) {
       try {
         const url = new URL(window.__gameBaseUrl || location.href);
@@ -4295,6 +4308,40 @@ detective_castle: {
           renderQrFallback(box, playerUrl);
         }
       });
+
+      if (hostState && hostState.observersEnabled) {
+        const card = document.createElement("article");
+        card.className = "qr-card qr-card--observer";
+        const box = document.createElement("div");
+        box.className = "qr-box";
+        const label = document.createElement("div");
+        label.className = "qr-player";
+        label.textContent = "Гость / Наблюдатель";
+        const sub = document.createElement("div");
+        sub.className = "qr-sub";
+        sub.textContent = "только сводка, таймер и статус";
+        card.append(box, label, sub);
+        grid.appendChild(card);
+
+        const observerUrl = getObserverUrl(hostState.room);
+        if (qrAvailable) {
+          try {
+            new window.QRCode(box, {
+              text: observerUrl,
+              width: 280,
+              height: 280,
+              colorDark: "#0d0d12",
+              colorLight: "#ffffff",
+              correctLevel: window.QRCode.CorrectLevel.M,
+              alt: "QR-код наблюдателя"
+            });
+          } catch (error) {
+            renderQrFallback(box, observerUrl);
+          }
+        } else {
+          renderQrFallback(box, observerUrl);
+        }
+      }
     }
 
     function renderQrFallback(box, link) {
