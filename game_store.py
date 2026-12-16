@@ -69,6 +69,9 @@ _LIFECYCLE_FIELDS = (
     "newYear",
     "crimeType",
     "roomNames",
+    "difficulty",
+    "observersEnabled",
+    "observerConnected",
 )
 
 # These fields are produced by players while the game is running. A host only
@@ -372,6 +375,14 @@ def save_room(
 
                 elif field == "roomNames":
                     value = normalize_room_names(value)
+                elif field == "difficulty":
+                    try:
+                        value = int(value)
+                    except Exception:
+                        value = 2
+                    value = max(1, min(3, value))
+                elif field in ("observersEnabled", "observerConnected"):
+                    value = bool(value)
                 elif field == "detectiveAction":
                     value = normalize_detective_action(value)
                 if state.get(field) != value:
@@ -396,6 +407,9 @@ def save_room(
                     for assignment in assignments
                     if isinstance(assignment, dict) and assignment.get("player") is not None
                 }
+                # Guest/observer is not a game player and must not affect role roster.
+                if state.get("observersEnabled"):
+                    roster.add("guest")
                 if roster:
                     statuses = state.setdefault("statuses", {})
                     for stale_key in [key for key in statuses if key not in roster]:
@@ -415,19 +429,31 @@ def save_room(
                         changed = True
 
         elif sender_role == "player":
-            try:
-                player_number = int(player)
-            except (TypeError, ValueError):
-                return copy.deepcopy(state)
-            player_key = str(player_number)
+            raw_player = str(player).strip().lower() if player is not None else ""
+            if raw_player in ("guest", "observer", "0") or player == 0:
+                player_key = "guest"
+            else:
+                try:
+                    player_number = int(player)
+                except (TypeError, ValueError):
+                    return copy.deepcopy(state)
+                player_key = str(player_number)
             incoming_statuses = incoming.get("statuses")
             if isinstance(incoming_statuses, dict):
                 incoming_status = incoming_statuses.get(player_key)
+                if incoming_status is None and player_key == "guest":
+                    incoming_status = incoming_statuses.get("guest")
                 if incoming_status in VALID_STATUSES:
-                    statuses = state.setdefault("statuses", {})
-                    if statuses.get(player_key) != incoming_status:
-                        statuses[player_key] = incoming_status
-                        changed = True
+                    current_status = (state.get("statuses") or {}).get(player_key)
+                    if current_status == "done" and incoming_status != "done":
+                        pass
+                    else:
+                        statuses = state.setdefault("statuses", {})
+                        if statuses.get(player_key) != incoming_status:
+                            statuses[player_key] = incoming_status
+                            changed = True
+                    if player_key == "guest":
+                        state["observerConnected"] = incoming_status in ("connected", "playing")
 
             incoming_meta = incoming.get("playerMeta")
             if isinstance(incoming_meta, dict):

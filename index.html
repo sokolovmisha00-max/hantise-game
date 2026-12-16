@@ -1712,7 +1712,10 @@
           <span class="brand-note">Тайная игра</span>
         </span>
       </a>
-      <span class="host-badge">Экран ведущего</span>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <span class="host-top-timer" id="hostTopTimer">--:--</span>
+        <span class="host-badge">Экран ведущего</span>
+      </div>
     </header>
 
     <main>
@@ -1797,6 +1800,28 @@
                 <label class="room-settings-field"><span>Комната 4 (слева)</span><input id="roomName_storage" class="mode-select" type="text" maxlength="28" placeholder="Кладовая"></label>
                 <label class="room-settings-field"><span>Комната 5 (низ)</span><input id="roomName_corridor" class="mode-select" type="text" maxlength="28" placeholder="Коридор"></label>
               </div>
+            </details>
+
+            <details class="room-settings" id="extraSettingsBlock">
+              <summary class="room-settings-summary">Дополнительно: сложность и наблюдатели</summary>
+              <div class="room-settings-grid" style="margin-top:10px;">
+                <label class="room-settings-field">
+                  <span>Сложность</span>
+                  <select id="difficultySelect" class="mode-select">
+                    <option value="1">★☆☆ Лёгкая (3 попытки, 90%, 20 мин)</option>
+                    <option value="2" selected>★★☆ Средняя (2 попытки, 70%, 25 мин)</option>
+                    <option value="3">★★★ Сложная (1 попытка, 50%, 30 мин)</option>
+                  </select>
+                </label>
+                <label class="room-settings-field" style="justify-content:flex-end;">
+                  <span>Наблюдатели (гости)</span>
+                  <label style="display:flex;align-items:center;gap:10px;min-height:42px;padding:10px 12px;border:1px solid var(--line);border-radius:4px;background:rgba(0,0,0,.2);color:#d8d1c4;font-size:12px;">
+                    <input id="observersToggle" type="checkbox" style="width:16px;height:16px;accent-color:#d4a84b;">
+                    Включить режим наблюдателей
+                  </label>
+                </label>
+              </div>
+              <p class="mode-hint" id="difficultyHint" style="margin-top:8px;">Сложность влияет на попытки осмотра, шанс найти улику и длительность игры.</p>
             </details>
             <label class="count-label count-label--theme">
               <span>Тема игры</span>
@@ -1941,6 +1966,8 @@
   <div class="player-view" id="playerView" hidden>
     <header class="player-topbar">
       <span class="player-room">Комната <b id="playerRoom">—</b></span>
+      <span class="top-timer" id="playerTopTimer" style="margin-left:auto;">--:--</span>
+      <span class="observer-badge" id="playerObserverBadge" hidden>Гость</span>
       <span class="player-top-player" id="playerTopPlayer">Игрок —</span>
     </header>
 
@@ -2083,6 +2110,11 @@
           <span>Игрок <b id="endPlayer">—</b></span>
         </div>
         <div class="end-roles" id="endRoles"></div>
+        <div class="diary-block" id="endDiaryBlock" style="width:100%;max-width:760px;margin:18px auto 0;text-align:left;">
+          <p class="diary-title">📓 Ваш дневник</p>
+          <p class="diary-note" id="endDiaryNote">Записи, которые вы оставили во время игры.</p>
+          <div id="endDiaryContent" class="diary-textarea" style="min-height:72px;white-space:pre-wrap;"></div>
+        </div>
         <div class="player-actions" style="margin-top:22px;">
           <button class="player-btn player-btn--solid" type="button" id="backToLobbyBtn">Вернуться в лобби</button>
         </div>
@@ -3061,9 +3093,23 @@ detective_castle: {
         const total = clamp(Number(playerCount) || MIN_PLAYERS, MIN_PLAYERS, MAX_PLAYERS);
         return { enchanted: 1, dispersers: Math.max(1, total - 1), detective: 1, witnesses: Math.max(0, total - 2) };
       }
-      const enchanted = clamp(Math.round(playerCount * 0.6), 1, playerCount - 1);
-      return { enchanted, dispersers: playerCount - enchanted };
+      const total = clamp(Number(playerCount) || MIN_PLAYERS, MIN_PLAYERS, MAX_PLAYERS);
+      const enchanted = clamp(Math.round(total * 0.6), 1, total - 1);
+      return { enchanted, dispersers: total - enchanted };
     }
+
+    function difficultyConfig(value) {
+      const v = String(value || "2");
+      if (v === "1") return { level: 1, label: "Лёгкая", stars: "★☆☆", attempts: 3, clueChance: 0.9, durationMs: 20 * 60 * 1000 };
+      if (v === "3") return { level: 3, label: "Сложная", stars: "★★★", attempts: 1, clueChance: 0.5, durationMs: 30 * 60 * 1000 };
+      return { level: 2, label: "Средняя", stars: "★★☆", attempts: 2, clueChance: 0.7, durationMs: 25 * 60 * 1000 };
+    }
+    function getDifficultyLevel() {
+      const el = $("#difficultySelect");
+      const fromState = hostState && hostState.difficulty;
+      return Number((el && el.value) || fromState || 2);
+    }
+    function getDifficulty() { return difficultyConfig(getDifficultyLevel()); }
 
     function normalizeCrimeType(value) {
       return value === "theft" ? "theft" : "murder";
@@ -3088,6 +3134,24 @@ detective_castle: {
       return "murder";
     }
 
+    function drawCardIndexesCyclic(deckLength, count) {
+      const total = Math.max(0, Number(count) || 0);
+      if (total <= 0 || deckLength <= 0) return [];
+      const out = [];
+      let bag = [];
+      for (let i = 0; i < total; i++) {
+        if (!bag.length) {
+          bag = shuffle(Array.from({ length: deckLength }, (_, idx) => idx));
+          // avoid immediate repeat across cycle boundary when possible
+          if (out.length && bag.length > 1 && bag[0] === out[out.length - 1]) {
+            bag.push(bag.shift());
+          }
+        }
+        out.push(bag.shift());
+      }
+      return out;
+    }
+
     function buildAssignments(playerCount, theme, options) {
       const normalizedTheme = normalizeTheme(theme);
       const deck = GAME_CARDS[normalizedTheme];
@@ -3105,8 +3169,8 @@ detective_castle: {
           .map((_, index) => index)
           .filter((index) => index !== safeDetectiveIndex && index !== safeThiefIndex);
         const witnessCount = Math.max(0, split.dispersers - (crimeType === "theft" ? 2 : 1));
-        const witnessIndexes = drawCardIndexes(witnessPool.length, Math.min(witnessCount, witnessPool.length))
-          .map((pick) => witnessPool[pick]);
+        const witnessIndexes = drawCardIndexesCyclic(witnessPool.length, witnessCount)
+          .map((pick) => witnessPool[pick] ?? witnessPool[0] ?? safeDetectiveIndex);
 
         const roleDeck = shuffle([
           "enchanted",
@@ -3117,7 +3181,7 @@ detective_castle: {
         let detectiveAssigned = false;
         let thiefAssigned = false;
 
-        return roleDeck.map((role, index) => {
+        const assignments = roleDeck.map((role, index) => {
           if (role === "enchanted") {
             // In theft mode the "enchanted" slot becomes a regular witness (no killer in the game).
             if (crimeType === "theft") {
@@ -3140,23 +3204,35 @@ detective_castle: {
           const card = witnessIndexes[witnessCursor++] ?? (witnessPool[0] ?? safeDetectiveIndex);
           return { player: index + 1, role, card };
         });
+
+        const uniqueWitnesses = new Set(assignments.filter((a) => a.role === "disperser" && a.card !== safeDetectiveIndex && a.card !== safeThiefIndex).map((a) => a.card));
+        if (witnessCount > witnessPool.length && witnessPool.length > 0) {
+          assignments._warning = "Игроков больше, чем уникальных карточек свидетелей: некоторые карточки повторятся.";
+        } else if (uniqueWitnesses.size < Math.min(witnessCount, witnessPool.length)) {
+          // no-op
+        }
+        return assignments;
       }
 
       const roleDeck = shuffle([
         ...Array(split.enchanted).fill("enchanted"),
         ...Array(split.dispersers).fill("disperser")
       ]);
-      const possessedDeck = drawCardIndexes(deck.possessed.length, split.enchanted);
-      const disperserDeck = drawCardIndexes(deck.dispersers.length, split.dispersers);
+      const possessedDeck = drawCardIndexesCyclic(deck.possessed.length, split.enchanted);
+      const disperserDeck = drawCardIndexesCyclic(deck.dispersers.length, split.dispersers);
       let possessedIndex = 0;
       let disperserIndex = 0;
 
-      return roleDeck.map((role, index) => {
+      const assignments = roleDeck.map((role, index) => {
         const card = role === "enchanted"
           ? possessedDeck[possessedIndex++]
           : disperserDeck[disperserIndex++];
         return { player: index + 1, role, card };
       });
+      if ((split.enchanted > (deck.possessed || []).length && (deck.possessed || []).length > 0) || (split.dispersers > (deck.dispersers || []).length && (deck.dispersers || []).length > 0)) {
+        assignments._warning = "Игроков больше, чем уникальных карточек: некоторые роли получат повторяющиеся карточки.";
+      }
+      return assignments;
     }
 
     function generateRoomCode() {
@@ -3174,7 +3250,46 @@ detective_castle: {
       return Date.now().toString(36).slice(-4).toUpperCase();
     }
 
-    function normalizeRoom(value) {
+    function isObserverContext() {
+      return !!(playerContext && playerContext.isObserver);
+    }
+    function diaryKey() {
+      if (!playerContext) return "";
+      return "hantise_diary_v1." + String(playerContext.room || "") + "." + String(playerContext.player || 0);
+    }
+    function loadDiary() {
+      try { return localStorage.getItem(diaryKey()) || ""; } catch (e) { return ""; }
+    }
+    function saveDiary(text) {
+      try { localStorage.setItem(diaryKey(), String(text || "")); } catch (e) {}
+    }
+    function setupDiaryUI() {
+      const input = $("#playerDiaryInput");
+      const status = $("#playerDiaryStatus");
+      if (!input) return;
+      if (isObserverContext()) {
+        const block = $("#playerDiaryBlock");
+        if (block) block.hidden = true;
+        return;
+      }
+      input.value = loadDiary();
+      let t = null;
+      input.addEventListener("input", () => {
+        saveDiary(input.value);
+        if (status) status.textContent = "Сохранено";
+        clearTimeout(t);
+        t = setTimeout(() => { if (status) status.textContent = ""; }, 1200);
+      });
+    }
+
+    function formatTimerMs(ms) {
+      const total = Math.max(0, Math.ceil((Number(ms) || 0) / 1000));
+      const m = Math.floor(total / 60);
+      const s = total % 60;
+      return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+    }
+
+        function normalizeRoom(value) {
       return String(value || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
     }
 
@@ -3719,6 +3834,17 @@ detective_castle: {
       loadRoomNameSettings();
       applyRoomNameInputs();
       try { applyRoomNamesToStaticMap(); } catch (e) {}
+      const diffSel = $("#difficultySelect");
+      if (diffSel && !diffSel.dataset.bound) {
+        diffSel.dataset.bound = "1";
+        diffSel.addEventListener("change", () => {
+          const t = gameTypeForTheme(currentTheme);
+          renderScenarioButtons(t);
+          const d = getDifficulty();
+          const hint = $("#difficultyHint");
+          if (hint) hint.textContent = "Сложность: " + d.stars + " " + d.label + ". Попытки осмотра: " + d.attempts + ", шанс улики: " + Math.round(d.clueChance*100) + "%, время: " + Math.round(d.durationMs/60000) + " мин.";
+        });
+      }
       ["living","kitchen","bedroom","storage","corridor"].forEach((key) => {
         const input = $("#roomName_" + key);
         if (input && !input.dataset.bound) {
@@ -3929,9 +4055,13 @@ detective_castle: {
       const crimeTypeSelect = $("#crimeTypeSelect");
       const selectedCrimeType = crimeTypeSelect ? normalizeCrimeType(crimeTypeSelect.value) : "murder";
       const crimeType = isDetectiveTheme(theme) ? selectedCrimeType : null;
+      const difficulty = getDifficultyLevel();
+      const diffCfg = difficultyConfig(difficulty);
+      const observersEnabled = !!($("#observersToggle") && $("#observersToggle").checked);
       const assignments = buildAssignments(playerCount, theme, { crimeType });
       const statuses = {};
       assignments.forEach((assignment) => { statuses[assignment.player] = "not_joined"; });
+      if (observersEnabled) { statuses["guest"] = "not_joined"; }
       hostState = {
         version: 1,
         room,
@@ -3941,7 +4071,10 @@ detective_castle: {
         mode,
         theme,
         crimeType,
-        durationMs: durationForMode(mode),
+        difficulty,
+        observersEnabled,
+        observerConnected: false,
+        durationMs: diffCfg.durationMs,
         rolesAssigned: true,
         status: "waiting",
         createdAt: Date.now(),
@@ -3971,7 +4104,8 @@ detective_castle: {
       $("#setupScreen").hidden = true;
       $("#gameScreen").hidden = false;
       renderHostGame();
-      showToast("Комната " + room + " создана · " + modeConfig(mode).label + " · " + themeConfig(theme).label);
+      const warn = (assignments && assignments._warning) ? "\n" + assignments._warning : "";
+      showToast("Комната " + room + " создана · " + modeConfig(mode).label + " · " + themeConfig(theme).label + " · " + diffCfg.stars + (observersEnabled ? " · наблюдатели" : "") + warn);
       vibrate([18, 35, 18]);
       
     }
@@ -4209,14 +4343,14 @@ detective_castle: {
       const total = hostState.assignments.length;
       $("#playersCount").textContent = doneCount + " / " + total + " выполнили";
       $("#playersMeter").style.width = (total ? (doneCount / total) * 100 : 0) + "%";
-      list.innerHTML = hostState.assignments.map((assignment) => {
+      let html = hostState.assignments.map((assignment) => {
         const status = hostState.statuses[assignment.player] || "not_joined";
         const displayName = getPlayerDisplayName(assignment.player);
         const roleLabel = getPlayerRoleLabel(assignment.player);
         const hasJoined = status !== "not_joined";
         const title = hasJoined
           ? ("Игрок " + assignment.player + ": " + displayName + (roleLabel ? " (" + roleLabel + ")" : ""))
-          : ("Игрок " + assignment.player + " (подключен)");
+          : ("Игрок " + assignment.player);
         const subtitle = hasJoined
           ? ((roleLabel ? roleLabel + " · " : "") + "ID " + assignment.player)
           : "Ожидает подключения";
@@ -4227,6 +4361,17 @@ detective_castle: {
           'aria-label="Игрок ' + assignment.player + ', статус: ' + STATUS_LABELS[status] + '. Нажмите, чтобы изменить">' +
           '<span class="status-dot"></span>' + STATUS_LABELS[status] + "</button></li>";
       }).join("");
+
+      if (hostState.observersEnabled) {
+        const gStatus = hostState.statuses["guest"] || "not_joined";
+        const gLabel = gStatus === "not_joined" ? "Не подключён" : (gStatus === "done" ? "Отключился" : "Подключён");
+        html += '<li class="player-row">' +
+          '<span class="player-index">G</span>' +
+          '<span class="player-name">Наблюдатель <span style="opacity:.55; display:block; font-size:12px; margin-top:2px;">Гость · не получает роль и не влияет на игру</span></span>' +
+          '<span class="status-pill" data-status="' + (gStatus === "not_joined" ? "not_joined" : "connected") + '" style="cursor:default;">' +
+          '<span class="status-dot"></span>' + gLabel + '</span></li>';
+      }
+      list.innerHTML = html;
     }
 
     function cyclePlayerStatus(playerNumber) {
@@ -4335,6 +4480,14 @@ detective_castle: {
       bar.classList.toggle("is-low", fraction <= 0.2);
       stateLabel.textContent = stateText;
       stateLabel.className = "timer-state " + stateClass;
+
+      const top = $("#hostTopTimer");
+      if (top) {
+        top.textContent = displayText;
+        const warn = remaining > 0 && remaining <= 5 * 60 * 1000 && !!hostState.startedAt && !hostState.endedAt;
+        top.classList.toggle("is-warn", warn || remaining <= 0 && (!!hostState.startedAt || !!hostState.endedAt));
+        if (remaining <= 0 && (hostState.startedAt || hostState.endedAt)) top.textContent = "00:00";
+      }
       if (stateText === "Время вышло" || stateText === "Завершено") {
         $("#startBtn").disabled = true;
         $("#eventBtn").disabled = stateText === "Завершено";
@@ -4545,8 +4698,9 @@ detective_castle: {
       const rawPlayer = params.get("player");
       const rawCard = params.get("card");
       const role = normalizeRole(params.get("role"));
-      const playerNumber = /^\d+$/.test(rawPlayer || "") ? Number(rawPlayer) : NaN;
-      const cardIndex = /^\d+$/.test(rawCard || "") ? Number(rawCard) : NaN;
+      const observer = String(params.get("observer") || params.get("guest") || "").trim() === "1" || String(rawPlayer || "").toLowerCase() === "guest";
+      const playerNumber = observer ? 0 : (/^\d+$/.test(rawPlayer || "") ? Number(rawPlayer) : NaN);
+      const cardIndex = /^\d+$/.test(rawCard || "") ? Number(rawCard) : 0;
       const initialRoomState = loadRoom(room);
       const themeFromParams = params.get("theme");
       const theme = normalizeTheme(themeFromParams || (initialRoomState && initialRoomState.theme) || currentTheme);
@@ -4556,11 +4710,11 @@ detective_castle: {
         showFatal("Нет комнаты", "В ссылке не указана комната. Попросите ведущего показать QR-код ещё раз.");
         return;
       }
-      if (!Number.isInteger(playerNumber) || playerNumber < 1 || playerNumber > 99) {
+      if (!observer && (!Number.isInteger(playerNumber) || playerNumber < 1 || playerNumber > 99)) {
         showFatal("Нет игрока", "В ссылке не указан номер игрока. Отсканируйте QR-код заново.");
         return;
       }
-      if (!role || !Number.isInteger(cardIndex) || cardIndex < 0 || cardIndex >= cards.length) {
+      if (!observer && (!role || !Number.isInteger(cardIndex) || cardIndex < 0 || cardIndex >= cards.length)) {
         showFatal("Неизвестная роль", "Ссылка не содержит корректную роль или карточку. Попросите ведущего показать QR-код ещё раз.");
         return;
       }
@@ -4570,13 +4724,14 @@ detective_castle: {
       playerContext = {
         room,
         player: playerNumber,
-        role,
+        role: observer ? "observer" : role,
         cardIndex,
-        card: cards[cardIndex],
+        card: observer ? { name: "Наблюдатель", glyph: "👁" } : cards[cardIndex],
         theme,
         themePinned: Boolean(themeFromParams),
+        isObserver: !!observer,
         mode: normalizeMode((initialRoomState && initialRoomState.mode) || params.get("mode")),
-        runtime: loadPlayerRuntime(room, playerNumber),
+        runtime: loadPlayerRuntime(room, playerNumber || "guest"),
         roomState: initialRoomState,
         ended: false,
         lastSync: 0
@@ -4595,12 +4750,37 @@ detective_castle: {
       fillPlayerRole();
       fillPlayerTask();
       bindPlayerActions();
+      setupDiaryUI();
+
+      if (observer) {
+        const top = $("#playerTopPlayer"); if (top) top.textContent = "Наблюдатель";
+        const role = $("#roleScreen .reveal-role"); if (role) role.textContent = "РЕЖИМ НАБЛЮДАТЕЛЯ";
+        const name = $("#roleScreen .reveal-name"); if (name) name.textContent = "Гость";
+        const glyph = $("#roleScreen .reveal-glyph span"); if (glyph) glyph.textContent = "👁";
+        const tap = $("#revealTap"); if (tap) tap.style.display = "none";
+        const sub = $("#roleScreen .player-subtitle"); if (sub) sub.textContent = "Вы наблюдаете за игрой. Роли и действия недоступны.";
+        const card = $("#roleScreen .role-card"); if (card) card.classList.add("is-revealed");
+        const lobbyTitle = $("#lobbyTitle"); if (lobbyTitle) lobbyTitle.textContent = "Режим наблюдателя";
+        const lobbyLead = $("#lobbyLead"); if (lobbyLead) lobbyLead.textContent = "Вы подключены как гость. Вы видите ход игры, но не получаете роль и не влияете на исход.";
+        const taskKicker = $("#taskKicker"); if (taskKicker) taskKicker.textContent = "Сводка наблюдателя";
+        const taskHead = $("#taskHeadName"); if (taskHead) taskHead.textContent = "Наблюдатель";
+        const taskRole = $("#taskRole"); if (taskRole) taskRole.textContent = "Гость";
+        const taskSections = $("#taskSections"); if (taskSections) taskSections.innerHTML = '<section class="task-section"><h3 class="task-section-title">Что видно</h3><div class="task-section-body">Таймер, статус игры, события и финальный результат. Роль и секретные действия скрыты.</div></section>';
+        const taskFoot = $("#taskFoot"); if (taskFoot) taskFoot.textContent = "Наблюдатель не получает роль и не считается игроком.";
+        const diary = $("#playerDiaryBlock"); if (diary) diary.hidden = true;
+      }
 
       if (playerContext.roomState && !(playerContext.roomState.endedAt || playerContext.roomState.status === "ended")) {
-        const status = (!roomIsStarted(playerContext.roomState))
-          ? "connected"
-          : (playerContext.runtime.completed ? "done" : "playing");
-        updatePlayerStatus(status, true);
+        if (observer) {
+          updatePlayerStatus("connected", true);
+        } else {
+          const status = (!roomIsStarted(playerContext.roomState))
+            ? "connected"
+            : (playerContext.runtime.completed ? "done" : "playing");
+          updatePlayerStatus(status, true);
+        }
+      } else if (observer) {
+        updatePlayerStatus("connected", true);
       }
 
       if (checkPlayerEnding()) return;
@@ -5005,9 +5185,12 @@ detective_castle: {
 
     async function submitRoomSearch(roomKey, mapKey) {
       if (!playerContext || playerContext.ended) return;
+      if (isObserverContext()) { showToast("Наблюдатель не может выполнять действия."); return; }
       const inv = getInvestigationForMe();
       const count = Number(inv.count || 0);
-      if (count >= 2) { showToast("Попытки осмотра закончились"); return; }
+      const diff = difficultyConfig((playerContext.roomState && playerContext.roomState.difficulty) || hostState && hostState.difficulty || 2);
+      const maxAttempts = diff.attempts || 2;
+      if (count >= maxAttempts) { showToast("Попытки осмотра закончились"); return; }
       const rooms = getDetectiveScenarioRooms();
       const room = rooms.find((r) => r.key === roomKey && (!mapKey || r.mapKey === mapKey)) || rooms.find((r) => r.key === roomKey) || rooms.find((r) => r.name === roomKey) || { key: String(roomKey || "room"), name: String(roomKey || "Локация"), desc: "", empty: "Вы ничего не нашли.", mapKey: mapKey || "living" };
       const targetMapKey = room.mapKey || mapKey || "living";
@@ -5042,7 +5225,8 @@ detective_castle: {
         if (!invMap) {
           const roleRoom = playerContext.card && playerContext.card.searchRoom ? String(playerContext.card.searchRoom) : "";
           if (roleRoom && safeRoomName === roleRoom && !foundList.length) {
-            foundNow = Math.random() < 0.5;
+            const diff = difficultyConfig((playerContext.roomState && playerContext.roomState.difficulty) || (hostState && hostState.difficulty) || 2);
+            foundNow = Math.random() < (diff.clueChance ?? 0.7);
             if (foundNow) {
               clueText = (playerContext.card && playerContext.card.clue) ? String(playerContext.card.clue) : "Вы нашли подозрительную улику.";
               outcomeText = clueText;
@@ -5496,7 +5680,8 @@ detective_castle: {
       if (!playerContext) return;
       const mode = playerMode();
       const config = modeConfig(mode);
-      const duration = durationForMode(mode);
+      const roomDuration = (playerContext.roomState && Number(playerContext.roomState.durationMs) > 0) ? Number(playerContext.roomState.durationMs) : null;
+      const duration = roomDuration || durationForMode(mode);
       const cleanup = playerContext.runtime.phase === "game" && !playerContext.runtime.localEndsAt;
       if (cleanup) {
         playerContext.runtime.localEndsAt = Date.now() + duration;
@@ -5529,6 +5714,13 @@ detective_castle: {
       $("#playerTimer").setAttribute("aria-label", "Оставшееся время: " + formatTime(remaining));
       $("#playerTimerNote").textContent = note;
       $("#playerTimerRing").style.setProperty("--progress", String(fraction));
+      const top = $("#playerTopTimer");
+      if (top) {
+        const showEnded = (state && (state.endedAt || state.status === "ended")) || (endsAt !== null && remaining <= 0 && (state && state.startedAt));
+        top.textContent = (showEnded && (state && (state.startedAt || state.endedAt))) ? (remaining <= 0 ? "00:00" : formatTime(remaining)) : (waitingForHost ? "--:--" : formatTime(remaining));
+        top.classList.toggle("is-warn", (endsAt !== null && remaining <= 5 * 60 * 1000 && remaining > 0) || (showEnded && (state && (state.startedAt || state.endedAt))));
+        if (state && (state.startedAt || state.endedAt) && remaining <= 0) top.textContent = "00:00";
+      }
       const taskMode = $("#taskMode");
       if (taskMode) taskMode.textContent = "Режим «" + config.label + "» · " + config.rules;
     }
@@ -5624,14 +5816,14 @@ detective_castle: {
       const roomEl = $("#endRoom");
       const playerEl = $("#endPlayer");
 
-      if (title) title.textContent = "Игра окончена";
+      if (title) title.textContent = isObserverContext() ? "Игра окончена (режим наблюдателя)" : "Игра окончена";
       if (reasonEl) reasonEl.textContent = reasonLabelJS(reason);
       if (winnerEl) {
         winnerEl.textContent = winnerLabelJS(winner, theme);
         winnerEl.className = "end-winner" + (winner === "killer" || winner === "possessed" ? " is-killer" : (winner === "detective" ? " is-detective" : ""));
       }
       if (roomEl) roomEl.textContent = playerContext.room || "—";
-      if (playerEl) playerEl.textContent = String(playerContext.player || "—");
+      if (playerEl) playerEl.textContent = isObserverContext() ? "Гость" : String(playerContext.player || "—");
 
       const assignments = (state.finalAssignments && state.finalAssignments.length ? state.finalAssignments : state.assignments) || [];
       if (rolesEl) {
@@ -5648,6 +5840,12 @@ detective_castle: {
           '</div>';
         }).join("");
       }
+
+      const diaryBlock = $("#endDiaryBlock");
+      const diaryContent = $("#endDiaryContent");
+      const diaryText = loadDiary();
+      if (diaryBlock) diaryBlock.hidden = isObserverContext();
+      if (diaryContent) diaryContent.textContent = diaryText || "Записей не было.";
     }
 
     function playFinalSound(winner) {
@@ -6135,6 +6333,7 @@ const SCENARIO_CAPLI = {"title": "Капли для сердца", "prologue": "
         activeTheme = available[0].id;
         currentTheme = normalizeTheme(activeTheme);
       }
+      const selectedDiff = (typeof getDifficulty === "function") ? getDifficulty() : difficultyConfig(2);
       (config.themes || []).forEach(function (scenario) {
         const allowed = scenarioAvailableForCount(scenario, count);
         if (type === "detective" && !allowed) return;
@@ -6142,7 +6341,7 @@ const SCENARIO_CAPLI = {"title": "Капли для сердца", "prologue": "
         button.type = "button";
         button.className = "scenario-btn" + (activeTheme === scenario.id ? " active" : "");
         button.dataset.theme = scenario.id;
-        const stars = (type === "detective") ? difficultyStars(scenario.difficulty || scenarioDifficulty(scenario.id)) : "";
+        const stars = " " + selectedDiff.stars;
         const note = scenario.note + ((scenario.minPlayers && scenario.maxPlayers && scenario.minPlayers === scenario.maxPlayers) ? ` · ${scenario.minPlayers} игроков` : "");
         button.innerHTML =
           '<span class="scenario-name">' + escapeHtml(scenario.name + stars) + "</span>" +
