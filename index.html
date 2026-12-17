@@ -861,6 +861,112 @@
     }
     .player-room b { color: var(--accent); font-size: 11px; letter-spacing: 0.16em; }
     .player-top-player { color: var(--muted-strong); font-size: 10px; font-weight: 600; letter-spacing: 0.08em; }
+
+    /* Компактный таймер и сложность в шапках ведущего и игрока */
+    .host-top-timer, .top-timer {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 62px;
+      padding: 6px 11px;
+      border: 1px solid rgba(var(--gold-rgb), 0.32);
+      border-radius: 999px;
+      background: rgba(var(--gold-rgb), 0.07);
+      color: #f0d79a;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .host-top-timer.is-warn, .top-timer.is-warn,
+    .host-top-timer.is-expired, .top-timer.is-expired {
+      border-color: rgba(var(--red-rgb), 0.55);
+      background: rgba(var(--red-rgb), 0.14);
+      color: #ff9aa2;
+    }
+    .observer-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 9px;
+      border: 1px solid rgba(var(--blue-rgb), 0.35);
+      border-radius: 999px;
+      background: rgba(var(--blue-rgb), 0.1);
+      color: #bfe0ff;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .host-top-difficulty, .player-top-difficulty {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 9px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--muted-strong);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      white-space: nowrap;
+    }
+
+    /* Дневник игрока */
+    .diary-block {
+      padding: 14px 16px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.025);
+    }
+    .diary-title { margin: 0 0 4px; color: var(--gold); font-size: 12px; font-weight: 800; letter-spacing: 0.12em; }
+    .diary-note { margin: 0 0 10px; color: var(--muted); font-size: 11px; line-height: 1.5; min-height: 15px; }
+    .diary-textarea {
+      display: block;
+      width: 100%;
+      min-height: 84px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: rgba(0, 0, 0, 0.24);
+      color: var(--text);
+      font: inherit;
+      font-size: 13px;
+      line-height: 1.6;
+      resize: vertical;
+    }
+    .diary-textarea::placeholder { color: var(--muted); }
+    .diary-block .player-btn { margin-top: 10px; }
+
+    /* Сводка наблюдателя */
+    .observer-summary { width: min(100%, 420px); margin: 20px auto 0; display: grid; gap: 8px; text-align: left; }
+    .observer-stat-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--muted-strong);
+      font-size: 12px;
+    }
+    .observer-stat-row b { color: var(--text); font-size: 13px; font-weight: 800; }
+    .observer-feed-wrap { width: min(100%, 420px); margin: 16px auto 0; text-align: left; }
+    .observer-feed-title { margin: 0 0 8px; color: var(--gold); font-size: 12px; font-weight: 800; letter-spacing: 0.12em; }
+    .observer-feed { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+    .observer-feed li {
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.025);
+      color: #e6dfd2;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    .observer-feed li strong { display: block; margin-bottom: 3px; color: var(--text); font-size: 12px; }
+    .observer-feed li.observer-feed-empty { color: var(--muted); font-style: italic; }
     .player-main {
       display: flex;
       flex: 1;
@@ -1713,6 +1819,7 @@
         </span>
       </a>
             <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <span class="host-top-difficulty" id="hostTopDifficulty">Средняя ★★☆</span>
         <span class="host-top-timer" id="hostTopTimer">--:--</span>
         <span class="host-badge">Экран ведущего</span>
       </div>
@@ -1966,8 +2073,9 @@
   <div class="player-view" id="playerView" hidden>
     <header class="player-topbar">
       <span class="player-room">Комната <b id="playerRoom">—</b></span>
-      <span class="top-timer" id="playerTopTimer" style="margin-left:auto;">--:--</span>
       <span class="observer-badge" id="playerObserverBadge" hidden>Гость</span>
+      <span class="player-top-difficulty" id="playerTopDifficulty" style="margin-left:auto;">Средняя ★★☆</span>
+      <span class="top-timer" id="playerTopTimer">--:--</span>
       <span class="player-top-player" id="playerTopPlayer">Игрок —</span>
     </header>
 
@@ -1990,6 +2098,23 @@
           <button class="player-btn player-btn--solid" type="button" id="refreshLobbyBtn">Обновить</button>
         </div>
         <p class="player-fineprint">Список обновляется автоматически.</p>
+      </section>
+
+      <section class="player-screen observer-screen" data-player-screen="observer" hidden>
+        <div class="player-sigil" aria-hidden="true"><span>👁</span></div>
+        <p class="eyebrow" style="justify-content:center">Наблюдатель</p>
+        <h1 class="player-title">Ход игры</h1>
+        <p class="player-lead">Только общая сводка: раунд, таймер, события и статус. Роли и секретные действия скрыты.</p>
+        <div class="observer-summary">
+          <div class="observer-stat-row"><span>Раунд</span><b id="observerRound">1</b></div>
+          <div class="observer-stat-row"><span>Статус</span><b id="observerStatus">Ожидание</b></div>
+          <div class="observer-stat-row"><span>Время</span><b id="observerTimer">--:--</b></div>
+          <div class="observer-stat-row"><span>Сложность</span><b id="observerDifficulty">Средняя ★★☆</b></div>
+        </div>
+        <div class="observer-feed-wrap">
+          <p class="observer-feed-title">📰 Лента событий</p>
+          <ul class="observer-feed" id="observerFeed"><li class="observer-feed-empty">Событий пока нет</li></ul>
+        </div>
       </section>
 
       <section class="player-screen player-screen--welcome" data-player-screen="welcome">
@@ -2059,6 +2184,12 @@
           </div>
         </div>
 
+        <div class="diary-block" id="playerDiaryBlock" style="width:min(100%,370px);margin:16px auto 0;text-align:left;">
+          <p class="diary-title">📓 Дневник</p>
+          <p class="diary-note" id="playerDiaryStatus">Записи сохраняются автоматически на этом устройстве.</p>
+          <textarea id="playerDiaryInput" class="diary-textarea" rows="4" placeholder="Записывайте наблюдения, подозрения и улики…"></textarea>
+        </div>
+
         <div class="investigation-panel" id="investigationPanel" hidden>
           <p class="investigation-title">🔍 Расследование</p>
           <p class="investigation-note" id="investigationNote">У вас есть 2 попытки осмотра за игру. Ищите в той локации, которая связана с вашей ролью.</p>
@@ -2114,6 +2245,7 @@
           <p class="diary-title">📓 Ваш дневник</p>
           <p class="diary-note" id="endDiaryNote">Записи, которые вы оставили во время игры.</p>
           <div id="endDiaryContent" class="diary-textarea" style="min-height:72px;white-space:pre-wrap;"></div>
+          <button class="player-btn player-btn--quiet" type="button" id="clearDiaryBtn">Очистить дневник</button>
         </div>
         <div class="player-actions" style="margin-top:22px;">
           <button class="player-btn player-btn--solid" type="button" id="backToLobbyBtn">Вернуться в лобби</button>
@@ -3253,6 +3385,11 @@ detective_castle: {
     function isObserverContext() {
       return !!(playerContext && playerContext.isObserver);
     }
+    function observerActionGuard() {
+      if (!isObserverContext()) return false;
+      showToast("Наблюдатель не может выполнять действия.");
+      return true;
+    }
     function diaryKey() {
       if (!playerContext) return "";
       return "hantise_diary_v1." + String(playerContext.room || "") + "." + String(playerContext.player || 0);
@@ -3266,6 +3403,17 @@ detective_castle: {
     function setupDiaryUI() {
       const input = $("#playerDiaryInput");
       const status = $("#playerDiaryStatus");
+      const clear = $("#clearDiaryBtn");
+      if (clear) clear.addEventListener("click", () => {
+        if (isObserverContext()) return;
+        saveDiary("");
+        if (input) input.value = "";
+        if (status) status.textContent = "Дневник очищен";
+        const endContent = $("#endDiaryContent");
+        if (endContent) endContent.textContent = "Записей не было.";
+        showToast("Дневник очищен");
+        vibrate(15);
+      });
       if (!input) return;
       if (isObserverContext()) {
         const block = $("#playerDiaryBlock");
@@ -3287,6 +3435,49 @@ detective_castle: {
       const m = Math.floor(total / 60);
       const s = total % 60;
       return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+    }
+
+    function difficultyLabelFor(value) {
+      const d = difficultyConfig(value);
+      return d.label + " " + d.stars;
+    }
+
+    function observerStatusLabel(state) {
+      if (!state) return "Ожидание";
+      if (state.endedAt || state.status === "ended") return "Игра завершена";
+      if (!roomIsStarted(state)) return "Ожидание старта";
+      return state.status === "playing" ? "Игра идёт" : "Игра идёт";
+    }
+
+    function renderObserverSummary() {
+      if (!isObserverContext()) return;
+      const state = getPlayerRoomState() || {};
+      const round = Math.max(1, Number(state.round) || 0);
+      const roundEl = $("#observerRound");
+      const statusEl = $("#observerStatus");
+      const timerEl = $("#observerTimer");
+      const diffEl = $("#observerDifficulty");
+      const feedEl = $("#observerFeed");
+      if (roundEl) roundEl.textContent = String(round);
+      if (statusEl) statusEl.textContent = observerStatusLabel(state);
+      const endsAt = (state.endedAt || state.status === "ended") ? 0 : (state.endsAt || null);
+      if (timerEl) timerEl.textContent = endsAt === null ? "--:--" : formatTimerMs(Math.max(0, endsAt - Date.now()));
+      if (diffEl) diffEl.textContent = difficultyLabelFor(state.difficulty || (hostState && hostState.difficulty) || 2);
+      if (feedEl) {
+        const log = Array.isArray(state.eventLog) ? state.eventLog.slice(-5).reverse() : [];
+        if (!log.length && state.event) log.push(state.event);
+        if (!log.length) {
+          feedEl.innerHTML = '<li class="observer-feed-empty">Событий пока нет</li>';
+        } else {
+          feedEl.innerHTML = log.map((e) => {
+            const title = e && e.title ? String(e.title) : "Событие";
+            const text = e && e.text ? String(e.text) : "";
+            const time = e && e.at ? new Date(Number(e.at)).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" }) : "";
+            const icon = e && e.icon ? String(e.icon) + " " : "";
+            return "<li><strong>" + escapeHtml(icon + title) + (time ? " · " + escapeHtml(time) : "") + "</strong>" + escapeHtml(text) + "</li>";
+          }).join("");
+        }
+      }
     }
 
         function normalizeRoom(value) {
@@ -3513,7 +3704,7 @@ detective_castle: {
         const lobbyVisibleEl = $("#playerView [data-player-screen=\"lobby\"]");
         if (lobbyVisibleEl && !lobbyVisibleEl.hidden) {
           const phase = playerContext.runtime.phase || "welcome";
-          showPlayerScreen(phase === "lobby" ? "welcome" : phase, true);
+          showPlayerScreen(isObserverContext() ? "observer" : (phase === "lobby" ? "welcome" : phase), true);
         }
         if (state.event && state.event.id !== playerContext.runtime.lastEventId) {
           playerContext.runtime.lastEventId = state.event.id;
@@ -3531,6 +3722,8 @@ detective_castle: {
         hostState.investigation = cloneJson(state.investigation) || hostState.investigation || {};
         hostState.detectiveAction = state.detectiveAction || hostState.detectiveAction || null;
         hostState.event = state.event || hostState.event || null;
+        hostState.eventLog = Array.isArray(state.eventLog) ? cloneJson(state.eventLog) : (hostState.eventLog || []);
+        hostState.round = Number.isFinite(Number(state.round)) ? Number(state.round) : (hostState.round || 0);
         hostState.rev = incomingRev;
         hostState.updatedAt = Math.max(Number(hostState.updatedAt) || 0, Number(state.updatedAt) || 0);
         renderPlayers();
@@ -3563,7 +3756,7 @@ detective_castle: {
       const fallback = { phase: "welcome", localEndsAt: null, completed: false, lastEventId: null };
       if (!stored || typeof stored !== "object") return fallback;
       return {
-        phase: ["welcome", "role", "task", "game"].includes(stored.phase) ? stored.phase : "welcome",
+        phase: ["welcome", "role", "task", "game", "observer"].includes(stored.phase) ? stored.phase : "welcome",
         localEndsAt: Number.isFinite(stored.localEndsAt) ? stored.localEndsAt : null,
         completed: Boolean(stored.completed),
         lastEventId: stored.lastEventId || null
@@ -3856,6 +4049,8 @@ detective_castle: {
           const d = getDifficulty();
           const hint = $("#difficultyHint");
           if (hint) hint.textContent = "Сложность: " + d.stars + " " + d.label + ". Попытки осмотра: " + d.attempts + ", шанс улики: " + Math.round(d.clueChance*100) + "%, время: " + Math.round(d.durationMs/60000) + " мин.";
+          const topDiff = $("#hostTopDifficulty");
+          if (topDiff) topDiff.textContent = difficultyLabelFor(diffSel.value);
         });
       }
       ["living","kitchen","bedroom","storage","corridor"].forEach((key) => {
@@ -4096,6 +4291,8 @@ detective_castle: {
         endsAt: null,
         endedAt: null,
         event: null,
+        eventLog: [],
+        round: 0,
         lastEventIndex: null,
         actionLog: [],
         playerNames: {},
@@ -4450,7 +4647,8 @@ detective_castle: {
       if (!hostState || hostState.startedAt || hostState.endedAt) return;
       hostState.mode = normalizeMode(hostState.mode);
       hostState.theme = normalizeTheme(hostState.theme);
-      hostState.durationMs = durationForMode(hostState.mode);
+      const diffCfg = difficultyConfig(hostState.difficulty || getDifficultyLevel() || 2);
+      hostState.durationMs = diffCfg.durationMs;
       if (isDetectiveTheme(hostState.theme)) {
         // Crime type is chosen at room creation so QR/assignments stay consistent.
         if (hostState.crimeType !== "murder" && hostState.crimeType !== "theft") {
@@ -4476,7 +4674,7 @@ detective_castle: {
       renderHostModeNote();
       updateHostTimer();
       const config = modeConfig(hostState.mode);
-      showToast("Игра началась. У вас " + config.minutes + " минут");
+      showToast("Игра началась. У вас " + Math.round(hostState.durationMs / 60000) + " минут");
       vibrate([30, 45, 30]);
     }
 
@@ -4491,7 +4689,7 @@ detective_castle: {
       const bar = $("#timerBar");
       const stateLabel = $("#timerState");
       const mode = normalizeMode(hostState.mode);
-      const duration = durationForMode(mode);
+      const duration = (Number(hostState.durationMs) > 0) ? Number(hostState.durationMs) : (difficultyConfig(hostState.difficulty || 2).durationMs || durationForMode(mode));
       const config = modeConfig(mode);
       const now = Date.now();
       let remaining = duration;
@@ -4530,11 +4728,15 @@ detective_castle: {
 
       const top = $("#hostTopTimer");
       if (top) {
-        top.textContent = displayText;
+        const startedOrEnded = !!(hostState.startedAt || hostState.endedAt);
+        const expired = remaining <= 0 && startedOrEnded;
+        top.textContent = expired ? "Время вышло" : displayText;
         const warn = remaining > 0 && remaining <= 5 * 60 * 1000 && !!hostState.startedAt && !hostState.endedAt;
-        top.classList.toggle("is-warn", warn || remaining <= 0 && (!!hostState.startedAt || !!hostState.endedAt));
-        if (remaining <= 0 && (hostState.startedAt || hostState.endedAt)) top.textContent = "00:00";
+        top.classList.toggle("is-warn", warn);
+        top.classList.toggle("is-expired", expired);
       }
+      const hostDiff = $("#hostTopDifficulty");
+      if (hostDiff) hostDiff.textContent = difficultyLabelFor(hostState.difficulty || 2);
       if (stateText === "Время вышло" || stateText === "Завершено") {
         $("#startBtn").disabled = true;
         $("#eventBtn").disabled = stateText === "Завершено";
@@ -4645,6 +4847,9 @@ detective_castle: {
         at: Date.now()
       };
       hostState.event = event;
+      hostState.eventLog = Array.isArray(hostState.eventLog) ? hostState.eventLog.slice(-19) : [];
+      hostState.eventLog.push(event);
+      hostState.round = (Number(hostState.round) || 0) + 1;
       saveRoom(hostState);
       showHostEvent(event);
       vibrate([35, 50, 35]);
@@ -4801,14 +5006,13 @@ detective_castle: {
 
       if (observer) {
         const top = $("#playerTopPlayer"); if (top) top.textContent = "Наблюдатель";
-        const role = $("#roleScreen .reveal-role"); if (role) role.textContent = "РЕЖИМ НАБЛЮДАТЕЛЯ";
-        const name = $("#roleScreen .reveal-name"); if (name) name.textContent = "Гость";
-        const glyph = $("#roleScreen .reveal-glyph span"); if (glyph) glyph.textContent = "👁";
-        const tap = $("#revealTap"); if (tap) tap.style.display = "none";
-        const sub = $("#roleScreen .player-subtitle"); if (sub) sub.textContent = "Вы наблюдаете за игрой. Роли и действия недоступны.";
-        const card = $("#roleScreen .role-card"); if (card) card.classList.add("is-revealed");
-        const lobbyTitle = $("#lobbyTitle"); if (lobbyTitle) lobbyTitle.textContent = "Режим наблюдателя";
-        const lobbyLead = $("#lobbyLead"); if (lobbyLead) lobbyLead.textContent = "Вы подключены как гость. Вы видите ход игры, но не получаете роль и не влияете на исход.";
+        const badge = $("#playerObserverBadge"); if (badge) badge.hidden = false;
+        const roleTitle = $("#roleTitle"); if (roleTitle) roleTitle.textContent = "РЕЖИМ НАБЛЮДАТЕЛЯ";
+        const roleKicker = $("#roleKicker"); if (roleKicker) roleKicker.textContent = "Гость";
+        const roleGlyph = $("#roleGlyph"); if (roleGlyph) roleGlyph.textContent = "👁";
+        const roleWarning = $("#roleWarning"); if (roleWarning) roleWarning.textContent = "Наблюдатель не получает роль и не участвует в игре.";
+        const lobbyTitle = $("#playerView .lobby-screen .player-title"); if (lobbyTitle) lobbyTitle.textContent = "Режим наблюдателя";
+        const lobbyLead = $("#playerView .lobby-screen .player-lead"); if (lobbyLead) lobbyLead.textContent = "Вы подключены как гость. Вы видите ход игры, но не получаете роль и не влияете на исход.";
         const taskKicker = $("#taskKicker"); if (taskKicker) taskKicker.textContent = "Сводка наблюдателя";
         const taskHead = $("#taskHeadName"); if (taskHead) taskHead.textContent = "Наблюдатель";
         const taskRole = $("#taskRole"); if (taskRole) taskRole.textContent = "Гость";
@@ -4990,7 +5194,7 @@ detective_castle: {
     }
 
     function detectiveActionAllowed() {
-      if (!playerContext || playerContext.ended) return false;
+      if (!playerContext || playerContext.ended || isObserverContext()) return false;
       if (!isDetectiveTheme(playerContext.theme)) return false;
       const state = getPlayerRoomState() || playerContext.roomState || {};
       const crimeType = detectiveCrimeType(state);
@@ -5153,13 +5357,15 @@ detective_castle: {
     function renderInvestigationPanel() {
       const panel = $("#investigationPanel");
       if (!panel) return;
-      if (!playerContext || !isDetectiveTheme(playerContext.theme) || playerContext.ended) { panel.hidden = true; return; }
+      if (!playerContext || !isDetectiveTheme(playerContext.theme) || playerContext.ended || isObserverContext()) { panel.hidden = true; return; }
       panel.hidden = false;
       const rooms = getDetectiveScenarioRooms();
       const inv = getInvestigationForMe();
-      const left = Math.max(0, 2 - Number(inv.count || 0));
+      const diff = difficultyConfig((playerContext.roomState && playerContext.roomState.difficulty) || (hostState && hostState.difficulty) || 2);
+      const attempts = diff.attempts || 2;
+      const left = Math.max(0, attempts - Number(inv.count || 0));
       const note = $("#investigationNote");
-      if (note) note.textContent = "У вас есть " + left + " попытки осмотра за игру. Осматривайте активную или соседнюю локацию.";
+      if (note) note.textContent = "У вас есть " + left + " попыток осмотра за игру. Сложность: " + diff.label + ". Осматривайте активную или соседнюю локацию.";
       const activeMapKey = getCurrentMapRoom();
       const activeRoom = rooms.find((r) => r.mapKey === activeMapKey) || rooms.find((r) => r.mapKey === "living") || rooms[0];
       const map = $("#roomMap");
@@ -5286,7 +5492,7 @@ detective_castle: {
       }
       const log = Array.isArray(inv.log) ? inv.log.slice() : [];
       log.push({ room: safeRoomKey, roomKey: safeRoomKey, roomName: safeRoomName, found: foundNow, text: outcomeText, at: Date.now() });
-      const nextInv = { count: Math.min(2, count + 1), found: foundList, log: log.slice(-10) };
+      const nextInv = { count: Math.min(maxAttempts, count + 1), found: foundList, log: log.slice(-10) };
       const state = getPlayerRoomState() || {};
       const investigation = Object.assign({}, state.investigation || {});
       investigation[String(playerContext.player)] = nextInv;
@@ -5307,7 +5513,7 @@ detective_castle: {
     function renderWitnessAction() {
       const panel = $("#witnessActionPanel");
       if (!panel) return;
-      if (!playerContext || !isDetectiveTheme(playerContext.theme) || playerContext.ended) { panel.hidden = true; return; }
+      if (!playerContext || !isDetectiveTheme(playerContext.theme) || playerContext.ended || isObserverContext()) { panel.hidden = true; return; }
       const label = playerContext.card && playerContext.card.witness_action_label;
       const secret = playerContext.card && playerContext.card.secret_task;
       if (!label || !secret || playerContext.card.isDetective || playerContext.card.isKiller || playerContext.card.isThief) { panel.hidden = true; return; }
@@ -5322,7 +5528,7 @@ detective_castle: {
     }
 
     async function submitWitnessAction() {
-      if (!playerContext || playerContext.ended) return;
+      if (!playerContext || playerContext.ended || observerActionGuard()) return;
       const label = playerContext.card && playerContext.card.witness_action_label;
       const secret = playerContext.card && playerContext.card.secret_task;
       if (!label || !secret) return;
@@ -5444,7 +5650,7 @@ detective_castle: {
     }
 
     async function submitDetectiveAction(type) {
-      if (!playerContext || playerContext.ended) return;
+      if (!playerContext || playerContext.ended || observerActionGuard()) return;
       const perm = detectiveActionAllowed();
       if (!perm || !perm.allowed) return;
       if (type === "kill" && !perm.isKiller) return;
@@ -5515,7 +5721,7 @@ detective_castle: {
 
     function bindPlayerActions() {
       $("#getRoleBtn").addEventListener("click", () => {
-        if (!playerContext || playerContext.ended) return;
+        if (!playerContext || playerContext.ended || observerActionGuard()) return;
         playerContext.runtime.phase = "role";
         savePlayerRuntime(playerContext.runtime);
         showPlayerScreen("role");
@@ -5523,7 +5729,7 @@ detective_castle: {
       });
 
       $("#showTaskFromRoleBtn").addEventListener("click", () => {
-        if (!playerContext || playerContext.ended) return;
+        if (!playerContext || playerContext.ended || observerActionGuard()) return;
         playerContext.runtime.phase = "task";
         savePlayerRuntime(playerContext.runtime);
         showPlayerScreen("task");
@@ -5531,7 +5737,7 @@ detective_castle: {
       });
 
       $("#hideTaskBtn").addEventListener("click", () => {
-        if (!playerContext || playerContext.ended) return;
+        if (!playerContext || playerContext.ended || observerActionGuard()) return;
         playerContext.runtime.phase = "game";
         if (!playerContext.runtime.localEndsAt) {
           playerContext.runtime.localEndsAt = Date.now() + durationForMode(playerMode());
@@ -5543,12 +5749,12 @@ detective_castle: {
       });
 
       $("#showTaskBtn").addEventListener("click", () => {
-        if (!playerContext || playerContext.ended) return;
+        if (!playerContext || playerContext.ended || observerActionGuard()) return;
         openPlayerTaskModal();
       });
 
       $("#completeBtn").addEventListener("click", () => {
-        if (!playerContext || playerContext.ended) return;
+        if (!playerContext || playerContext.ended || observerActionGuard()) return;
         playerContext.runtime.completed = true;
         savePlayerRuntime(playerContext.runtime);
         updatePlayerStatus("done");
@@ -5558,7 +5764,7 @@ detective_castle: {
       });
 
       $("#undoCompleteBtn").addEventListener("click", () => {
-        if (!playerContext || playerContext.ended) return;
+        if (!playerContext || playerContext.ended || observerActionGuard()) return;
         playerContext.runtime.completed = false;
         savePlayerRuntime(playerContext.runtime);
         updatePlayerStatus("playing", true);
@@ -5642,18 +5848,22 @@ detective_castle: {
       const lobbyVisible = !$("#playerView [data-player-screen=\"lobby\"]").hidden;
       if (lobbyVisible) {
         const phase = playerContext.runtime.phase || "welcome";
-        showPlayerScreen(phase === "lobby" ? "welcome" : phase, false);
+        showPlayerScreen(isObserverContext() ? "observer" : (phase === "lobby" ? "welcome" : phase), false);
       }
     }
 
     function showPlayerScreen(name, persist = true) {
       if (!playerContext) return;
+      if (isObserverContext() && ["welcome", "role", "task", "game"].includes(name)) name = "observer";
       $$("[data-player-screen]").forEach((screen) => {
         screen.hidden = screen.dataset.playerScreen !== name;
       });
       if (persist && name !== "end") {
         playerContext.runtime.phase = name;
         savePlayerRuntime(playerContext.runtime);
+      }
+      if (name === "observer") {
+        renderObserverSummary();
       }
       if (name === "game") {
         updateGameCompletionUi();
@@ -5763,11 +5973,17 @@ detective_castle: {
       $("#playerTimerRing").style.setProperty("--progress", String(fraction));
       const top = $("#playerTopTimer");
       if (top) {
-        const showEnded = (state && (state.endedAt || state.status === "ended")) || (endsAt !== null && remaining <= 0 && (state && state.startedAt));
-        top.textContent = (showEnded && (state && (state.startedAt || state.endedAt))) ? (remaining <= 0 ? "00:00" : formatTime(remaining)) : (waitingForHost ? "--:--" : formatTime(remaining));
-        top.classList.toggle("is-warn", (endsAt !== null && remaining <= 5 * 60 * 1000 && remaining > 0) || (showEnded && (state && (state.startedAt || state.endedAt))));
-        if (state && (state.startedAt || state.endedAt) && remaining <= 0) top.textContent = "00:00";
+        const startedOrEnded = !!(state && (state.startedAt || state.endedAt));
+        const expired = startedOrEnded && remaining <= 0;
+        top.textContent = expired ? "Время вышло" : (waitingForHost ? "--:--" : formatTime(remaining));
+        top.classList.toggle("is-warn", endsAt !== null && remaining > 0 && remaining <= 5 * 60 * 1000);
+        top.classList.toggle("is-expired", expired);
       }
+      const playerDiff = $("#playerTopDifficulty");
+      if (playerDiff) playerDiff.textContent = difficultyLabelFor((state && state.difficulty) || (hostState && hostState.difficulty) || 2);
+      const badge = $("#playerObserverBadge");
+      if (badge) badge.hidden = !isObserverContext();
+      renderObserverSummary();
       const taskMode = $("#taskMode");
       if (taskMode) taskMode.textContent = "Режим «" + config.label + "» · " + config.rules;
     }
@@ -5886,6 +6102,8 @@ detective_castle: {
             '<span class="end-role-role' + roleClass + '">' + escapeHtml(role) + '</span>' +
           '</div>';
         }).join("");
+        // Наблюдатель не видит роли даже на экране результатов.
+        rolesEl.hidden = isObserverContext();
       }
 
       const diaryBlock = $("#endDiaryBlock");
@@ -5893,6 +6111,8 @@ detective_castle: {
       const diaryText = loadDiary();
       if (diaryBlock) diaryBlock.hidden = isObserverContext();
       if (diaryContent) diaryContent.textContent = diaryText || "Записей не было.";
+      const clearDiary = $("#clearDiaryBtn");
+      if (clearDiary) clearDiary.hidden = isObserverContext();
     }
 
     function playFinalSound(winner) {

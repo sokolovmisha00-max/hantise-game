@@ -65,6 +65,8 @@ _LIFECYCLE_FIELDS = (
     "finalAssignments",
     "finalStatuses",
     "event",
+    "eventLog",
+    "round",
     "lastEventIndex",
     "newYear",
     "crimeType",
@@ -234,7 +236,10 @@ def _blank_room(room: str) -> dict[str, Any]:
         "endsAt": None,
         "endedAt": None,
         "event": None,
+        "eventLog": [],
+        "round": 0,
         "lastEventIndex": None,
+        "difficulty": 2,
         "rev": 0,
     }
 
@@ -381,6 +386,13 @@ def save_room(
                     except Exception:
                         value = 2
                     value = max(1, min(3, value))
+                elif field == "eventLog":
+                    value = [e for e in value[-20:] if isinstance(e, dict)] if isinstance(value, list) else []
+                elif field == "round":
+                    try:
+                        value = max(0, int(value))
+                    except (TypeError, ValueError):
+                        value = 0
                 elif field in ("observersEnabled", "observerConnected"):
                     value = bool(value)
                 elif field == "detectiveAction":
