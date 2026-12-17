@@ -1333,6 +1333,22 @@
     .host-results-log ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
     .host-results-log li { padding: 8px 10px; border: 1px solid rgba(255,255,255,0.07); border-radius: 4px; background: rgba(255,255,255,0.025); color: #e6dfd2; font-size: 13px; }
     .host-results-log-empty { margin: 0; color: var(--muted); font-size: 13px; }
+
+    .host-protocol { margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.08); }
+    .host-protocol-text {
+      margin: 10px 0 0; padding: 12px; border: 1px solid rgba(255,255,255,0.08); border-radius: 8px;
+      background: rgba(0,0,0,0.22); color: #d8d1c4; font-size: 12px; line-height: 1.7;
+      white-space: pre-wrap; max-height: 260px; overflow: auto; font-family: var(--body);
+    }
+    .host-series-panel { margin-top: 14px; padding: 12px; border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; background: rgba(255,255,255,0.02); }
+    .host-series-score { display: grid; gap: 6px; }
+    .host-series-row {
+      display: flex; justify-content: space-between; gap: 10px; padding: 7px 9px;
+      border: 1px solid rgba(255,255,255,0.06); border-radius: 6px; background: rgba(255,255,255,0.02);
+      color: #ddd4c5; font-size: 12px;
+    }
+    .host-series-row b { color: #f0d79a; }
+    .host-series-results { margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.08); }
     .lobby-players { width: min(100%, 420px); margin: 20px auto 0; display: grid; gap: 8px; text-align: left; }
     .lobby-player-row { display: flex; justify-content: space-between; gap: 10px; padding: 10px 12px; border: 1px solid rgba(255,255,255,0.08); border-radius: 4px; background: rgba(255,255,255,0.03); color: #efe8da; font-size: 13px; }
     .lobby-player-row span:last-child { color: #9fd3ff; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
@@ -1927,8 +1943,26 @@
                     Включить режим наблюдателей
                   </label>
                 </label>
+                <label class="room-settings-field">
+                  <span>Серия партий</span>
+                  <select id="seriesLengthSelect" class="mode-select">
+                    <option value="1" selected>Одна игра</option>
+                    <option value="2">Серия: 2 партии</option>
+                    <option value="3">Серия: 3 партии</option>
+                    <option value="4">Серия: 4 партии</option>
+                    <option value="5">Серия: 5 партий</option>
+                  </select>
+                </label>
+                <label class="room-settings-field" style="justify-content:flex-end;">
+                  <span>Командный режим</span>
+                  <label style="display:flex;align-items:center;gap:10px;min-height:42px;padding:10px 12px;border:1px solid var(--line);border-radius:4px;background:rgba(0,0,0,.2);color:#d8d1c4;font-size:12px;">
+                    <input id="teamModeToggle" type="checkbox" style="width:16px;height:16px;accent-color:#d4a84b;">
+                    2 команды: «Следствие» и «Заговор»
+                  </label>
+                </label>
               </div>
               <p class="mode-hint" id="difficultyHint" style="margin-top:8px;">Сложность влияет на попытки осмотра, шанс найти улику и длительность игры.</p>
+              <p class="mode-hint" id="seriesHint" style="margin-top:6px;">Серия и команды — опционально. Можно играть как обычно.</p>
             </details>
             <label class="count-label count-label--theme">
               <span>Тема игры</span>
@@ -1995,6 +2029,11 @@
             <div class="timer-display" id="timerDisplay" role="timer" aria-label="Оставшееся время">30:00</div>
             <div class="timer-progress" aria-hidden="true"><span id="timerBar"></span></div>
             <p class="mode-note" id="hostModeNote">Режим: классика.</p>
+            <div id="hostSeriesPanel" class="host-series-panel" hidden>
+              <p class="host-log-title" style="margin:0 0 8px;">Серия партий</p>
+              <p class="mode-note" id="hostSeriesStatus" style="margin:0 0 8px;">Серия неактивна.</p>
+              <div id="hostSeriesScore" class="host-series-score"></div>
+            </div>
             <div class="timer-actions">
               <button class="btn btn--primary" type="button" id="startBtn">Старт игры</button>
               <button class="btn btn--event" type="button" id="eventBtn">Событие</button>
@@ -2030,11 +2069,31 @@
           </div>
           <p class="host-results-winner" id="hostResultsWinner"></p>
           <div class="end-roles" id="hostResultRoles"></div>
+
           <div class="host-results-log">
             <p class="host-results-log-title">Лог действий</p>
             <ul id="hostResultsLog"></ul>
             <p class="host-results-log-empty" id="hostResultsLogEmpty">Действий не было.</p>
           </div>
+
+          <div class="host-protocol">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+              <p class="host-results-log-title" style="margin:0;">Протокол партии</p>
+              <button class="btn btn--ghost btn--small" type="button" id="copyProtocolBtn">Скопировать протокол</button>
+            </div>
+            <p class="host-results-log-empty" id="copyProtocolStatus" style="margin-top:8px;"></p>
+            <pre class="host-protocol-text" id="hostProtocolText"></pre>
+          </div>
+
+          <div class="host-series-results" id="hostSeriesResults" hidden>
+            <p class="host-results-log-title">Серия партий</p>
+            <p class="host-results-reason" id="hostSeriesResultsSummary"></p>
+            <div id="hostSeriesResultsScore" class="host-series-score"></div>
+            <div style="margin-top:12px;">
+              <button class="btn btn--primary" type="button" id="nextRoundBtn" hidden>Следующая партия</button>
+            </div>
+          </div>
+
           <div class="host-truth-panel" id="hostTruthPanel" style="margin-top:16px; border-top:1px solid rgba(255,255,255,0.08); padding-top:14px;">
             <button class="btn btn--ghost btn--small" type="button" id="showTruthBtn">Показать правду</button>
             <div id="hostTruthContent" hidden style="margin-top:12px; display:grid; gap:10px;">
@@ -3464,17 +3523,34 @@ detective_castle: {
       if (timerEl) timerEl.textContent = endsAt === null ? "--:--" : formatTimerMs(Math.max(0, endsAt - Date.now()));
       if (diffEl) diffEl.textContent = difficultyLabelFor(state.difficulty || (hostState && hostState.difficulty) || 2);
       if (feedEl) {
-        const log = Array.isArray(state.eventLog) ? state.eventLog.slice(-5).reverse() : [];
-        if (!log.length && state.event) log.push(state.event);
-        if (!log.length) {
+        const events = (Array.isArray(state.eventLog) ? state.eventLog : []).map((e) => ({
+          at: Number(e && e.at) || 0,
+          icon: (e && e.icon) || "📰",
+          title: (e && e.title) || "Событие",
+          text: (e && e.text) || ""
+        }));
+        const actionLog = Array.isArray(state.actionLog) ? state.actionLog : [];
+        const keyActions = actionLog
+          .filter((a) => a && ["kill","accuse","accuse_thief","steal"].includes(a.type))
+          .map((a) => {
+            const by = a.byName || ("Игрок " + (a.byPlayer || "?"));
+            const target = a.targetName || (a.targetPlayer ? ("Игрок " + a.targetPlayer) : "");
+            let title = "Действие";
+            let icon = "⚡";
+            let text = by;
+            if (a.type === "kill") { icon = "🗡"; title = "Попытка убийства"; text = by + " попытался убить " + target + (a.outcome === "success" ? " (успех)" : " (промах)"); }
+            if (a.type === "accuse") { icon = "⚖️"; title = "Обвинение в убийстве"; text = by + " обвинил " + target + (a.outcome === "success" ? " (верно)" : " (неверно)"); }
+            if (a.type === "accuse_thief") { icon = "🔎"; title = "Обвинение в краже"; text = by + " обвинил вора: " + target + (a.outcome === "success" ? " (верно)" : " (неверно)"); }
+            if (a.type === "steal") { icon = "👜"; title = "Кража"; text = by + " совершил кражу"; }
+            return { at: Number(a.at) || 0, icon, title, text };
+          });
+        const merged = events.concat(keyActions).sort((a,b) => (Number(a.at)||0) - (Number(b.at)||0)).slice(-5).reverse();
+        if (!merged.length) {
           feedEl.innerHTML = '<li class="observer-feed-empty">Событий пока нет</li>';
         } else {
-          feedEl.innerHTML = log.map((e) => {
-            const title = e && e.title ? String(e.title) : "Событие";
-            const text = e && e.text ? String(e.text) : "";
-            const time = e && e.at ? new Date(Number(e.at)).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" }) : "";
-            const icon = e && e.icon ? String(e.icon) + " " : "";
-            return "<li><strong>" + escapeHtml(icon + title) + (time ? " · " + escapeHtml(time) : "") + "</strong>" + escapeHtml(text) + "</li>";
+          feedEl.innerHTML = merged.map((e) => {
+            const time = e.at ? new Date(Number(e.at)).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" }) : "";
+            return "<li><strong>" + escapeHtml((e.icon ? e.icon + " " : "") + (e.title || "Событие")) + (time ? " · " + escapeHtml(time) : "") + "</strong>" + escapeHtml(e.text || "") + "</li>";
           }).join("");
         }
       }
@@ -4218,6 +4294,47 @@ detective_castle: {
         showTruthBtn.textContent = box && !box.hidden ? "Скрыть правду" : "Показать правду";
       });
 
+      const copyProtocolBtn = $("#copyProtocolBtn");
+      if (copyProtocolBtn) copyProtocolBtn.addEventListener("click", async () => {
+        const text = $("#hostProtocolText") ? $("#hostProtocolText").textContent : "";
+        const status = $("#copyProtocolStatus");
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+          } else {
+            const ta = document.createElement("textarea");
+            ta.value = text;
+            ta.style.position = "fixed";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand("copy");
+            document.body.removeChild(ta);
+          }
+          if (status) status.textContent = "Протокол скопирован";
+        } catch (error) {
+          if (status) status.textContent = "Не удалось скопировать. Выделите текст вручную.";
+        }
+      });
+
+      const nextRoundBtn = $("#nextRoundBtn");
+      if (nextRoundBtn) nextRoundBtn.addEventListener("click", () => {
+        if (!hostState) return;
+        const series = ensureSeriesState(hostState);
+        if (!series.enabled || series.completed >= series.length) return;
+        openModal({
+          accent: "gold",
+          icon: "✦",
+          kicker: "Серия партий",
+          title: "Начать следующую партию?",
+          text: "Счёт серии сохранится. Будут созданы новые роли для следующей партии (QR этой комнаты остаются теми же).",
+          primaryLabel: "Следующая партия",
+          primaryClass: "btn--primary",
+          secondaryLabel: "Отмена",
+          onPrimary: startNextSeriesRound
+        });
+      });
+
       const queryRoom = normalizeRoom(params.get("room"));
       if (queryRoom) {
         const stored = loadRoom(queryRoom);
@@ -4266,6 +4383,8 @@ detective_castle: {
       const difficulty = getDifficultyLevel();
       const diffCfg = difficultyConfig(difficulty);
       const observersEnabled = !!($("#observersToggle") && $("#observersToggle").checked);
+      const seriesLength = Math.max(1, Math.min(5, Number(($("#seriesLengthSelect") && $("#seriesLengthSelect").value) || 1)));
+      const teamMode = !!($("#teamModeToggle") && $("#teamModeToggle").checked);
       const assignments = buildAssignments(playerCount, theme, { crimeType });
       const statuses = {};
       assignments.forEach((assignment) => { statuses[assignment.player] = "not_joined"; });
@@ -4282,6 +4401,22 @@ detective_castle: {
         difficulty,
         observersEnabled,
         observerConnected: false,
+        teamMode,
+        series: {
+          enabled: seriesLength > 1,
+          length: seriesLength,
+          current: 1,
+          completed: 0,
+          rounds: [],
+          totals: {
+            detective: 0,
+            killer: 0,
+            players: 0,
+            possessed: 0,
+            teams: { "Следствие": 0, "Заговор": 0 },
+            playersPoints: {}
+          }
+        },
         durationMs: diffCfg.durationMs,
         rolesAssigned: true,
         status: "waiting",
@@ -4315,7 +4450,9 @@ detective_castle: {
       $("#gameScreen").hidden = false;
       renderHostGame();
       const warn = (assignments && assignments._warning) ? "\n" + assignments._warning : "";
-      showToast("Комната " + room + " создана · " + modeConfig(mode).label + " · " + themeConfig(theme).label + " · " + diffCfg.stars + (observersEnabled ? " · наблюдатели" : "") + warn);
+      const seriesNote = seriesLength > 1 ? " · серия " + seriesLength + " партий" : "";
+      const teamNote = teamMode ? " · команды" : "";
+      showToast("Комната " + room + " создана · " + modeConfig(mode).label + " · " + themeConfig(theme).label + " · " + diffCfg.stars + seriesNote + teamNote + (observersEnabled ? " · наблюдатели" : "") + warn);
       vibrate([18, 35, 18]);
       
     }
@@ -4386,6 +4523,10 @@ detective_castle: {
         return;
       }
       section.hidden = false;
+      if (hostState && hostState.series && hostState.series.enabled) {
+        recordSeriesResult(hostState);
+        saveRoom(hostState);
+      }
       const theme = normalizeTheme(hostState.theme);
       const inferred = computeHostOutcome(hostState);
       const winner = hostState.winner || inferred.winner;
@@ -4413,9 +4554,10 @@ detective_castle: {
           const isKiller = a.role === "enchanted";
           const isDetective = isDetectiveTheme(theme) && a.role === "disperser" && (function(){ const c=(themeDeck(theme,'disperser')||[])[Number(a.card)]; return !!(c && c.isDetective); })();
           const roleClass = isKiller ? " is-killer" : (isDetective ? " is-detective" : "");
+          const team = hostState.teamMode ? (' <span style="color:var(--muted);font-size:10px;">· ' + escapeHtml(teamForAssignment(a, hostState)) + '</span>') : '';
           return '<div class="end-role-row">' +
             '<span class="end-role-num">Игрок ' + escapeHtml(String(a.player)) + '</span>' +
-            '<span class="end-role-name">' + escapeHtml(name) + '</span>' +
+            '<span class="end-role-name">' + escapeHtml(name) + team + '</span>' +
             '<span class="end-role-role' + roleClass + '">' + escapeHtml(role) + '</span>' +
           '</div>';
         }).join("");
@@ -4427,6 +4569,10 @@ detective_castle: {
         logEl.innerHTML = log.map((item) => '<li>' + formatActionLogItem(item) + '</li>').join("");
       }
       if (emptyEl) emptyEl.hidden = log.length > 0;
+      const protocolEl = $("#hostProtocolText");
+      if (protocolEl) protocolEl.textContent = buildProtocolText(hostState);
+      renderSeriesPanel();
+      renderSeriesResults();
     }
 
     function getPlayerDisplayName(playerNumber) {
@@ -4714,6 +4860,17 @@ detective_castle: {
           hostExpiredNotified = true;
           showToast("Время игры вышло");
           vibrate([90, 55, 90, 55, 180]);
+          const outcome = computeHostOutcome(hostState);
+          hostState.endedAt = Date.now();
+          hostState.status = "ended";
+          hostState.winner = outcome.winner;
+          hostState.reason = outcome.reason;
+          recordSeriesResult(hostState);
+          saveRoom(hostState);
+          renderHostControls();
+          renderPlayers();
+          renderActionLog();
+          renderHostResults();
         }
       }
 
@@ -4888,6 +5045,7 @@ detective_castle: {
           hostState.status = "ended";
           hostState.reason = outcome.reason;
           hostState.winner = outcome.winner;
+          recordSeriesResult(hostState);
           hostState.finalAssignments = cloneJson(hostState.assignments || []);
           hostState.finalStatuses = cloneJson(hostState.statuses || {});
           saveRoom(hostState);
@@ -4935,6 +5093,47 @@ detective_castle: {
           
         }
       });
+    }
+
+    function startNextSeriesRound() {
+      if (!hostState) return;
+      const series = ensureSeriesState(hostState);
+      if (!series.enabled || series.completed >= series.length) return;
+      const playerCount = Number(hostState.playerCount) || (hostState.assignments ? hostState.assignments.length : 6);
+      const assignments = buildAssignments(playerCount, hostState.theme, { crimeType: hostState.crimeType });
+      const statuses = {};
+      assignments.forEach((a) => { statuses[a.player] = "not_joined"; });
+      hostState.assignments = assignments;
+      hostState.statuses = statuses;
+      hostState.finalAssignments = null;
+      hostState.finalStatuses = null;
+      hostState.detectiveAction = null;
+      hostState.actionLog = [];
+      hostState.event = null;
+      hostState.eventLog = [];
+      hostState.round = 0;
+      hostState.startedAt = null;
+      hostState.endsAt = null;
+      hostState.endedAt = null;
+      hostState.status = "lobby";
+      hostState.winner = null;
+      hostState.reason = null;
+      hostState.timeUpNotified = false;
+      hostExpiredNotified = false;
+      series.current = Math.min(series.length, series.completed + 1);
+      hostState.series = series;
+      saveRoom(hostState);
+      renderQRGrid();
+      renderPlayers();
+      renderActionLog();
+      renderHostControls();
+      renderHostModeNote();
+      updateHostTimer();
+      renderHostResults();
+      renderSeriesPanel();
+      const results = $("#hostResults");
+      if (results) results.hidden = true;
+      showToast("Партия " + series.current + " из " + series.length + ". Раздайте новые роли.");
     }
 
     function refreshHostFromStorage() {
@@ -5501,6 +5700,7 @@ detective_castle: {
       const actionLog = Array.isArray(state.actionLog) ? state.actionLog.slice() : [];
       const action = { type: "search", byPlayer: Number(playerContext.player), byName: playerContext.card ? playerContext.card.name : "", room: safeRoomName, roomKey: safeRoomKey, found: foundNow, outcome: "done", at: Date.now() };
       if (!actionLog.some(a => a.type === 'search' && a.byPlayer === action.byPlayer && (a.room === safeRoomName || a.roomKey === safeRoomKey) && Math.abs((a.at||0)-action.at) < 2000)) actionLog.push(action);
+      if (actionLog.length > 50) actionLog.splice(0, actionLog.length - 50);
       if (playerContext.roomState) playerContext.roomState.actionLog = actionLog;
 
       renderInvestigationPanel();
@@ -5707,7 +5907,7 @@ detective_castle: {
       if (playerContext.roomState) {
         const log = Array.isArray(playerContext.roomState.actionLog) ? playerContext.roomState.actionLog.slice() : [];
         if (!log.some(a => a.type === action.type && Number(a.byPlayer) === Number(action.byPlayer))) log.push(action);
-        playerContext.roomState.actionLog = log;
+        playerContext.roomState.actionLog = log.slice(-49);
         if (!playerContext.roomState.detectiveAction && (action.type === "kill" || action.type === "accuse" || action.type === "accuse_thief")) {
           playerContext.roomState.detectiveAction = action;
         }
@@ -6027,6 +6227,200 @@ detective_castle: {
         return { detective: "Победил детектив", killer: "Победил убийца", players: "Победили свидетели" }[winner] || "Победитель не определён";
       }
       return { players: "Победили игроки", possessed: "Победили зачарованные", killer: "Победил убийца", detective: "Победил детектив" }[winner] || "Победитель не определён";
+    }
+
+    function winnerShortLabel(winner, theme) {
+      if (isDetectiveTheme(theme)) {
+        return { detective: "Детектив", killer: "Убийца", players: "Свидетели" }[winner] || "—";
+      }
+      return { players: "Игроки", possessed: "Зачарованные", killer: "Убийца", detective: "Детектив" }[winner] || "—";
+    }
+
+    function teamForAssignment(assignment, state) {
+      if (!assignment) return "Следствие";
+      if (isDetectiveTheme((state && state.theme) || (hostState && hostState.theme))) {
+        if (assignment.role === "enchanted") return "Заговор";
+        const card = (themeDeck((state && state.theme) || hostState.theme, "disperser") || [])[Number(assignment.card)] || {};
+        return card.isThief ? "Заговор" : "Следствие";
+      }
+      return assignment.role === "enchanted" ? "Заговор" : "Следствие";
+    }
+
+    function teamForWinner(winner, theme) {
+      if (isDetectiveTheme(theme)) return winner === "killer" ? "Заговор" : "Следствие";
+      return (winner === "killer" || winner === "possessed") ? "Заговор" : "Следствие";
+    }
+
+    function ensureSeriesState(state) {
+      if (!state) return null;
+      const length = Math.max(1, Math.min(5, Number(state.series && state.series.length) || Number(state.seriesLength) || 1));
+      const series = (state.series && typeof state.series === "object") ? state.series : {};
+      series.enabled = length > 1;
+      series.length = length;
+      series.current = Math.max(1, Math.min(length, Number(series.current) || 1));
+      series.completed = Math.max(0, Math.min(length, Number(series.completed) || 0));
+      series.rounds = Array.isArray(series.rounds) ? series.rounds : [];
+      series.totals = (series.totals && typeof series.totals === "object") ? series.totals : {};
+      series.totals.detective = Number(series.totals.detective) || 0;
+      series.totals.killer = Number(series.totals.killer) || 0;
+      series.totals.players = Number(series.totals.players) || 0;
+      series.totals.possessed = Number(series.totals.possessed) || 0;
+      series.totals.teams = (series.totals.teams && typeof series.totals.teams === "object") ? series.totals.teams : { "Следствие": 0, "Заговор": 0 };
+      series.totals.teams["Следствие"] = Number(series.totals.teams["Следствие"]) || 0;
+      series.totals.teams["Заговор"] = Number(series.totals.teams["Заговор"]) || 0;
+      series.totals.playersPoints = (series.totals.playersPoints && typeof series.totals.playersPoints === "object") ? series.totals.playersPoints : {};
+      state.series = series;
+      return series;
+    }
+
+    function recordSeriesResult(state) {
+      const series = ensureSeriesState(state);
+      if (!series || !series.enabled) return series;
+      const roundNo = Number(series.current) || 1;
+      if (series.rounds.some((r) => Number(r.round) === roundNo)) return series;
+      const theme = normalizeTheme(state.theme);
+      const inferred = computeHostOutcome(state);
+      const winner = state.winner || inferred.winner;
+      const reason = state.reason || inferred.reason;
+      const round = { round: roundNo, winner, winnerLabel: winnerShortLabel(winner, theme), reason, endedAt: state.endedAt || Date.now() };
+      series.rounds.push(round);
+      series.completed = series.rounds.length;
+      if (winner === "detective") series.totals.detective += 1;
+      if (winner === "killer") series.totals.killer += 1;
+      if (winner === "players") series.totals.players += 1;
+      if (winner === "possessed") series.totals.possessed += 1;
+      const teamWinner = teamForWinner(winner, theme);
+      series.totals.teams[teamWinner] = (Number(series.totals.teams[teamWinner]) || 0) + 1;
+
+      const assignments = (state.finalAssignments && state.finalAssignments.length ? state.finalAssignments : state.assignments) || [];
+      assignments.forEach((a) => {
+        const pid = String(a.player);
+        if (!series.totals.playersPoints[pid]) series.totals.playersPoints[pid] = { player: Number(a.player), name: getPlayerDisplayName(a.player), points: 0, wins: 0 };
+        const entry = series.totals.playersPoints[pid];
+        entry.name = getPlayerDisplayName(a.player);
+        const playerTeam = teamForAssignment(a, state);
+        const won = playerTeam === teamWinner;
+        if (won) { entry.points += 2; entry.wins += 1; }
+      });
+      return series;
+    }
+
+    function seriesScoreHtml(state) {
+      const series = ensureSeriesState(state);
+      if (!series || !series.enabled) return "";
+      const theme = normalizeTheme(state.theme);
+      const isDet = isDetectiveTheme(theme);
+      const sideRows = isDet
+        ? [["Детектив/свидетели", series.totals.detective + series.totals.players], ["Убийца/вор (заговор)", series.totals.killer]]
+        : [["Игроки", series.totals.players], ["Зачарованные/убийца", series.totals.killer + series.totals.possessed]];
+      const teamRows = state.teamMode ? [["Команда «Следствие»", series.totals.teams["Следствие"]], ["Команда «Заговор»", series.totals.teams["Заговор"]]] : [];
+      const players = Object.values(series.totals.playersPoints || {}).sort((a,b) => (b.points - a.points) || (b.wins - a.wins) || (a.player - b.player));
+      let html = sideRows.map(([label, value]) => '<div class="host-series-row"><span>' + escapeHtml(label) + '</span><b>' + escapeHtml(String(value)) + '</b></div>').join("");
+      html += teamRows.map(([label, value]) => '<div class="host-series-row"><span>' + escapeHtml(label) + '</span><b>' + escapeHtml(String(value)) + '</b></div>').join("");
+      if (players.length) {
+        html += '<div class="host-series-row" style="margin-top:4px;"><span><strong>Личные очки игроков</strong></span><b>очки / победы</b></div>';
+        html += players.map((p) => '<div class="host-series-row"><span>Игрок ' + escapeHtml(String(p.player)) + (p.name ? ' · ' + escapeHtml(String(p.name)) : '') + '</span><b>' + escapeHtml(String(p.points)) + ' / ' + escapeHtml(String(p.wins)) + '</b></div>').join("");
+      }
+      return html;
+    }
+
+    function renderSeriesPanel() {
+      const panel = $("#hostSeriesPanel");
+      const status = $("#hostSeriesStatus");
+      const score = $("#hostSeriesScore");
+      if (!panel || !hostState) return;
+      const series = ensureSeriesState(hostState);
+      panel.hidden = !(series && series.enabled);
+      if (!series || !series.enabled) return;
+      const done = series.completed >= series.length;
+      if (status) status.textContent = done
+        ? "Серия завершена: " + series.completed + " из " + series.length + " партий."
+        : "Партия " + Math.min(series.current, series.length) + " из " + series.length + ". Сыграно: " + series.completed + ".";
+      if (score) score.innerHTML = seriesScoreHtml(hostState);
+    }
+
+    function buildProtocolText(state) {
+      if (!state) return "";
+      const theme = normalizeTheme(state.theme);
+      const inferred = computeHostOutcome(state);
+      const winner = state.winner || inferred.winner;
+      const reason = state.reason || inferred.reason;
+      const diff = difficultyConfig(state.difficulty || 2);
+      const assignments = (state.finalAssignments && state.finalAssignments.length ? state.finalAssignments : state.assignments) || [];
+      const log = Array.isArray(state.actionLog) ? state.actionLog : [];
+      const events = Array.isArray(state.eventLog) ? state.eventLog : [];
+      const lines = [];
+      lines.push("ПРОТОКОЛ ПАРТИИ");
+      lines.push("Комната: " + (state.room || "—"));
+      lines.push("Тема: " + (themeConfig(theme).label || theme));
+      lines.push("Режим: " + (modeConfig(state.mode).label || state.mode));
+      lines.push("Сложность: " + diff.label + " " + diff.stars + " (попытки: " + diff.attempts + ", шанс улики: " + Math.round(diff.clueChance * 100) + "%, время: " + Math.round(diff.durationMs / 60000) + " мин)");
+      if (state.teamMode) lines.push("Командный режим: включён («Следствие» vs «Заговор»)");
+      if (state.series && state.series.enabled) lines.push("Серия: партия " + (state.series.completed || state.series.current || 1) + " из " + state.series.length);
+      lines.push("Победитель: " + winnerLabelJS(winner, theme));
+      lines.push("Причина: " + reasonLabelJS(reason));
+      lines.push("");
+      lines.push("РОЛИ:");
+      assignments.forEach((a) => {
+        const role = roleNameForAssignment(a, theme, state);
+        const name = cardNameForAssignment(a, theme);
+        const team = state.teamMode ? (" | Команда: " + teamForAssignment(a, state)) : "";
+        lines.push("- Игрок " + a.player + ": " + role + " (" + name + ")" + team);
+      });
+      lines.push("");
+      lines.push("КЛЮЧЕВЫЕ ДЕЙСТВИЯ:");
+      if (!log.length) lines.push("- Действий не было.");
+      log.forEach((item) => {
+        const plain = formatActionLogItem(item).replace(/<[^>]+>/g, "").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+        lines.push("- " + plain);
+      });
+      const found = [];
+      log.forEach((item) => { if (item && item.type === "search" && item.found) found.push((item.byName || ("Игрок " + item.byPlayer)) + " нашёл улику в локации «" + (item.room || "?") + "»"); });
+      lines.push("");
+      lines.push("НАХОДКИ:");
+      if (!found.length) lines.push("- Улик не найдено.");
+      found.forEach((f) => lines.push("- " + f));
+      lines.push("");
+      lines.push("СОБЫТИЯ:");
+      if (!events.length) lines.push("- Событий не было.");
+      events.forEach((e, i) => lines.push("- " + (i + 1) + ". " + (e.title || "Событие") + (e.text ? ": " + e.text : "")));
+      return lines.join("\n");
+    }
+
+    function renderSeriesResults() {
+      const box = $("#hostSeriesResults");
+      const summary = $("#hostSeriesResultsSummary");
+      const score = $("#hostSeriesResultsScore");
+      const nextBtn = $("#nextRoundBtn");
+      if (!box || !hostState) return;
+      const series = ensureSeriesState(hostState);
+      box.hidden = !(series && series.enabled);
+      if (!series || !series.enabled) { if (nextBtn) nextBtn.hidden = true; return; }
+      const done = series.completed >= series.length;
+      if (summary) {
+        if (done) {
+          const winner = seriesWinnerLabel(hostState);
+          summary.textContent = "Серия завершена (" + series.completed + "/" + series.length + "). " + winner;
+        } else {
+          summary.textContent = "Промежуточный счёт после партии " + series.completed + " из " + series.length + ".";
+        }
+      }
+      if (score) score.innerHTML = seriesScoreHtml(hostState);
+      if (nextBtn) {
+        nextBtn.hidden = done;
+        nextBtn.textContent = "Следующая партия (" + (series.completed + 1) + "/" + series.length + ")";
+      }
+    }
+
+    function seriesWinnerLabel(state) {
+      const series = ensureSeriesState(state);
+      const t = series.totals || {};
+      const isDet = isDetectiveTheme(state.theme);
+      const a = isDet ? (Number(t.detective)||0) + (Number(t.players)||0) : (Number(t.players)||0);
+      const b = isDet ? (Number(t.killer)||0) : (Number(t.killer)||0) + (Number(t.possessed)||0);
+      if (a > b) return "Победитель серии: " + (isDet ? "детектив/свидетели" : "игроки") + ".";
+      if (b > a) return "Победитель серии: " + (isDet ? "убийца/заговор" : "зачарованные/убийца") + ".";
+      return "Победитель серии: ничья.";
     }
 
     function reasonLabelJS(reason) {

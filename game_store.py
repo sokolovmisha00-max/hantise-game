@@ -74,6 +74,8 @@ _LIFECYCLE_FIELDS = (
     "difficulty",
     "observersEnabled",
     "observerConnected",
+    "teamMode",
+    "series",
 )
 
 # These fields are produced by players while the game is running. A host only
@@ -240,6 +242,8 @@ def _blank_room(room: str) -> dict[str, Any]:
         "round": 0,
         "lastEventIndex": None,
         "difficulty": 2,
+        "teamMode": False,
+        "series": None,
         "rev": 0,
     }
 
@@ -393,8 +397,10 @@ def save_room(
                         value = max(0, int(value))
                     except (TypeError, ValueError):
                         value = 0
-                elif field in ("observersEnabled", "observerConnected"):
+                elif field in ("observersEnabled", "observerConnected", "teamMode"):
                     value = bool(value)
+                elif field == "series":
+                    value = value if isinstance(value, dict) else None
                 elif field == "detectiveAction":
                     value = normalize_detective_action(value)
                 if state.get(field) != value:
