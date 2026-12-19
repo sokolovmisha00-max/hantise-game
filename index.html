@@ -680,7 +680,11 @@
       line-height: 0.92;
       text-shadow: 0 0 60px rgba(var(--red-rgb), 0.08);
     }
-    .timer-progress {
+        .timer-display.is-warning { color: #f2c36b; text-shadow: 0 0 26px rgba(242,195,107,0.18); animation: timerPulse 1.4s ease-in-out infinite; }
+    .player-timer.is-warning, #playerTimer.is-warning { color: #f2c36b; animation: timerPulse 1.4s ease-in-out infinite; }
+    @keyframes timerPulse { 0%,100% { transform: scale(1); opacity:1; } 50% { transform: scale(1.04); opacity:.84; } }
+    .player-top-timer.is-warn, .host-top-timer.is-warn, .top-timer.is-warn { animation: timerPulse 1.4s ease-in-out infinite; }
+.timer-progress {
       height: 4px;
       overflow: hidden;
       margin: 18px 0 24px;
@@ -1208,7 +1212,8 @@
 
     .room-map { margin: 10px 0 12px; padding: 10px; border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; background: rgba(0,0,0,0.16); }
     .room-map-grid { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.1fr) minmax(0,1fr); grid-template-areas: ". kitchen ." "storage living bedroom" ". corridor ."; gap: 8px; align-items: stretch; }
-    .room-map-cell { appearance: none; min-width: 0; min-height: 72px; padding: 10px 6px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.04); color: #efe8da; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; cursor: pointer; transition: transform .12s ease, border-color .12s ease, background .12s ease, box-shadow .12s ease; }
+    .room-map-cell {
+      position: relative; appearance: none; min-width: 0; min-height: 72px; padding: 10px 6px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.04); color: #efe8da; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; cursor: pointer; transition: transform .12s ease, border-color .12s ease, background .12s ease, box-shadow .12s ease; }
     .room-map-cell:hover { transform: translateY(-1px); border-color: rgba(212,175,55,0.45); background: rgba(212,175,55,0.08); }
     .room-map-cell.is-center { min-height: 84px; background: rgba(212,175,55,0.06); }
     .room-map-cell.is-active { border-color: rgba(212,175,55,0.95); background: rgba(212,175,55,0.16); box-shadow: 0 0 0 1px rgba(212,175,55,0.35), 0 8px 18px rgba(0,0,0,0.25) inset; }
@@ -2039,6 +2044,7 @@
               <button class="btn btn--event" type="button" id="eventBtn">Событие</button>
               <button class="btn btn--danger" type="button" id="endBtn" hidden>Завершить игру</button>
             </div>
+            <label class="newyear-toggle" style="margin-top:8px;"><span>⏱️ Автособытие (раз в 5 минут)</span><input type="checkbox" id="autoEventToggle"></label>
             <label class="newyear-toggle"><span>🎄 Новогодний режим</span><input type="checkbox" id="newYearToggle"></label>
           </section>
 
@@ -2070,6 +2076,12 @@
           <p class="host-results-winner" id="hostResultsWinner"></p>
           <div class="end-roles" id="hostResultRoles"></div>
 
+          <div class="host-results-log" id="hostDiariesBlock" style="margin-top:14px;">
+            <p class="host-results-log-title">📓 Дневники игроков</p>
+            <div id="hostDiariesList" class="host-series-score"></div>
+            <p class="host-results-log-empty" id="hostDiariesEmpty">Игроки не вели дневник.</p>
+          </div>
+
           <div class="host-results-log">
             <p class="host-results-log-title">Лог действий</p>
             <ul id="hostResultsLog"></ul>
@@ -2086,7 +2098,7 @@
           </div>
 
           <div class="host-series-results" id="hostSeriesResults" hidden>
-            <p class="host-results-log-title">Серия партий</p>
+            <p class="host-results-log-title">Итоги серии</p>
             <p class="host-results-reason" id="hostSeriesResultsSummary"></p>
             <div id="hostSeriesResultsScore" class="host-series-score"></div>
             <div style="margin-top:12px;">
@@ -4269,6 +4281,7 @@ detective_castle: {
       });
 
       $("#startBtn").addEventListener("click", startHostGame);
+      restoreAutoEventToggle();
       $("#eventBtn").addEventListener("click", publishEvent);
       $("#endBtn").addEventListener("click", confirmEndGame);
       const nyToggle = $("#newYearToggle");
@@ -4573,6 +4586,27 @@ detective_castle: {
       if (protocolEl) protocolEl.textContent = buildProtocolText(hostState);
       renderSeriesPanel();
       renderSeriesResults();
+      renderHostDiaries();
+    }
+
+    function renderHostDiaries() {
+      const list = $("#hostDiariesList");
+      const empty = $("#hostDiariesEmpty");
+      if (!list || !hostState) return;
+      const assignments = (hostState.finalAssignments && hostState.finalAssignments.length ? hostState.finalAssignments : hostState.assignments) || [];
+      const rows = [];
+      assignments.forEach((a) => {
+        const p = Number(a.player);
+        if (!Number.isFinite(p) || p <= 0) return;
+        let text = "";
+        try { text = localStorage.getItem("hantise_diary_v1." + String(hostState.room || "") + "." + String(p)) || ""; } catch (e) { text = ""; }
+        const name = (typeof getPlayerDisplayName === "function") ? getPlayerDisplayName(p) : ("Игрок " + p);
+        if (String(text).trim()) {
+          rows.push('<div class="host-series-row" style="align-items:flex-start; gap:10px;"><span><strong>' + escapeHtml(String(name)) + '</strong><div style="color:var(--muted); margin-top:4px; white-space:pre-wrap;">' + escapeHtml(String(text)) + '</div></span></div>');
+        }
+      });
+      list.innerHTML = rows.join("");
+      if (empty) empty.hidden = rows.length > 0;
     }
 
     function getPlayerDisplayName(playerNumber) {
@@ -4858,6 +4892,7 @@ detective_castle: {
         stateClass = remaining > 0 ? "is-running" : "is-over";
         if (remaining <= 0 && !hostExpiredNotified) {
           hostExpiredNotified = true;
+          if (hostAutoEventTimer) { clearInterval(hostAutoEventTimer); hostAutoEventTimer = null; }
           showToast("Время игры вышло");
           vibrate([90, 55, 90, 55, 180]);
           const outcome = computeHostOutcome(hostState);
@@ -4878,6 +4913,8 @@ detective_castle: {
       if (label) label.textContent = "До конца игры · " + config.short;
       display.textContent = displayText;
       display.setAttribute("aria-label", "Оставшееся время: " + displayText);
+      const warning3 = !hostState.endedAt && hostState.startedAt && remaining > 0 && remaining <= 3 * 60 * 1000;
+      display.classList.toggle("is-warning", warning3);
       bar.style.width = (fraction * 100) + "%";
       bar.classList.toggle("is-low", fraction <= 0.2);
       stateLabel.textContent = stateText;
@@ -4888,7 +4925,7 @@ detective_castle: {
         const startedOrEnded = !!(hostState.startedAt || hostState.endedAt);
         const expired = remaining <= 0 && startedOrEnded;
         top.textContent = expired ? "Время вышло" : displayText;
-        const warn = remaining > 0 && remaining <= 5 * 60 * 1000 && !!hostState.startedAt && !hostState.endedAt;
+        const warn = remaining > 0 && remaining <= 3 * 60 * 1000 && !!hostState.startedAt && !hostState.endedAt;
         top.classList.toggle("is-warn", warn);
         top.classList.toggle("is-expired", expired);
       }
@@ -4987,8 +5024,32 @@ detective_castle: {
       return filler;
     }
 
-    function publishEvent() {
+    let hostAutoEventTimer = null;
+    function syncAutoEventTimer() {
+      const toggle = $("#autoEventToggle");
+      const enabled = !!(toggle && toggle.checked);
+      try { localStorage.setItem("hantise_auto_event_v1", enabled ? "1" : "0"); } catch (e) {}
+      if (hostAutoEventTimer) { clearInterval(hostAutoEventTimer); hostAutoEventTimer = null; }
+      if (!enabled) return;
+      if (!hostState || !hostState.startedAt || hostState.endedAt) return;
+      hostAutoEventTimer = setInterval(() => {
+        if (!hostState || !hostState.startedAt || hostState.endedAt) { if (hostAutoEventTimer) { clearInterval(hostAutoEventTimer); hostAutoEventTimer=null; } return; }
+        publishEvent(true);
+      }, 5 * 60 * 1000);
+    }
+    function restoreAutoEventToggle() {
+      const toggle = $("#autoEventToggle");
+      if (!toggle) return;
+      let enabled = false;
+      try { enabled = localStorage.getItem("hantise_auto_event_v1") === "1"; } catch (e) { enabled = false; }
+      toggle.checked = enabled;
+      toggle.addEventListener("change", syncAutoEventTimer);
+      if (enabled) { try { syncAutoEventTimer(); } catch (e) {} }
+    }
+
+    function publishEvent(isAuto) {
       if (!hostState || hostState.endedAt) return;
+      const auto = (isAuto === true);
       const pool = getThemeEvents();
       let index = Math.floor(Math.random() * pool.length);
       if (pool.length > 1 && index === hostState.lastEventIndex) {
@@ -5007,6 +5068,11 @@ detective_castle: {
       hostState.eventLog = Array.isArray(hostState.eventLog) ? hostState.eventLog.slice(-19) : [];
       hostState.eventLog.push(event);
       hostState.round = (Number(hostState.round) || 0) + 1;
+      try {
+        if (!Array.isArray(hostState.actionLog)) hostState.actionLog = [];
+        hostState.actionLog.push({ type: "event", byName: "Ведущий", at: Date.now(), outcome: auto ? "auto" : "manual", room: "", text: (auto ? "Автособытие: " : "Событие: ") + (chosen.title || "Событие") });
+        if (hostState.actionLog.length > 80) hostState.actionLog.splice(0, hostState.actionLog.length - 80);
+      } catch (e) {}
       saveRoom(hostState);
       showHostEvent(event);
       vibrate([35, 50, 35]);
@@ -5041,6 +5107,7 @@ detective_castle: {
         onPrimary: () => {
           if (!hostState) return;
           const outcome = computeHostOutcome(hostState);
+          if (hostAutoEventTimer) { clearInterval(hostAutoEventTimer); hostAutoEventTimer = null; }
           hostState.endedAt = Date.now();
           hostState.status = "ended";
           hostState.reason = outcome.reason;
@@ -5583,6 +5650,17 @@ detective_castle: {
           const iconEl = btn.querySelector(".room-map-icon");
           if (nameEl) nameEl.textContent = label;
           if (iconEl && layout.icon) iconEl.textContent = layout.icon;
+          // badge улик
+          let badge = btn.querySelector(".room-clue-badge");
+          if (!badge) { badge = document.createElement("span"); badge.className = "room-clue-badge"; btn.appendChild(badge); }
+          const foundHere = (Array.isArray(inv.found) ? inv.found : []).filter((f) => {
+            const fk = f && (f.roomKey || f.mapKey);
+            const rn = f && f.roomName;
+            return fk ? fk === key : (rn && room && rn === room.name);
+          }).length;
+          const searchedHere = (Array.isArray(inv.log) ? inv.log : []).some((l) => (l && (l.roomKey === key || l.mapKey === key || l.room === key)));
+          badge.textContent = foundHere > 0 ? ("🔍 " + foundHere) : (searchedHere ? "🔍 0" : "🔍 ?");
+          badge.className = "room-clue-badge" + (foundHere > 0 ? " is-found" : (searchedHere ? " is-empty" : ""));
           btn.title = label;
           btn.onclick = () => setCurrentMapRoom(key);
         });
@@ -6169,6 +6247,8 @@ detective_castle: {
       if (label) label.textContent = "До конца игры · " + config.short;
       $("#playerTimer").textContent = formatTime(remaining);
       $("#playerTimer").setAttribute("aria-label", "Оставшееся время: " + formatTime(remaining));
+      const playerWarn3 = !waitingForHost && endsAt !== null && remaining > 0 && remaining <= 3 * 60 * 1000 && !(state && (state.endedAt || state.status === "ended"));
+      $("#playerTimer").classList.toggle("is-warning", playerWarn3);
       $("#playerTimerNote").textContent = note;
       $("#playerTimerRing").style.setProperty("--progress", String(fraction));
       const top = $("#playerTopTimer");
@@ -6176,7 +6256,7 @@ detective_castle: {
         const startedOrEnded = !!(state && (state.startedAt || state.endedAt));
         const expired = startedOrEnded && remaining <= 0;
         top.textContent = expired ? "Время вышло" : (waitingForHost ? "--:--" : formatTime(remaining));
-        top.classList.toggle("is-warn", endsAt !== null && remaining > 0 && remaining <= 5 * 60 * 1000);
+        top.classList.toggle("is-warn", endsAt !== null && remaining > 0 && remaining <= 3 * 60 * 1000);
         top.classList.toggle("is-expired", expired);
       }
       const playerDiff = $("#playerTopDifficulty");
