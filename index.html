@@ -1999,6 +1999,11 @@
                   <span class="game-type-title">Выживание</span>
                   <span class="game-type-desc">Хоррор, тьма, последний шанс</span>
                 </button>
+                <button class="game-type-btn" type="button" data-type="historical" aria-pressed="false">
+                  <span class="game-type-icon" aria-hidden="true">📜</span>
+                  <span class="game-type-title">Исторический детектив</span>
+                  <span class="game-type-desc">Кооператив, 24 действия, улики и финал</span>
+                </button>
               </div>
             </div>
 
@@ -2045,6 +2050,18 @@
               <button class="btn btn--danger" type="button" id="endBtn" hidden>Завершить игру</button>
             </div>
             <label class="newyear-toggle" style="margin-top:8px;"><span>⏱️ Автособытие (раз в 5 минут)</span><input type="checkbox" id="autoEventToggle"></label>
+
+            <div class="host-series-panel" id="hostHistoricalPanel" hidden style="margin-top:14px;">
+              <p class="eyebrow" style="margin:0 0 8px;">Исторический детектив</p>
+              <div class="host-series-status" id="hostHistoricalStatus">Кооперативный режим: собирайте улики и отвечайте на вопросы.</div>
+              <div class="host-series-score" id="hostHistoricalMeta" style="margin-top:10px;"></div>
+              <div class="timer-actions" style="margin-top:10px;">
+                <button class="btn btn--event" type="button" id="historicalActionBtn">Потратить действие</button>
+                <button class="btn btn--ghost" type="button" id="historicalFinalBtn">Финал</button>
+              </div>
+              <div class="host-series-score" id="hostHistoricalFacts" style="margin-top:10px;"></div>
+              <div class="host-series-score" id="hostHistoricalQuestions" style="margin-top:10px;"></div>
+            </div>
             <label class="newyear-toggle"><span>🎄 Новогодний режим</span><input type="checkbox" id="newYearToggle"></label>
           </section>
 
@@ -2261,7 +2278,18 @@
           <textarea id="playerDiaryInput" class="diary-textarea" rows="4" placeholder="Записывайте наблюдения, подозрения и улики…"></textarea>
         </div>
 
-        <div class="investigation-panel" id="investigationPanel" hidden>
+        <div class="investigation-panel" id="historicalPlayerPanel" hidden>
+          <p class="investigation-title">📜 Исторический детектив</p>
+          <p class="investigation-note" id="historicalPlayerStatus">Собирайте улики командой. Действия общие.</p>
+          <div id="historicalPlayerMeta" style="font-size:13px; line-height:1.7; color:#d8d1c4; margin-bottom:10px;"></div>
+          <div class="detective-actions-row" style="margin-bottom:10px;">
+            <button class="detective-action-btn detective-action-btn--accuse" type="button" id="historicalPlayerActionBtn">Потратить действие</button>
+          </div>
+          <div id="historicalPlayerFacts" style="font-size:13px; line-height:1.7; color:#d8d1c4;"></div>
+          <div id="historicalPlayerQuestions" style="font-size:13px; line-height:1.7; color:#d8d1c4; margin-top:10px;"></div>
+        </div>
+
+                <div class="investigation-panel" id="investigationPanel" hidden>
           <p class="investigation-title">🔍 Расследование</p>
           <p class="investigation-note" id="investigationNote">У вас есть 2 попытки осмотра за игру. Ищите в той локации, которая связана с вашей ролью.</p>
           <div class="room-map" id="roomMap" aria-label="Карта квартиры">
@@ -2579,6 +2607,22 @@ detective_castle: {
         disperserPlural: "выживших",
         possessedTarget: "тень",
         footer: "Ночь в лесу · доживи до рассвета"
+      },
+      historical_detective: {
+        label: "Исторический детектив",
+        name: "Исторический детектив",
+        display: "ИСТОРИЧЕСКИЙ ДЕТЕКТИВ",
+        heroHtml: "Исторический<span>детектив</span>",
+        leadHtml: "Кооперативное расследование. У команды ограниченное число действий, чтобы собрать улики и раскрыть дело.",
+        possessedLabel: "ПОДОЗРЕВАЕМЫЙ",
+        disperserLabel: "СЛЕДОВАТЕЛЬ",
+        possessedName: "Подозреваемый",
+        disperserName: "Следователь",
+        possessedPlural: "подозреваемых",
+        disperserPlural: "следователей",
+        possessedTarget: "подозреваемого",
+        footer: "Исторический детектив · найдите правду",
+        intro: "Смерть на балу. Во время зимнего бала в особняке найдено тело хозяина дома. Гости заперты внутри до приезда полиции. У команды есть 24 действия, чтобы собрать улики, восстановить события и ответить на вопросы финала."
       }
     };
     const DEFAULT_THEME = "enchanted";
@@ -3587,7 +3631,8 @@ detective_castle: {
     }
 
     function isDetectiveTheme(value) {
-      return normalizeTheme(value).startsWith("detective");
+      const key = normalizeTheme(value);
+      return key.startsWith("detective") && key !== "historical_detective";
     }
 
     function themeConfig(value) {
@@ -4449,6 +4494,10 @@ detective_castle: {
         roomNames: (typeof customRoomNames === "object" && customRoomNames) ? { ...customRoomNames } : {}
       };
 
+      if (isHistoricalTheme(hostState.theme)) {
+        hostState.historical = { actionsUsed: 0, revealedFacts: [], final: false, answersShown: false, log: [] };
+      }
+
       try {
         localStorage.setItem(LAST_COUNT_KEY, String(playerCount));
         localStorage.setItem(LAST_MODE_KEY, mode);
@@ -4480,6 +4529,7 @@ detective_castle: {
       updateHostTimer();
       renderActionLog();
       renderHostResults();
+      try { renderHistoricalHostPanel(); } catch (e) {}
       applyNewYearMode(!!hostState.newYear);
     }
 
@@ -4810,6 +4860,100 @@ detective_castle: {
       vibrate(8);
     }
 
+    function isHistoricalTheme(theme) {
+      return normalizeTheme(theme) === "historical_detective";
+    }
+
+    function historicalData(state) {
+      const s = state || hostState || playerContext?.roomState || {};
+      const theme = normalizeTheme(s.theme || (hostState && hostState.theme) || (playerContext && playerContext.theme));
+      const deck = (GAME_CARDS && GAME_CARDS[theme]) || {};
+      const total = Math.max(1, Number(deck.actions_total || 24));
+      const h = (s.historical && typeof s.historical === "object") ? s.historical : {};
+      const used = Math.max(0, Math.min(total, Number(h.actionsUsed || 0)));
+      const revealed = Array.isArray(h.revealedFacts) ? h.revealedFacts.filter((x) => Number.isFinite(Number(x))).map((x)=>Number(x)) : [];
+      return { total, used, left: Math.max(0, total - used), revealed, final: !!h.final, answersShown: !!h.answersShown, deck };
+    }
+
+    function ensureHistoricalState(state) {
+      if (!state) return null;
+      if (!state.historical || typeof state.historical !== "object") {
+        state.historical = { actionsUsed: 0, revealedFacts: [], final: false, answersShown: false, log: [] };
+      }
+      if (!Array.isArray(state.historical.revealedFacts)) state.historical.revealedFacts = [];
+      if (!Array.isArray(state.historical.log)) state.historical.log = [];
+      return state.historical;
+    }
+
+    function renderHistoricalHostPanel() {
+      const panel = $("#hostHistoricalPanel");
+      if (!panel) return;
+      const on = !!(hostState && isHistoricalTheme(hostState.theme));
+      panel.hidden = !on;
+      if (!on || !hostState) return;
+      const h = historicalData(hostState);
+      const meta = $("#hostHistoricalMeta");
+      const factsEl = $("#hostHistoricalFacts");
+      const qEl = $("#hostHistoricalQuestions");
+      const status = $("#hostHistoricalStatus");
+      const deck = h.deck || {};
+      const facts = Array.isArray(deck.facts) ? deck.facts : [];
+      const questions = Array.isArray(deck.questions) ? deck.questions : [];
+      if (status) status.textContent = h.final ? "Финал: обсудите вопросы и проверьте ответы." : "Кооперативный режим: тратьте действия, чтобы открыть улики.";
+      if (meta) meta.innerHTML = `<div class="host-series-row"><span>Осталось действий</span><strong>${h.left} / ${h.total}</strong></div><div class="host-series-row"><span>Открыто улик</span><strong>${h.revealed.length} / ${facts.length}</strong></div>`;
+      if (factsEl) {
+        const items = h.revealed.map((idx) => facts[idx]).filter(Boolean);
+        factsEl.innerHTML = `<div class="host-series-row"><span><strong>Открытые улики</strong></span><span>${items.length ? "" : "пока нет"}</span></div>` + items.map((f, i) => `<div class="host-series-row" style="align-items:flex-start; gap:10px;"><span><strong>${escapeHtml(String(i+1)+". "+(f.title||"Улика"))}</strong><div style="color:var(--muted); margin-top:4px;">${escapeHtml(String(f.text||""))}</div></span></div>`).join("");
+      }
+      if (qEl) {
+        const showQ = h.final || h.left <= 0;
+        qEl.innerHTML = `<div class="host-series-row"><span><strong>Вопросы финала</strong></span><span>${showQ ? (h.answersShown ? "ответы открыты" : "ответы скрыты") : "появятся в финале"}</span></div>` + (showQ ? questions.map((q, i) => `<div class="host-series-row" style="align-items:flex-start; gap:10px;"><span><strong>${escapeHtml(String(i+1)+". "+(q.text||""))}</strong>${h.answersShown ? `<div style="color:var(--muted); margin-top:4px;">Ответ: ${escapeHtml(String(q.answer||""))}</div>` : ""}</span></div>`).join("") : "");
+      }
+      const actionBtn = $("#historicalActionBtn");
+      const finalBtn = $("#historicalFinalBtn");
+      if (actionBtn) { actionBtn.disabled = h.left <= 0 || h.final || !hostState.startedAt || !!hostState.endedAt; actionBtn.textContent = h.left <= 0 ? "Действия закончились" : "Потратить действие"; }
+      if (finalBtn) finalBtn.textContent = h.answersShown ? "Скрыть ответы" : (h.final ? "Показать ответы" : "Финал");
+    }
+
+    function historicalRevealRandomFact(state) {
+      const hs = ensureHistoricalState(state);
+      const h = historicalData(state);
+      const facts = Array.isArray(h.deck.facts) ? h.deck.facts : [];
+      const available = facts.map((_, i) => i).filter((i) => !h.revealed.includes(i));
+      if (!available.length) return null;
+      const pick = available[Math.floor(Math.random() * available.length)];
+      hs.revealedFacts.push(pick);
+      return facts[pick] || null;
+    }
+
+    function spendHistoricalAction(byName) {
+      if (!hostState || !isHistoricalTheme(hostState.theme)) return;
+      if (!hostState.startedAt || hostState.endedAt) { showToast("Сначала начните игру."); return; }
+      const hs = ensureHistoricalState(hostState);
+      const h = historicalData(hostState);
+      if (h.final) { showToast("Финал уже начался."); return; }
+      if (h.left <= 0) { showToast("Действия закончились."); renderHistoricalHostPanel(); return; }
+      hs.actionsUsed = Math.min(h.total, Number(hs.actionsUsed || 0) + 1);
+      const fact = historicalRevealRandomFact(hostState);
+      if (!Array.isArray(hostState.actionLog)) hostState.actionLog = [];
+      hostState.actionLog.push({ type: "search", byName: byName || "Ведущий", at: Date.now(), room: "Исторический детектив", found: !!fact, text: fact ? ("Открыта улика: " + fact.title) : "Улики закончились" });
+      if (historicalData(hostState).left <= 0) hs.final = true;
+      saveRoom(hostState);
+      renderActionLog();
+      renderHistoricalHostPanel();
+      showToast(fact ? ("Улика: " + fact.title) : "Действие потрачено");
+    }
+
+    function toggleHistoricalFinal() {
+      if (!hostState || !isHistoricalTheme(hostState.theme)) return;
+      const hs = ensureHistoricalState(hostState);
+      if (!hs.final) { hs.final = true; }
+      else { hs.answersShown = !hs.answersShown; }
+      saveRoom(hostState);
+      renderHistoricalHostPanel();
+      renderActionLog();
+    }
+
     function renderHostControls() {
       if (!hostState) return;
       const startButton = $("#startBtn");
@@ -4817,10 +4961,15 @@ detective_castle: {
       const endButton = $("#endBtn");
       const hasStarted = Boolean(hostState.startedAt);
       const hasEnded = Boolean(hostState.endedAt);
+      const historical = isHistoricalTheme(hostState.theme);
       startButton.disabled = hasStarted || hasEnded;
       startButton.textContent = hasStarted ? "Игра идёт" : "Старт игры";
       eventButton.disabled = hasEnded;
+      eventButton.style.display = historical ? "none" : "";
       endButton.hidden = !hasStarted || hasEnded;
+      const auto = $("#autoEventToggle");
+      if (auto && auto.closest("label")) auto.closest("label").style.display = historical ? "none" : "";
+      renderHistoricalHostPanel();
     }
 
     function startHostGame() {
@@ -4843,6 +4992,11 @@ detective_castle: {
         hostState.investigation = hostState.investigation || {};
       } else {
         hostState.crimeType = null;
+      }
+      if (isHistoricalTheme(hostState.theme)) {
+        hostState.historical = hostState.historical && typeof hostState.historical === "object" ? hostState.historical : { actionsUsed: 0, revealedFacts: [], final: false, answersShown: false, log: [] };
+        hostState.historical.actionsUsed = Number(hostState.historical.actionsUsed || 0);
+        if (!Array.isArray(hostState.historical.revealedFacts)) hostState.historical.revealedFacts = [];
       }
       hostState.startedAt = Date.now();
       hostState.endsAt = hostState.startedAt + hostState.durationMs;
@@ -5547,6 +5701,7 @@ detective_castle: {
         try { saveRoom(hostState); } catch (e) {}
       }
       try { renderInvestigationPanel(); } catch (e) {}
+      try { renderHistoricalPlayerPanel(); } catch (e) {}
       return customRoomNames;
     }
 
@@ -5620,10 +5775,75 @@ detective_castle: {
       renderInvestigationPanel();
     }
 
+    function renderHistoricalPlayerPanel() {
+      const panel = $("#historicalPlayerPanel");
+      if (!panel) return;
+      const on = !!(playerContext && !playerContext.ended && isHistoricalTheme(playerContext.theme) && !isObserverContext());
+      panel.hidden = !on;
+      // hide normal detective panel in historical mode
+      const inv = $("#investigationPanel");
+      if (inv && playerContext && isHistoricalTheme(playerContext.theme)) inv.hidden = true;
+      const det = $("#detectiveActions");
+      if (det && playerContext && isHistoricalTheme(playerContext.theme)) det.hidden = true;
+      if (!on) return;
+      const state = getPlayerRoomState() || playerContext.roomState || {};
+      const h = historicalData({ ...state, theme: playerContext.theme });
+      const deck = h.deck || {};
+      const facts = Array.isArray(deck.facts) ? deck.facts : [];
+      const questions = Array.isArray(deck.questions) ? deck.questions : [];
+      const meta = $("#historicalPlayerMeta");
+      const factsEl = $("#historicalPlayerFacts");
+      const qEl = $("#historicalPlayerQuestions");
+      const status = $("#historicalPlayerStatus");
+      if (status) status.textContent = h.final ? "Финал: обсудите вопросы вместе с ведущим." : "Собирайте улики командой. Действия общие.";
+      if (meta) meta.innerHTML = `<div><strong>Осталось действий:</strong> ${h.left} / ${h.total}</div><div><strong>Открыто улик:</strong> ${h.revealed.length} / ${facts.length}</div>`;
+      if (factsEl) {
+        const items = h.revealed.map((idx) => facts[idx]).filter(Boolean);
+        factsEl.innerHTML = `<div style="margin-bottom:6px;"><strong>Лента улик</strong></div>` + (items.length ? items.map((f,i)=>`<div style="padding:8px 0; border-top:1px solid rgba(255,255,255,0.08);"><strong>${escapeHtml(String(i+1)+". "+(f.title||"Улика"))}</strong><div style="color:var(--muted); margin-top:4px;">${escapeHtml(String(f.text||""))}</div></div>`).join("") : `<div style="color:var(--muted);">Пока улик нет. Потратьте действие.</div>`);
+      }
+      if (qEl) {
+        const showQ = h.final || h.left <= 0;
+        qEl.innerHTML = showQ ? (`<div style="margin-bottom:6px;"><strong>Вопросы финала</strong></div>` + questions.map((q,i)=>`<div style="padding:8px 0; border-top:1px solid rgba(255,255,255,0.08);"><strong>${escapeHtml(String(i+1)+". "+(q.text||""))}</strong>${h.answersShown ? `<div style="color:var(--muted); margin-top:4px;">Ответ: ${escapeHtml(String(q.answer||""))}</div>` : ``}</div>`).join("")) : `<div style="color:var(--muted);">Вопросы финала появятся, когда действия закончатся или ведущий откроет финал.</div>`;
+      }
+      const btn = $("#historicalPlayerActionBtn");
+      if (btn) {
+        btn.disabled = h.left <= 0 || h.final || !playerContext.roomState?.startedAt || !!playerContext.roomState?.endedAt;
+        btn.textContent = h.left <= 0 ? "Действия закончились" : "Потратить действие";
+        btn.onclick = spendHistoricalActionPlayer;
+      }
+    }
+
+    async function spendHistoricalActionPlayer() {
+      if (!playerContext || !isHistoricalTheme(playerContext.theme) || isObserverContext()) return;
+      const state = getPlayerRoomState() || playerContext.roomState || {};
+      if (!state.startedAt || state.endedAt) { showToast("Игра ещё не началась или уже завершена."); return; }
+      const h = historicalData({ ...state, theme: playerContext.theme });
+      if (h.final) { showToast("Финал уже начался."); return; }
+      if (h.left <= 0) { showToast("Действия закончились."); return; }
+      const hs = (state.historical && typeof state.historical === "object") ? { ...state.historical } : { actionsUsed: 0, revealedFacts: [], final: false, answersShown: false, log: [] };
+      hs.revealedFacts = Array.isArray(hs.revealedFacts) ? [...hs.revealedFacts] : [];
+      hs.actionsUsed = Math.min(h.total, Number(hs.actionsUsed || 0) + 1);
+      const facts = Array.isArray(h.deck.facts) ? h.deck.facts : [];
+      const available = facts.map((_, i) => i).filter((i) => !hs.revealedFacts.includes(i));
+      let fact = null;
+      if (available.length) {
+        const pick = available[Math.floor(Math.random() * available.length)];
+        hs.revealedFacts.push(pick);
+        fact = facts[pick] || null;
+      }
+      if (hs.actionsUsed >= h.total) hs.final = true;
+      const actionLog = Array.isArray(state.actionLog) ? [...state.actionLog] : [];
+      actionLog.push({ type: "search", byName: getSelfDisplayName(), byPlayer: playerContext.player, at: Date.now(), room: "Исторический детектив", found: !!fact, text: fact ? ("Открыта улика: " + fact.title) : "Действия закончились" });
+      await savePlayerState({ historical: hs, actionLog });
+      renderHistoricalPlayerPanel();
+      showToast(fact ? ("Улика: " + fact.title) : "Действие потрачено");
+    }
+
     function renderInvestigationPanel() {
+      try { renderHistoricalPlayerPanel(); } catch (e) {}
       const panel = $("#investigationPanel");
       if (!panel) return;
-      if (!playerContext || !isDetectiveTheme(playerContext.theme) || playerContext.ended || isObserverContext()) { panel.hidden = true; return; }
+      if (!playerContext || !isDetectiveTheme(playerContext.theme) || playerContext.ended || isObserverContext() || isHistoricalTheme(playerContext.theme)) { panel.hidden = true; return; }
       panel.hidden = false;
       const rooms = getDetectiveScenarioRooms();
       const inv = getInvestigationForMe();
@@ -5836,7 +6056,7 @@ detective_castle: {
       const panel = $("#detectiveActions");
       if (!panel) return;
       const perm = detectiveActionAllowed();
-      if (!perm || !perm.allowed) {
+      if (!perm || !perm.allowed || (playerContext && isHistoricalTheme(playerContext.theme))) {
         panel.hidden = true;
         return;
       }
@@ -6187,6 +6407,9 @@ detective_castle: {
       }
       if (patch && Object.prototype.hasOwnProperty.call(patch, "investigation")) {
         state.investigation = patch.investigation;
+      }
+      if (patch && Object.prototype.hasOwnProperty.call(patch, "historical")) {
+        state.historical = patch.historical;
       }
       if (patch && Object.prototype.hasOwnProperty.call(patch, "status")) {
         state.status = patch.status;
@@ -7009,11 +7232,49 @@ const SCENARIO_CAPLI = {"title": "Капли для сердца", "prologue": "
         themes: [
           { id: "survival", name: "Ночь в лесу", note: "Тьма, монстр, рассвет" }
         ]
+      },
+      historical: {
+        label: "Исторический детектив",
+        hint: "кооп, улики и вопросы",
+        themes: [
+          { id: "historical_detective", name: "Смерть на балу", note: "Кооператив · 24 действия · вопросы финала" }
+        ]
+      },
+      historical_detective: {
+        type: "coop",
+        title: "Исторический детектив",
+        story: "Смерть на балу. Во время зимнего бала в особняке найдено тело хозяина дома. Гости заперты внутри до приезда полиции. Команда должна потратить действия на поиски улик и в финале ответить на вопросы.",
+        actions_total: 24,
+        facts: [
+          { id: "f1", title: "Разбитый бокал", text: "У камина найден разбитый бокал с запахом горького миндаля." },
+          { id: "f2", title: "Записка в кармане", text: "В кармане хозяина — записка: «Встретимся в оранжерее после танца»." },
+          { id: "f3", title: "Мокрые следы", text: "От сада к кабинету ведут мокрые следы, размер обуви небольшой." },
+          { id: "f4", title: "Пустой флакон", text: "В ванной найден пустой флакон из-под лекарства, подписанный аптекарем." },
+          { id: "f5", title: "Показания лакея", text: "Лакей видел, как гость в зелёном жилете спорил с хозяином у кабинета." },
+          { id: "f6", title: "Ключ от кабинета", text: "Запасной ключ от кабинета пропал из ящика в холле." },
+          { id: "f7", title: "Письмо о долгах", text: "В столе лежит письмо с требованием вернуть крупный долг до полуночи." },
+          { id: "f8", title: "Перчатка", text: "В оранжерее найдена дамская перчатка с пятном масла." }
+        ],
+        questions: [
+          { id: "q1", text: "Кто был главным подозреваемым?", answer: "Гость в зелёном жилете, у которого был мотив из-за долга." },
+          { id: "q2", text: "Где произошло ключевое событие перед смертью?", answer: "В оранжерее, о чём говорит записка и найденная перчатка." },
+          { id: "q3", text: "Какая улика указывает на отравление?", answer: "Разбитый бокал с запахом горького миндаля и пустой флакон из-под лекарства." }
+        ],
+        possessed: [
+          { name: "Тень прошлого", glyph: "🕯️", backstory: "Вы играете командой следователей. Правда скрыта в деталях.", do: "Тратьте действия на улики и обсуждайте версии.", cure: "Ответьте на вопросы финала.", trap: "Не тратьте действия впустую." }
+        ],
+        dispersers: [
+          { name: "Следователь", glyph: "🔎", backstory: "Вы расследуете смерть на балу.", do: "Собирайте улики и стройте версию." },
+          { name: "Летописец", glyph: "📜", backstory: "Вы фиксируете факты дела.", do: "Запоминайте улики и связи между ними." },
+          { name: "Свидетель", glyph: "👁️", backstory: "Вы помогаете команде замечать детали.", do: "Участвуйте в обсуждении и проверке версий." },
+          { name: "Медиум эпохи", glyph: "🕰️", backstory: "Вы чувствуете атмосферу прошлого.", do: "Помогайте команде выбирать лучшие вопросы." }
+        ]
       }
     };
 
     function gameTypeForTheme(theme) {
       const key = normalizeTheme(theme);
+      if (key === "historical_detective" || key.startsWith("historical")) return "historical";
       if (key.startsWith("detective")) return "detective";
       if (key === "survival") return "survival";
       return "filler";
@@ -7130,7 +7391,7 @@ const SCENARIO_CAPLI = {"title": "Капли для сердца", "prologue": "
 
     function syncCrimeTypeUI() {
       const block = document.getElementById("crimeTypeBlock");
-      const show = isDetectiveTheme(currentTheme);
+      const show = isDetectiveTheme(currentTheme) && !isHistoricalTheme(currentTheme);
       if (block) block.hidden = !show;
       const select = document.getElementById("crimeTypeSelect");
       if (select && !show) select.value = "murder";

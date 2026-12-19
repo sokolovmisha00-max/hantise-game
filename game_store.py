@@ -27,7 +27,7 @@ _ROOMS: dict[str, dict[str, Any]] = {}
 VALID_STATUSES = ("not_joined", "connected", "playing", "done")
 VALID_ROLES = ("enchanted", "disperser")
 VALID_MODES = ("classic", "blitz", "hardcore")
-VALID_THEMES = ("enchanted", "scifi", "mystic", "detective", "detective_dinner", "detective_castle", "detective_mousetrap", "detective_radio", "detective_cyber", "survival")
+VALID_THEMES = ("enchanted", "scifi", "mystic", "detective", "detective_dinner", "detective_castle", "detective_mousetrap", "detective_radio", "detective_cyber", "survival", "historical_detective")
 
 MODE_CONFIG: dict[str, dict[str, Any]] = {
     "classic": {"label": "Классика", "minutes": 30, "duration_ms": 30 * 60 * 1000},
@@ -45,6 +45,7 @@ THEME_CONFIG: dict[str, dict[str, Any]] = {
     "detective_radio": {"label": "Детектив (Последний эфир)"},
     "detective_cyber": {"label": "Детектив (Сбой в системе)"},
     "survival": {"label": "Выживание"},
+    "historical_detective": {"label": "Исторический детектив"},
 }
 
 _LIFECYCLE_FIELDS = (
@@ -76,12 +77,13 @@ _LIFECYCLE_FIELDS = (
     "observerConnected",
     "teamMode",
     "series",
+    "historical",
 )
 
 # These fields are produced by players while the game is running. A host only
 # mirrors them for display, so its (possibly stale) copy must never overwrite
 # what the players have already published to the shared store.
-_PLAYER_OWNED_FIELDS = ("actionLog", "investigation", "detectiveAction", "playerNames")
+_PLAYER_OWNED_FIELDS = ("actionLog", "investigation", "detectiveAction", "playerNames", "historical")
 
 
 def _now_ms() -> int:
@@ -400,6 +402,8 @@ def save_room(
                 elif field in ("observersEnabled", "observerConnected", "teamMode"):
                     value = bool(value)
                 elif field == "series":
+                    value = value if isinstance(value, dict) else None
+                elif field == "historical":
                     value = value if isinstance(value, dict) else None
                 elif field == "detectiveAction":
                     value = normalize_detective_action(value)
