@@ -7328,12 +7328,18 @@ const SCENARIO_CAPLI = {"title": "Капли для сердца", "prologue": "
       if (!container) return;
       const config = GAME_TYPES[type] || GAME_TYPES.filler;
       container.innerHTML = "";
-      const count = getCountValue();
+      const countInput = document.getElementById("playerCount");
+      const parsedCount = countInput ? Number.parseInt(countInput.value, 10) : 8;
+      const count = Number.isFinite(parsedCount) ? clamp(parsedCount, MIN_PLAYERS, MAX_PLAYERS) : 8;
       let activeTheme = normalizeTheme(currentTheme);
       const available = (config.themes || []).filter((sc) => scenarioAvailableForCount(sc, count));
-      if (type === "detective" && available.length && !available.some((sc) => sc.id === activeTheme)) {
+      if (available.length && !available.some((sc) => sc.id === activeTheme)) {
         activeTheme = available[0].id;
         currentTheme = normalizeTheme(activeTheme);
+        if (typeof window.__hostSelectTheme === "function") {
+          window.__hostSelectTheme(currentTheme, true);
+        }
+        updateHostIntro(currentTheme);
       }
       const selectedDiff = (typeof getDifficulty === "function") ? getDifficulty() : difficultyConfig(2);
       (config.themes || []).forEach(function (scenario) {
