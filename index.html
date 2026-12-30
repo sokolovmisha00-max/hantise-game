@@ -2284,6 +2284,7 @@
           <div id="historicalPlayerMeta" style="font-size:13px; line-height:1.7; color:#d8d1c4; margin-bottom:10px;"></div>
           <div class="detective-actions-row" style="margin-bottom:10px;">
             <button class="detective-action-btn detective-action-btn--accuse" type="button" id="historicalPlayerActionBtn">Потратить действие</button>
+            <button class="detective-action-btn" type="button" id="historicalPlayerAnswersBtn">Показать ответы</button>
           </div>
           <div id="historicalPlayerFacts" style="font-size:13px; line-height:1.7; color:#d8d1c4;"></div>
           <div id="historicalPlayerQuestions" style="font-size:13px; line-height:1.7; color:#d8d1c4; margin-top:10px;"></div>
@@ -5811,6 +5812,25 @@ detective_castle: {
         btn.textContent = h.left <= 0 ? "Действия закончились" : "Потратить действие";
         btn.onclick = spendHistoricalActionPlayer;
       }
+      const ansBtn = $("#historicalPlayerAnswersBtn");
+      if (ansBtn) {
+        const showQ = h.final || h.left <= 0;
+        ansBtn.style.display = showQ ? "" : "none";
+        ansBtn.textContent = h.answersShown ? "Скрыть ответы" : "Показать ответы";
+        ansBtn.onclick = toggleHistoricalAnswersPlayer;
+      }
+    }
+
+    async function toggleHistoricalAnswersPlayer() {
+      if (!playerContext || !isHistoricalTheme(playerContext.theme) || isObserverContext()) return;
+      const state = getPlayerRoomState() || playerContext.roomState || {};
+      const h = historicalData({ ...state, theme: playerContext.theme });
+      if (!(h.final || h.left <= 0)) { showToast("Сначала откройте финал."); return; }
+      const hs = (state.historical && typeof state.historical === "object") ? { ...state.historical } : { actionsUsed: 0, revealedFacts: [], final: false, answersShown: false, log: [] };
+      hs.final = true;
+      hs.answersShown = !h.answersShown;
+      await savePlayerState({ historical: hs });
+      renderHistoricalPlayerPanel();
     }
 
     async function spendHistoricalActionPlayer() {

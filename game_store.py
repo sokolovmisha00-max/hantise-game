@@ -404,7 +404,56 @@ def save_room(
                 elif field == "series":
                     value = value if isinstance(value, dict) else None
                 elif field == "historical":
-                    value = value if isinstance(value, dict) else None
+                    if not isinstance(value, dict):
+                        value = None
+                    else:
+                        incoming_h = value
+                        current_h = state.get("historical") if isinstance(state.get("historical"), dict) else {}
+                        # allow explicit reset from host (new game/start)
+                        is_reset = (
+                            int(incoming_h.get("actionsUsed", 0) or 0) == 0
+                            and not (incoming_h.get("revealedFacts") or [])
+                            and not bool(incoming_h.get("final"))
+                            and not bool(incoming_h.get("answersShown"))
+                        )
+                        if is_reset:
+                            value = {
+                                "actionsUsed": 0,
+                                "revealedFacts": [],
+                                "final": False,
+                                "answersShown": False,
+                                "log": incoming_h.get("log") if isinstance(incoming_h.get("log"), list) else [],
+                            }
+                        else:
+                            try:
+                                actions_used = max(0, int(incoming_h.get("actionsUsed", current_h.get("actionsUsed", 0)) or 0))
+                            except (TypeError, ValueError):
+                                actions_used = max(0, int(current_h.get("actionsUsed", 0) or 0))
+                            try:
+                                old_used = max(0, int(current_h.get("actionsUsed", 0) or 0))
+                            except (TypeError, ValueError):
+                                old_used = 0
+                            if actions_used < old_used:
+                                actions_used = old_used
+                            revealed_set = []
+                            for src in (current_h.get("revealedFacts"), incoming_h.get("revealedFacts")):
+                                if not isinstance(src, list):
+                                    continue
+                                for v in src:
+                                    try:
+                                        n = int(v)
+                                    except (TypeError, ValueError):
+                                        continue
+                                    if n >= 0 and n not in revealed_set:
+                                        revealed_set.append(n)
+                            value = {
+                                **current_h,
+                                "actionsUsed": actions_used,
+                                "revealedFacts": revealed_set[-60:],
+                                "final": bool(current_h.get("final")) or bool(incoming_h.get("final")),
+                                "answersShown": bool(current_h.get("answersShown")) or bool(incoming_h.get("answersShown")),
+                                "log": current_h.get("log") if isinstance(current_h.get("log"), list) else (incoming_h.get("log") if isinstance(incoming_h.get("log"), list) else []),
+                            }
                 elif field == "detectiveAction":
                     value = normalize_detective_action(value)
                 if state.get(field) != value:
@@ -528,6 +577,46 @@ def save_room(
                         pnames[player_key] = clean
                         state["playerNames"] = pnames
                         changed = True
+
+            # Player can publish cooperative historical-detective progress.
+            if "historical" in incoming and isinstance(incoming.get("historical"), dict):
+                h_in = incoming.get("historical") or {}
+                h = state.get("historical") if isinstance(state.get("historical"), dict) else {}
+                try:
+                    actions_used = max(0, int(h_in.get("actionsUsed", h.get("actionsUsed", 0)) or 0))
+                except (TypeError, ValueError):
+                    actions_used = max(0, int(h.get("actionsUsed", 0) or 0))
+                try:
+                    old_used = max(0, int(h.get("actionsUsed", 0) or 0))
+                except (TypeError, ValueError):
+                    old_used = 0
+                if actions_used < old_used:
+                    actions_used = old_used
+                revealed_set = []
+                for src in (h.get("revealedFacts"), h_in.get("revealedFacts")):
+                    if not isinstance(src, list):
+                        continue
+                    for v in src:
+                        try:
+                            n = int(v)
+                        except (TypeError, ValueError):
+                            continue
+                        if n >= 0 and n not in revealed_set:
+                            revealed_set.append(n)
+                final = bool(h.get("final")) or bool(h_in.get("final"))
+                answers_shown = bool(h.get("answersShown")) or bool(h_in.get("answersShown"))
+                new_h = {
+                    "actionsUsed": actions_used,
+                    "revealedFacts": revealed_set[-60:],
+                    "final": final,
+                    "answersShown": answers_shown,
+                    "log": h.get("log") if isinstance(h.get("log"), list) else [],
+                }
+                merged = dict(h)
+                merged.update(new_h)
+                if merged != h:
+                    state["historical"] = merged
+                    changed = True
 
             # Player can publish own investigation result (merge by player key)
             if "investigation" in incoming and isinstance(incoming.get("investigation"), dict):
