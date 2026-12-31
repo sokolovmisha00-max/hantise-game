@@ -3642,6 +3642,35 @@ detective_castle: {
             fail: "Отведёшь взгляд — голос уводит тебя."
           }
         ]
+      },
+
+      historical_detective: {
+        story: "Смерть на балу. Во время зимнего бала в особняке найдено тело хозяина дома. Гости заперты внутри до приезда полиции. Команда должна потратить действия на поиски улик и в финале ответить на вопросы.",
+        actions_total: 24,
+        facts: [
+          { id: "f1", title: "Разбитый бокал", text: "У камина найден разбитый бокал с запахом горького миндаля." },
+          { id: "f2", title: "Записка в кармане", text: "В кармане хозяина — записка: «Встретимся в оранжерее после танца»." },
+          { id: "f3", title: "Мокрые следы", text: "От сада к кабинету ведут мокрые следы, размер обуви небольшой." },
+          { id: "f4", title: "Пустой флакон", text: "В ванной найден пустой флакон из-под лекарства, подписанный аптекарем." },
+          { id: "f5", title: "Показания лакея", text: "Лакей видел, как гость в зелёном жилете спорил с хозяином у кабинета." },
+          { id: "f6", title: "Ключ от кабинета", text: "Запасной ключ от кабинета пропал из ящика в холле." },
+          { id: "f7", title: "Письмо о долгах", text: "В столе лежит письмо с требованием вернуть крупный долг до полуночи." },
+          { id: "f8", title: "Перчатка", text: "В оранжерее найдена дамская перчатка с пятном масла." }
+        ],
+        questions: [
+          { id: "q1", text: "Кто был главным подозреваемым?", answer: "Гость в зелёном жилете, у которого был мотив из-за долга." },
+          { id: "q2", text: "Где произошло ключевое событие перед смертью?", answer: "В оранжерее, о чём говорит записка и найденная перчатка." },
+          { id: "q3", text: "Какая улика указывает на отравление?", answer: "Разбитый бокал с запахом горького миндаля и пустой флакон из-под лекарства." }
+        ],
+        possessed: [
+          { name: "Тень прошлого", glyph: "🕯️", backstory: "Вы играете командой следователей. Правда скрыта в деталях.", do: "Тратьте действия на улики и обсуждайте версии.", cure: "Ответьте на вопросы финала.", trap: "Не тратьте действия впустую." }
+        ],
+        dispersers: [
+          { name: "Следователь", glyph: "🔎", backstory: "Вы расследуете смерть на балу.", do: "Собирайте улики и стройте версию.", fail: "Не тратьте действия впустую." },
+          { name: "Летописец", glyph: "📜", backstory: "Вы фиксируете факты дела.", do: "Запоминайте улики и связи между ними.", fail: "Не упускайте важные детали." },
+          { name: "Свидетель", glyph: "👁️", backstory: "Вы помогаете команде замечать детали.", do: "Участвуйте в обсуждении и проверке версий.", fail: "Не скрывайте увиденное от команды." },
+          { name: "Медиум эпохи", glyph: "🕰️", backstory: "Вы чувствуете атмосферу прошлого.", do: "Помогайте команде выбирать лучшие вопросы.", fail: "Не позволяйте догадкам заменить улики." }
+        ]
       }
     };
     const events = [
@@ -3736,11 +3765,14 @@ detective_castle: {
 
     function splitRoles(playerCount, theme) {
       const normalizedTheme = normalizeTheme(theme || currentTheme);
+      const total = clamp(Number(playerCount) || MIN_PLAYERS, MIN_PLAYERS, MAX_PLAYERS);
+      if (isHistoricalTheme(normalizedTheme)) {
+        // Кооперативный режим: все игроки — следователи, «зачарованных» нет.
+        return { enchanted: 0, dispersers: total, detective: 0, witnesses: total };
+      }
       if (isDetectiveTheme(normalizedTheme)) {
-        const total = clamp(Number(playerCount) || MIN_PLAYERS, MIN_PLAYERS, MAX_PLAYERS);
         return { enchanted: 1, dispersers: Math.max(1, total - 1), detective: 1, witnesses: Math.max(0, total - 2) };
       }
-      const total = clamp(Number(playerCount) || MIN_PLAYERS, MIN_PLAYERS, MAX_PLAYERS);
       const enchanted = clamp(Math.round(total * 0.6), 1, total - 1);
       return { enchanted, dispersers: total - enchanted };
     }
@@ -3801,8 +3833,23 @@ detective_castle: {
 
     function buildAssignments(playerCount, theme, options) {
       const normalizedTheme = normalizeTheme(theme);
-      const deck = GAME_CARDS[normalizedTheme];
+      const deck = GAME_CARDS[normalizedTheme] || {};
       const split = splitRoles(playerCount, normalizedTheme);
+
+      if (isHistoricalTheme(normalizedTheme)) {
+        // «Исторический детектив» — кооперативный режим: все игроки получают
+        // карточки следователей, а улики и вопросы берутся из колоды темы.
+        const disperserCards = Array.isArray(deck.dispersers) ? deck.dispersers : [];
+        const total = clamp(Number(playerCount) || MIN_PLAYERS, MIN_PLAYERS, MAX_PLAYERS);
+        const cardIndexes = disperserCards.length
+          ? drawCardIndexesCyclic(disperserCards.length, total)
+          : Array.from({ length: total }, () => 0);
+        const assignments = cardIndexes.map((card, index) => ({ player: index + 1, role: "disperser", card }));
+        if (disperserCards.length && total > disperserCards.length) {
+          assignments._warning = "Игроков больше, чем уникальных карточек: некоторые роли получат повторяющиеся карточки.";
+        }
+        return assignments;
+      }
 
       if (isDetectiveTheme(normalizedTheme)) {
         const crimeType = normalizeCrimeType(options && options.crimeType);
@@ -4030,6 +4077,8 @@ detective_castle: {
       return GAME_THEMES[key] ? key : DEFAULT_THEME;
     }
 
+    // «Исторический детектив» намеренно не считается детективом: у него отдельный
+    // кооперативный UI и ветка в splitRoles/buildAssignments (см. isHistoricalTheme).
     function isDetectiveTheme(value) {
       const key = normalizeTheme(value);
       return key.startsWith("detective") && key !== "historical_detective";
@@ -4047,8 +4096,8 @@ detective_castle: {
     }
 
     function themeDeck(theme, role) {
-      const deck = GAME_CARDS[normalizeTheme(theme)];
-      return role === "enchanted" ? deck.possessed : deck.dispersers;
+      const deck = GAME_CARDS[normalizeTheme(theme)] || {};
+      return (role === "enchanted" ? deck.possessed : deck.dispersers) || [];
     }
 
     function applyThemeChrome(theme) {
@@ -4726,6 +4775,10 @@ detective_castle: {
       });
 
       $("#startBtn").addEventListener("click", startHostGame);
+      const historicalActionBtn = $("#historicalActionBtn");
+      if (historicalActionBtn) historicalActionBtn.addEventListener("click", () => spendHistoricalAction());
+      const historicalFinalBtn = $("#historicalFinalBtn");
+      if (historicalFinalBtn) historicalFinalBtn.addEventListener("click", toggleHistoricalFinal);
       restoreAutoEventToggle();
       $("#eventBtn").addEventListener("click", publishEvent);
       $("#endBtn").addEventListener("click", confirmEndGame);
@@ -4997,7 +5050,7 @@ detective_castle: {
       const winnerEl = $("#hostResultsWinner");
       const reasonEl = $("#hostResultsReason");
       const roomEl = $("#hostResultsRoom");
-      if (reasonEl) reasonEl.textContent = reasonLabelJS(reason);
+      if (reasonEl) reasonEl.textContent = reasonLabelJS(reason, theme);
       if (roomEl) roomEl.textContent = hostState.room || "—";
       if (winnerEl) {
         winnerEl.textContent = winnerLabelJS(winner, theme);
@@ -5495,6 +5548,16 @@ detective_castle: {
     function computeHostOutcome(state) {
       const theme = normalizeTheme(state.theme);
       const action = state.detectiveAction || {};
+      if (isHistoricalTheme(theme)) {
+        const assignments = Array.isArray(state.assignments) ? state.assignments : [];
+        const statuses = state.statuses || {};
+        const done = assignments.filter((a) => statuses[String(a.player)] === "done").length;
+        const finalOpened = !!(state.historical && state.historical.final);
+        if (finalOpened || (assignments.length && done >= Math.max(1, Math.ceil(assignments.length / 2)))) {
+          return { reason: "tasks", winner: "players" };
+        }
+        return { reason: "timeout", winner: "possessed" };
+      }
       if (isDetectiveTheme(theme)) {
         if (action.type === "accuse" && action.outcome === "success") return { reason: "accusation", winner: "detective" };
         if (action.type === "kill" && action.outcome === "success") return { reason: "kill", winner: "killer" };
@@ -6945,6 +7008,9 @@ detective_castle: {
     }
 
     function winnerLabelJS(winner, theme) {
+      if (isHistoricalTheme(theme)) {
+        return { players: "Дело раскрыто", detective: "Дело раскрыто", possessed: "Дело осталось нераскрытым", killer: "Дело осталось нераскрытым" }[winner] || "Дело завершено";
+      }
       if (isDetectiveTheme(theme)) {
         return { detective: "Победил детектив", killer: "Победил убийца", players: "Победили свидетели" }[winner] || "Победитель не определён";
       }
@@ -6952,6 +7018,9 @@ detective_castle: {
     }
 
     function winnerShortLabel(winner, theme) {
+      if (isHistoricalTheme(theme)) {
+        return { players: "Раскрыто", detective: "Раскрыто", possessed: "Не раскрыто", killer: "Не раскрыто" }[winner] || "—";
+      }
       if (isDetectiveTheme(theme)) {
         return { detective: "Детектив", killer: "Убийца", players: "Свидетели" }[winner] || "—";
       }
@@ -6960,7 +7029,9 @@ detective_castle: {
 
     function teamForAssignment(assignment, state) {
       if (!assignment) return "Следствие";
-      if (isDetectiveTheme((state && state.theme) || (hostState && hostState.theme))) {
+      const theme = (state && state.theme) || (hostState && hostState.theme);
+      if (isHistoricalTheme(theme)) return "Следствие";
+      if (isDetectiveTheme(theme)) {
         if (assignment.role === "enchanted") return "Заговор";
         const card = (themeDeck((state && state.theme) || hostState.theme, "disperser") || [])[Number(assignment.card)] || {};
         return card.isThief ? "Заговор" : "Следствие";
@@ -6969,6 +7040,7 @@ detective_castle: {
     }
 
     function teamForWinner(winner, theme) {
+      if (isHistoricalTheme(theme)) return "Следствие";
       if (isDetectiveTheme(theme)) return winner === "killer" ? "Заговор" : "Следствие";
       return (winner === "killer" || winner === "possessed") ? "Заговор" : "Следствие";
     }
@@ -7032,9 +7104,12 @@ detective_castle: {
       if (!series || !series.enabled) return "";
       const theme = normalizeTheme(state.theme);
       const isDet = isDetectiveTheme(theme);
+      const isHist = isHistoricalTheme(theme);
       const sideRows = isDet
         ? [["Детектив/свидетели", series.totals.detective + series.totals.players], ["Убийца/вор (заговор)", series.totals.killer]]
-        : [["Игроки", series.totals.players], ["Зачарованные/убийца", series.totals.killer + series.totals.possessed]];
+        : (isHist
+          ? [["Дело раскрыто", series.totals.players], ["Дело не раскрыто", series.totals.killer + series.totals.possessed]]
+          : [["Игроки", series.totals.players], ["Зачарованные/убийца", series.totals.killer + series.totals.possessed]]);
       const teamRows = state.teamMode ? [["Команда «Следствие»", series.totals.teams["Следствие"]], ["Команда «Заговор»", series.totals.teams["Заговор"]]] : [];
       const players = Object.values(series.totals.playersPoints || {}).sort((a,b) => (b.points - a.points) || (b.wins - a.wins) || (a.player - b.player));
       let html = sideRows.map(([label, value]) => '<div class="host-series-row"><span>' + escapeHtml(label) + '</span><b>' + escapeHtml(String(value)) + '</b></div>').join("");
@@ -7080,7 +7155,7 @@ detective_castle: {
       if (state.teamMode) lines.push("Командный режим: включён («Следствие» vs «Заговор»)");
       if (state.series && state.series.enabled) lines.push("Серия: партия " + (state.series.completed || state.series.current || 1) + " из " + state.series.length);
       lines.push("Победитель: " + winnerLabelJS(winner, theme));
-      lines.push("Причина: " + reasonLabelJS(reason));
+      lines.push("Причина: " + reasonLabelJS(reason, theme));
       lines.push("");
       lines.push("РОЛИ:");
       assignments.forEach((a) => {
@@ -7138,14 +7213,23 @@ detective_castle: {
       const series = ensureSeriesState(state);
       const t = series.totals || {};
       const isDet = isDetectiveTheme(state.theme);
+      const isHist = isHistoricalTheme(state.theme);
       const a = isDet ? (Number(t.detective)||0) + (Number(t.players)||0) : (Number(t.players)||0);
       const b = isDet ? (Number(t.killer)||0) : (Number(t.killer)||0) + (Number(t.possessed)||0);
-      if (a > b) return "Победитель серии: " + (isDet ? "детектив/свидетели" : "игроки") + ".";
-      if (b > a) return "Победитель серии: " + (isDet ? "убийца/заговор" : "зачарованные/убийца") + ".";
+      if (a > b) return "Победитель серии: " + (isDet ? "детектив/свидетели" : (isHist ? "команда следователей" : "игроки")) + ".";
+      if (b > a) return "Победитель серии: " + (isDet ? "убийца/заговор" : (isHist ? "дело осталось нераскрытым" : "зачарованные/убийца")) + ".";
       return "Победитель серии: ничья.";
     }
 
-    function reasonLabelJS(reason) {
+    function reasonLabelJS(reason, theme) {
+      if (isHistoricalTheme(theme)) {
+        return {
+          tasks: "Команда собрала достаточно улик и открыла финал.",
+          timeout: "Время вышло.",
+          timer: "Время вышло.",
+          manual: "Ведущий завершил игру."
+        }[reason] || "Игра завершена.";
+      }
       return {
         accusation: "Детектив верно обвинил убийцу.",
         kill: "Убийца устранил детектива.",
@@ -7196,7 +7280,7 @@ detective_castle: {
       const playerEl = $("#endPlayer");
 
       if (title) title.textContent = isObserverContext() ? "Игра окончена (режим наблюдателя)" : "Игра окончена";
-      if (reasonEl) reasonEl.textContent = reasonLabelJS(reason);
+      if (reasonEl) reasonEl.textContent = reasonLabelJS(reason, theme);
       if (winnerEl) {
         winnerEl.textContent = winnerLabelJS(winner, theme);
         winnerEl.className = "end-winner" + (winner === "killer" || winner === "possessed" ? " is-killer" : (winner === "detective" ? " is-detective" : ""));
