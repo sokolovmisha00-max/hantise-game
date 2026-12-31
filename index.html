@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0a0a0f">
-  <meta name="description" content="Зачарованные — тайная игра для компании из 6–12 человек. QR-коды, секретные роли и 30 минут на игру.">
+  <meta name="description" content="Зачарованные — тайная игра для компании из 5–12 человек. QR-коды, секретные роли и 30 минут на игру.">
   <title>Зачарованные — игра для компании</title>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
@@ -2223,6 +2223,210 @@
     @media (max-width: 720px) {
       .snow-layer { display: none !important; }
     }
+
+    /* ============================================================
+       Компактный главный экран: hero и правая панель
+       ============================================================ */
+    .setup-screen {
+      grid-template-columns: minmax(0, 1.05fr) minmax(360px, 0.95fr);
+      gap: clamp(24px, 4vw, 56px);
+      align-items: start;
+      width: min(1480px, calc(100% - 32px));
+      min-height: auto;
+      padding: 28px 16px 44px;
+    }
+    .hero-block { max-width: 620px; padding-top: 10px; }
+    .hero-block > .eyebrow { margin: 0 0 10px; }
+    .hero-title {
+      margin: 0;
+      font-size: clamp(36px, 4.6vw, 62px);
+      letter-spacing: 0.045em;
+      line-height: 0.98;
+      text-wrap: balance;
+      overflow-wrap: break-word;
+      word-break: normal;
+    }
+    .hero-title span { display: block; }
+    .hero-lead {
+      max-width: 500px;
+      margin: 16px 0 0;
+      font-size: clamp(14px, 1.25vw, 16px);
+      line-height: 1.6;
+    }
+    .hero-meta { margin-top: 16px; gap: 8px 18px; }
+    .lore { margin-top: 26px; padding-top: 18px; gap: 12px; }
+    .lore-num { margin-bottom: 4px; }
+    .lore-text { font-size: 10.5px; line-height: 1.45; }
+
+    .setup-side { width: 100%; max-width: 560px; justify-self: end; gap: 10px; }
+    .setup-card {
+      padding: clamp(18px, 2.2vw, 26px);
+      border-radius: var(--r-lg);
+    }
+    .setup-kicker { margin: 0 0 10px; }
+    .setup-card::before { width: 130px; height: 130px; top: -56px; right: -56px; opacity: 0.7; }
+    .setup-field { min-width: 0; }
+
+    /* Количество игроков */
+    .count-label { margin-bottom: 4px; font-size: 12.5px; gap: 8px; flex-wrap: wrap; }
+    .count-label span:last-child { font-size: 9.5px; }
+    .stepper { justify-content: flex-start; gap: 10px; margin: 0 0 8px; }
+    .stepper-btn { width: 44px; height: 44px; flex: 0 0 44px; font-size: 22px; border-radius: 50%; }
+    .count-field { flex: 1 1 auto; justify-content: center; gap: 6px; }
+    #playerCount { width: 86px; font-size: clamp(44px, 5vw, 56px); line-height: 1; }
+    .count-suffix { max-width: none; font-size: 10px; }
+    .split-preview { margin: 0 0 12px; padding: 8px 10px; gap: 4px 10px; border-radius: 10px; }
+    .split-preview span { font-size: 10px; }
+    .split-preview span + span::before { margin-right: 4px; height: 11px; }
+
+    /* Режим игры */
+    .count-label--mode { margin-top: 0; }
+    .mode-select { min-height: 42px; margin-top: 4px; padding: 10px 36px 10px 12px; border-radius: 11px; font-size: 12.5px; }
+    .mode-hint { margin: 6px 0 0; padding: 7px 9px; font-size: 10px; line-height: 1.45; border-radius: 9px; }
+    .setup-field--mode { margin-bottom: 12px; }
+    #crimeTypeBlock { margin-top: 10px; }
+    #crimeTypeBlock[hidden] { display: none !important; }
+    #crimeTypeBlock .mode-hint { margin-bottom: 0; }
+
+    /* Тип игры и сценарий */
+    .setup-group { margin: 12px 0 0; }
+    .setup-group-label { margin-bottom: 6px; font-size: 9px; letter-spacing: 0.14em; }
+    .game-type-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+    .game-type-btn {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: center;
+      column-gap: 7px;
+      row-gap: 2px;
+      min-height: 0;
+      padding: 9px 10px;
+      border-radius: 11px;
+    }
+    .game-type-icon { grid-row: 1; font-size: 15px; }
+    .game-type-title { font-size: 10.5px; line-height: 1.2; overflow-wrap: anywhere; }
+    .game-type-desc { grid-column: 1 / -1; padding-left: 0; font-size: 8.5px; line-height: 1.3; }
+    .scenario-grid { grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 7px; }
+    .scenario-btn { min-height: 44px; padding: 8px 10px; gap: 2px; border-radius: 10px; justify-content: center; }
+    .scenario-name { font-size: 10.5px; line-height: 1.25; }
+    .scenario-note { font-size: 8.5px; line-height: 1.3; }
+
+    /* Сюжет и локации: один компактный блок без дублей */
+    .setup-intro { margin: 12px 0 0; padding: 11px 12px 10px 14px; border-radius: 12px; }
+    .setup-intro::before { top: 11px; bottom: 11px; width: 2px; }
+    .setup-intro-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 2px; }
+    .setup-intro-kicker { margin: 0; font-size: 8.5px; letter-spacing: 0.16em; color: var(--muted); }
+    .setup-intro-theme { color: var(--gold); font-size: 9px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; text-align: right; overflow-wrap: anywhere; }
+    .setup-intro-title { margin: 0 0 4px; gap: 6px; font-size: 15px; }
+    .setup-intro-title::before { font-size: 12px; }
+    .story-text { margin: 0 0 6px; font-size: 11px; line-height: 1.5; }
+    .location-caption { margin: 0 0 3px; font-size: 8.5px; letter-spacing: 0.14em; }
+    .location-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 10px; }
+    .location-list li { padding-left: 12px; font-size: 10px; line-height: 1.4; }
+    .story-text[hidden], .location-caption[hidden], .location-list[hidden], .setup-intro-theme[hidden] { display: none !important; }
+
+    /* Сворачиваемые настройки */
+    .room-settings { margin-top: 8px; padding: 0; border-radius: 11px; overflow: hidden; }
+    .room-settings-summary {
+      position: relative;
+      display: flex;
+      align-items: center;
+      min-height: 40px;
+      padding: 9px 32px 9px 12px;
+      font-size: 11.5px;
+      line-height: 1.3;
+    }
+    .room-settings-summary::after {
+      content: "＋";
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 400;
+    }
+    .room-settings[open] .room-settings-summary::after { content: "−"; }
+    .room-settings[open] { padding-bottom: 10px; }
+    .room-settings > :not(summary) { margin-left: 12px; margin-right: 12px; }
+    .room-settings .mode-hint { margin-top: 6px; }
+    .room-settings-grid { margin-top: 8px !important; gap: 8px; }
+    .room-settings-field { gap: 4px; }
+    .room-settings-field > span { font-size: 10px; }
+    .room-settings-field .mode-select { margin-top: 0; }
+    .room-settings-toggle {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 42px;
+      padding: 8px 10px;
+      border: 1px solid var(--card-border);
+      border-radius: 11px;
+      background: rgba(0, 0, 0, 0.22);
+      color: #d8d1c4;
+      font-size: 11px;
+      line-height: 1.35;
+      cursor: pointer;
+    }
+    .room-settings-toggle input { width: 16px; height: 16px; flex: 0 0 16px; margin: 0; accent-color: #d4a84b; }
+
+    /* Кнопка запуска */
+    .setup-submit {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      width: 100%;
+      max-width: 420px;
+      min-height: 50px;
+      margin: 14px auto 0;
+      padding: 13px 22px;
+      border-radius: 14px;
+      font-size: 12.5px;
+      letter-spacing: 0.07em;
+      box-shadow: 0 12px 30px rgba(var(--red-rgb), 0.26);
+    }
+    .setup-submit:hover:not(:disabled) { box-shadow: 0 16px 36px rgba(var(--red-rgb), 0.34); }
+    .setup-hint { max-width: 420px; margin: 8px auto 0; font-size: 9.5px; line-height: 1.5; }
+
+    @media (max-width: 980px) {
+      .setup-screen {
+        grid-template-columns: 1fr;
+        gap: 18px;
+        width: min(600px, calc(100% - 24px));
+        padding: 20px 0 34px;
+      }
+      .hero-block { max-width: none; padding-top: 0; }
+      .hero-title { font-size: clamp(30px, 7.6vw, 50px); }
+      .hero-lead { margin: 12px auto 0; font-size: 14px; }
+      .hero-meta { margin-top: 12px; }
+      .lore { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; max-width: none; margin: 18px auto 0; padding-top: 14px; }
+      .lore-item { text-align: left; }
+      .setup-side { width: 100%; max-width: 560px; justify-self: center; }
+    }
+    @media (max-width: 560px) {
+      .setup-screen { width: calc(100% - 20px); gap: 14px; padding: 14px 0 30px; }
+      .hero-block > .eyebrow { margin-bottom: 8px; font-size: 9px; letter-spacing: 0.14em; }
+      .hero-title { font-size: clamp(28px, 9.6vw, 42px); letter-spacing: 0.03em; }
+      .hero-lead { margin-top: 10px; font-size: 13px; line-height: 1.55; }
+      .hero-meta { gap: 6px 14px; }
+      .hero-meta span { font-size: 9px; }
+      .lore { gap: 8px; margin-top: 14px; padding-top: 12px; }
+      .lore-num { margin-bottom: 3px; font-size: 10px; }
+      .lore-title { font-size: 9.5px; letter-spacing: 0.03em; line-height: 1.25; }
+      .lore-text { font-size: 9px; line-height: 1.35; }
+      .setup-card { padding: 16px 14px; border-radius: 18px; }
+      .setup-kicker { margin-bottom: 8px; }
+      .stepper { gap: 8px; }
+      .stepper-btn { width: 44px; height: 44px; flex: 0 0 44px; font-size: 21px; }
+      .count-field { gap: 5px; }
+      #playerCount { width: 72px; font-size: 46px; }
+      .count-suffix { font-size: 9px; }
+      .game-type-btn { padding: 8px 9px; }
+      .game-type-title { font-size: 10px; }
+      .game-type-desc { font-size: 8px; }
+      .scenario-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .setup-submit { max-width: none; }
+      .room-settings-grid { grid-template-columns: 1fr; }
+    }
 </style>
 </head>
 <body style="overflow-y: auto; -webkit-overflow-scrolling: touch;">
@@ -2248,7 +2452,7 @@
     <main>
       <section class="setup-screen" id="setupScreen">
         <div class="hero-block">
-          <p class="eyebrow">Игра для компании · 6–12 человек</p>
+          <p class="eyebrow">Игра для компании · 5–12 человек</p>
           <h1 class="hero-title">Зачаро<span>ванные</span></h1>
           <p class="hero-lead">
             Тридцать минут. Секретные роли. <strong>Зачарованные</strong> скрываются среди нас,
@@ -2257,7 +2461,6 @@
           <div class="hero-meta" aria-label="Параметры игры">
             <span>30 минут</span>
             <span>QR-вход</span>
-            <span>5–12 игроков</span>
           </div>
 
           <div class="lore" aria-label="Как играть">
@@ -2282,106 +2485,49 @@
         <div class="setup-side">
           <form class="setup-card" id="setupForm" novalidate>
             <p class="setup-kicker">Новая сессия</p>
-            <label class="count-label" for="playerCount">
-              <span>Количество игроков</span>
-              <span>от 5 до 12</span>
-            </label>
-            <div class="stepper">
-              <button class="stepper-btn" type="button" data-count-change="-1" aria-label="Уменьшить количество игроков">−</button>
-              <div class="count-field">
-                <input id="playerCount" name="playerCount" type="number" min="5" max="12" step="1" value="8" inputmode="numeric" aria-label="Количество игроков от 5 до 12">
-                <span class="count-suffix">игроков</span>
-              </div>
-              <button class="stepper-btn" type="button" data-count-change="1" aria-label="Увеличить количество игроков">+</button>
-            </div>
-            <div class="split-preview" id="splitPreview" aria-live="polite"></div>
-            <label class="count-label count-label--mode" for="gameMode">
-              <span>Режим игры</span>
-              <span id="modeDuration">30 минут</span>
-            </label>
-            <select class="mode-select" id="gameMode" name="gameMode">
-              <option value="classic">Классика — 30 минут</option>
-              <option value="blitz">Блиц — 15 минут</option>
-              <option value="hardcore">Хардкор — 45 минут</option>
-            </select>
-            <p class="mode-hint" id="modeHint">Спасите 60% зачарованных за 30 минут. Рассеиватели могут ошибаться сколько угодно раз.</p>
-                        <div id="crimeTypeBlock">
-              <label class="count-label count-label--mode" for="crimeTypeSelect" style="margin-top:10px;">
-                <span>Тип преступления</span>
-                <span id="crimeTypeLabel">для детектива</span>
+
+            <div class="setup-field setup-field--count">
+              <label class="count-label" for="playerCount">
+                <span>Количество игроков</span>
+                <span>от 5 до 12</span>
               </label>
-              <select class="mode-select" id="crimeTypeSelect" name="crimeType">
-                <option value="murder">Убийство</option>
-                <option value="theft">Кража</option>
-              </select>
-              <p class="mode-hint" id="crimeTypeHint">Убийство: ищем убийцу. Кража: ищем вора (кнопка «Украсть»).</p>
+              <div class="stepper">
+                <button class="stepper-btn" type="button" data-count-change="-1" aria-label="Уменьшить количество игроков">−</button>
+                <div class="count-field">
+                  <input id="playerCount" name="playerCount" type="number" min="5" max="12" step="1" value="8" inputmode="numeric" aria-label="Количество игроков от 5 до 12">
+                  <span class="count-suffix">игроков</span>
+                </div>
+                <button class="stepper-btn" type="button" data-count-change="1" aria-label="Увеличить количество игроков">+</button>
+              </div>
+              <div class="split-preview" id="splitPreview" aria-live="polite"></div>
             </div>
 
-            <details class="room-settings" id="roomSettingsBlock">
-              <summary class="room-settings-summary">Настройка комнат (для вашей квартиры)</summary>
-              <p class="mode-hint" style="margin-top:8px;">Введите названия 3–5 комнат. Они появятся на карте и в расследовании.</p>
-              <div class="room-settings-grid">
-                <label class="room-settings-field"><span>Комната 1 (центр)</span><input id="roomName_living" class="mode-select" type="text" maxlength="28" placeholder="Гостиная"></label>
-                <label class="room-settings-field"><span>Комната 2 (верх)</span><input id="roomName_kitchen" class="mode-select" type="text" maxlength="28" placeholder="Кухня"></label>
-                <label class="room-settings-field"><span>Комната 3 (справа)</span><input id="roomName_bedroom" class="mode-select" type="text" maxlength="28" placeholder="Спальня"></label>
-                <label class="room-settings-field"><span>Комната 4 (слева)</span><input id="roomName_storage" class="mode-select" type="text" maxlength="28" placeholder="Кладовая"></label>
-                <label class="room-settings-field"><span>Комната 5 (низ)</span><input id="roomName_corridor" class="mode-select" type="text" maxlength="28" placeholder="Коридор"></label>
+            <div class="setup-field setup-field--mode">
+              <label class="count-label" for="gameMode">
+                <span>Режим игры</span>
+                <span id="modeDuration">30 минут</span>
+              </label>
+              <select class="mode-select" id="gameMode" name="gameMode">
+                <option value="classic">Классика — 30 минут</option>
+                <option value="blitz">Блиц — 15 минут</option>
+                <option value="hardcore">Хардкор — 45 минут</option>
+              </select>
+              <p class="mode-hint" id="modeHint">Спасите 60% зачарованных за 30 минут. Рассеиватели могут ошибаться сколько угодно раз.</p>
+              <div id="crimeTypeBlock">
+                <label class="count-label count-label--mode" for="crimeTypeSelect">
+                  <span>Тип преступления</span>
+                  <span id="crimeTypeLabel">для детектива</span>
+                </label>
+                <select class="mode-select" id="crimeTypeSelect" name="crimeType">
+                  <option value="murder">Убийство</option>
+                  <option value="theft">Кража</option>
+                </select>
+                <p class="mode-hint" id="crimeTypeHint">Убийство: ищем убийцу. Кража: ищем вора (кнопка «Украсть»).</p>
               </div>
-            </details>
-
-            <details class="room-settings" id="extraSettingsBlock">
-              <summary class="room-settings-summary">Дополнительно: сложность и наблюдатели</summary>
-              <div class="room-settings-grid" style="margin-top:10px;">
-                <label class="room-settings-field">
-                  <span>Сложность</span>
-                  <select id="difficultySelect" class="mode-select">
-                    <option value="1">★☆☆ Лёгкая (3 попытки, 90%, 20 мин)</option>
-                    <option value="2" selected>★★☆ Средняя (2 попытки, 70%, 25 мин)</option>
-                    <option value="3">★★★ Сложная (1 попытка, 50%, 30 мин)</option>
-                  </select>
-                </label>
-                <label class="room-settings-field" style="justify-content:flex-end;">
-                  <span>Наблюдатели (гости)</span>
-                  <label style="display:flex;align-items:center;gap:10px;min-height:42px;padding:10px 12px;border:1px solid var(--line);border-radius:4px;background:rgba(0,0,0,.2);color:#d8d1c4;font-size:12px;">
-                    <input id="observersToggle" type="checkbox" style="width:16px;height:16px;accent-color:#d4a84b;">
-                    Включить режим наблюдателей
-                  </label>
-                </label>
-                <label class="room-settings-field">
-                  <span>Серия партий</span>
-                  <select id="seriesLengthSelect" class="mode-select">
-                    <option value="1" selected>Одна игра</option>
-                    <option value="2">Серия: 2 партии</option>
-                    <option value="3">Серия: 3 партии</option>
-                    <option value="4">Серия: 4 партии</option>
-                    <option value="5">Серия: 5 партий</option>
-                  </select>
-                </label>
-                <label class="room-settings-field" style="justify-content:flex-end;">
-                  <span>Командный режим</span>
-                  <label style="display:flex;align-items:center;gap:10px;min-height:42px;padding:10px 12px;border:1px solid var(--line);border-radius:4px;background:rgba(0,0,0,.2);color:#d8d1c4;font-size:12px;">
-                    <input id="teamModeToggle" type="checkbox" style="width:16px;height:16px;accent-color:#d4a84b;">
-                    2 команды: «Следствие» и «Заговор»
-                  </label>
-                </label>
-              </div>
-              <p class="mode-hint" id="difficultyHint" style="margin-top:8px;">Сложность влияет на попытки осмотра, шанс найти улику и длительность игры.</p>
-              <p class="mode-hint" id="seriesHint" style="margin-top:6px;">Серия и команды — опционально. Можно играть как обычно.</p>
-            </details>
-            <label class="count-label count-label--theme">
-              <span>Тема игры</span>
-              <span id="themeLabel">Фэнтези</span>
-            </label>
-            <div class="setup-intro" id="hostIntroBlock">
-              <p class="setup-intro-kicker">Сюжет и локации</p>
-              <h3 class="setup-intro-title" id="hostIntroTitle">Зачарованные</h3>
-              <p class="story-text" id="hostIntroText"></p>
-              <p class="location-caption">Карта комнат</p>
-              <ul class="location-list" id="hostLocationsList"></ul>
             </div>
 
             <div class="setup-group" id="gameTypeBlock">
-              <p class="setup-group-label"><span>Шаг 1 · Тип игры</span><span class="setup-step" id="gameTypeHint">выберите формат</span></p>
+              <p class="setup-group-label"><span>Тип игры</span><span class="setup-step" id="gameTypeHint">выберите формат</span></p>
               <div class="game-type-grid" id="gameTypeButtons" role="group" aria-label="Тип игры">
                 <button class="game-type-btn active" type="button" data-type="filler" aria-pressed="true">
                   <span class="game-type-icon" aria-hidden="true">🔮</span>
@@ -2407,9 +2553,72 @@
             </div>
 
             <div class="setup-group" id="scenarioBlock">
-              <p class="setup-group-label"><span>Шаг 2 · Сценарий</span><span class="setup-step" id="scenarioHint">выберите локацию</span></p>
+              <p class="setup-group-label"><span>Сценарий</span><span class="setup-step" id="scenarioHint">выберите локацию</span></p>
               <div class="scenario-grid" id="scenarioButtons" role="group" aria-label="Сценарий"></div>
             </div>
+
+            <div class="setup-intro" id="hostIntroBlock">
+              <div class="setup-intro-head">
+                <span class="setup-intro-kicker">Сюжет</span>
+                <span class="setup-intro-theme" id="themeLabel">Фэнтези</span>
+              </div>
+              <h3 class="setup-intro-title" id="hostIntroTitle">Зачарованные</h3>
+              <p class="story-text" id="hostIntroText"></p>
+              <p class="location-caption" id="hostLocationsCaption" hidden>Локации</p>
+              <ul class="location-list" id="hostLocationsList" hidden></ul>
+            </div>
+
+            <details class="room-settings" id="roomSettingsBlock">
+              <summary class="room-settings-summary">Настройка комнат (для вашей квартиры)</summary>
+              <p class="mode-hint" style="margin-top:8px;">Введите названия 3–5 комнат. Они появятся на карте и в расследовании.</p>
+              <div class="room-settings-grid">
+                <label class="room-settings-field"><span>Комната 1 (центр)</span><input id="roomName_living" class="mode-select" type="text" maxlength="28" placeholder="Гостиная"></label>
+                <label class="room-settings-field"><span>Комната 2 (верх)</span><input id="roomName_kitchen" class="mode-select" type="text" maxlength="28" placeholder="Кухня"></label>
+                <label class="room-settings-field"><span>Комната 3 (справа)</span><input id="roomName_bedroom" class="mode-select" type="text" maxlength="28" placeholder="Спальня"></label>
+                <label class="room-settings-field"><span>Комната 4 (слева)</span><input id="roomName_storage" class="mode-select" type="text" maxlength="28" placeholder="Кладовая"></label>
+                <label class="room-settings-field"><span>Комната 5 (низ)</span><input id="roomName_corridor" class="mode-select" type="text" maxlength="28" placeholder="Коридор"></label>
+              </div>
+            </details>
+
+            <details class="room-settings" id="extraSettingsBlock">
+              <summary class="room-settings-summary">Дополнительно: сложность и наблюдатели</summary>
+              <div class="room-settings-grid" style="margin-top:10px;">
+                <label class="room-settings-field">
+                  <span>Сложность</span>
+                  <select id="difficultySelect" class="mode-select">
+                    <option value="1">★☆☆ Лёгкая (3 попытки, 90%, 20 мин)</option>
+                    <option value="2" selected>★★☆ Средняя (2 попытки, 70%, 25 мин)</option>
+                    <option value="3">★★★ Сложная (1 попытка, 50%, 30 мин)</option>
+                  </select>
+                </label>
+                <div class="room-settings-field">
+                  <span>Наблюдатели (гости)</span>
+                  <label class="room-settings-toggle">
+                    <input id="observersToggle" type="checkbox">
+                    Включить режим наблюдателей
+                  </label>
+                </div>
+                <label class="room-settings-field">
+                  <span>Серия партий</span>
+                  <select id="seriesLengthSelect" class="mode-select">
+                    <option value="1" selected>Одна игра</option>
+                    <option value="2">Серия: 2 партии</option>
+                    <option value="3">Серия: 3 партии</option>
+                    <option value="4">Серия: 4 партии</option>
+                    <option value="5">Серия: 5 партий</option>
+                  </select>
+                </label>
+                <div class="room-settings-field">
+                  <span>Командный режим</span>
+                  <label class="room-settings-toggle">
+                    <input id="teamModeToggle" type="checkbox">
+                    2 команды: «Следствие» и «Заговор»
+                  </label>
+                </div>
+              </div>
+              <p class="mode-hint" id="difficultyHint" style="margin-top:8px;">Сложность влияет на попытки осмотра, шанс найти улику и длительность игры.</p>
+              <p class="mode-hint" id="seriesHint" style="margin-top:6px;">Серия и команды — опционально. Можно играть как обычно.</p>
+            </details>
 
             <button class="btn btn--primary btn--wide setup-submit" type="submit" id="generateBtn">Сгенерировать QR-коды</button>
             <p class="setup-hint" id="setupHint">Роли распределятся случайно: около 60% зачарованных и 40% рассеивателей.</p>
@@ -4115,9 +4324,11 @@ detective_castle: {
       if (label) label.textContent = config.label;
       const setupHint = $("#setupHint");
       if (setupHint) {
-        setupHint.textContent = isDetectiveTheme(key)
-          ? "Роли распределятся случайно: 1 детектив, свидетели и 1 тайный преступник (убийца ИЛИ вор). Тип преступления выбирается случайно при старте."
-          : "Роли распределятся случайно: " + config.possessedPlural + " и " + config.disperserPlural + ".";
+        setupHint.textContent = isHistoricalTheme(key)
+          ? "Кооперативный режим: все игроки — следователи, 24 общих действия, 8 улик и вопросы финала."
+          : isDetectiveTheme(key)
+            ? "Роли распределятся случайно: 1 детектив, свидетели и 1 тайный преступник (убийца ИЛИ вор). Тип преступления выбирается случайно при старте."
+            : "Роли распределятся случайно: " + config.possessedPlural + " и " + config.disperserPlural + ".";
       }
       const hostFooter = $(".game-footer span");
       if (hostFooter) hostFooter.textContent = "«" + config.name + "» · синхронизация через сервер";
@@ -4690,12 +4901,17 @@ detective_castle: {
         const value = clamp(Number.parseInt(countInput.value, 10) || 8, MIN_PLAYERS, MAX_PLAYERS);
         const split = splitRoles(value, currentTheme);
         const theme = themeConfig(currentTheme);
-        const leftLabel = isDetectiveTheme(currentTheme)
-          ? "1 убийца"
-          : split.enchanted + " " + theme.possessedPlural;
-        const rightLabel = isDetectiveTheme(currentTheme)
-          ? "1 детектив · " + Math.max(0, value - 2) + " свидетелей"
-          : split.dispersers + " " + theme.disperserPlural;
+        const isHist = isHistoricalTheme(currentTheme);
+        const leftLabel = isHist
+          ? "Кооператив"
+          : (isDetectiveTheme(currentTheme)
+            ? "1 убийца"
+            : split.enchanted + " " + theme.possessedPlural);
+        const rightLabel = isHist
+          ? value + " " + theme.disperserPlural + " · 24 действия"
+          : (isDetectiveTheme(currentTheme)
+            ? "1 детектив · " + Math.max(0, value - 2) + " свидетелей"
+            : split.dispersers + " " + theme.disperserPlural);
         $("#splitPreview").innerHTML =
           '<span><i class="split-dot split-dot--red"></i>' + leftLabel + "</span>" +
           '<span><i class="split-dot split-dot--blue"></i>' + rightLabel + "</span>";
@@ -7703,6 +7919,7 @@ const SCENARIO_CAPLI = {"title": "Капли для сердца", "prologue": "
       detective: "Кухня — Бар/Курительная. Гостиная — Купе Рэтчета. Спальня — Купе пассажиров. Коридор — Тамбур.",
       detective_castle: "Гостиная — Библиотека. Кухня — Кухня замка. Спальня — Покои гостей. Коридор — Холл.",
       detective_mousetrap: "Гостиная — Общая комната. Кухня — Кухня пансиона. Спальня — Комната Молли. Коридор — Лестница.",
+      historical_detective: "Гостиная — Зал приёмов. Кухня — Оранжерея. Спальня — Кабинет хозяина. Коридор — Холл.",
       survival: "Гостиная — Лагерь у костра. Кухня — Заброшенная сторожка. Спальня — Палатка. Коридор — Тропа в чаще."
     };
 
@@ -7787,15 +8004,36 @@ const SCENARIO_CAPLI = {"title": "Капли для сердца", "prologue": "
       const introEl = document.getElementById("hostIntroText");
       const locEl = document.getElementById("hostLocationsList");
       const titleEl = document.getElementById("hostIntroTitle");
+      const locCaption = document.getElementById("hostLocationsCaption");
       const config = themeConfig(theme);
-      if (titleEl) titleEl.textContent = config.name || config.label || "Сюжет";
-      if (introEl) introEl.textContent = config.intro || "Вступление не задано.";
-      if (locEl) {
-        const locText = THEME_LOCATIONS[normalizeTheme(theme)] || "Локации не заданы.";
-        locEl.innerHTML = locText.split(". ").map(function (item) {
-          return "<li>" + escapeHtml(item.trim()) + "</li>";
-        }).join("");
+      const themeKey = normalizeTheme(theme);
+      const story = config.intro || "";
+      const titleText = config.name || config.label || "Сюжет";
+      const labelEl = document.getElementById("themeLabel");
+      if (titleEl) titleEl.textContent = titleText;
+      if (labelEl) {
+        const labelText = config.label || "";
+        labelEl.textContent = labelText;
+        // Не дублируем жанр, если он совпадает с названием сценария (например, «Исторический детектив»).
+        labelEl.hidden = !labelText || labelText.trim().toLowerCase() === titleText.trim().toLowerCase();
       }
+      if (introEl) {
+        introEl.textContent = story;
+        introEl.hidden = !story;
+      }
+      // Локации: сначала именованные комнаты темы, затем комнаты сценария.
+      // Если список пуст — скрываем и список, и подпись, чтобы не было пустого блока.
+      let locations = [];
+      if (THEME_LOCATIONS[themeKey]) {
+        locations = THEME_LOCATIONS[themeKey].split(". ").map((item) => item.trim()).filter(Boolean);
+      } else if (Array.isArray(config.searchLocations)) {
+        locations = config.searchLocations.map((item) => String(item || "").trim()).filter(Boolean);
+      }
+      if (locEl) {
+        locEl.innerHTML = locations.map((item) => "<li>" + escapeHtml(item) + "</li>").join("");
+        locEl.hidden = !locations.length;
+      }
+      if (locCaption) locCaption.hidden = !locations.length;
     }
 
     function syncGameTypeButtons() {
