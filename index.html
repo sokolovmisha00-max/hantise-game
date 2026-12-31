@@ -2258,12 +2258,67 @@
     .lore-num { margin-bottom: 4px; }
     .lore-text { font-size: 10.5px; line-height: 1.45; }
 
+    /* Левая колонка: режимы, цель игры и совет ведущему */
+    .host-modes, .host-tip, .host-goal {
+      min-width: 0;
+      padding: 14px 16px;
+      text-align: left;
+      border: 1px solid var(--card-border);
+      border-radius: 13px;
+      background: linear-gradient(160deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.012));
+    }
+    .host-modes { margin-top: 20px; }
+    .host-tip, .host-goal { margin-top: 12px; padding-bottom: 15px; }
+    .host-tip { border-left: 2px solid rgba(var(--gold-rgb), 0.55); }
+    .host-goal { border-left: 2px solid rgba(var(--blue-rgb), 0.55); }
+    .host-panel-title {
+      margin: 0 0 8px;
+      color: var(--muted);
+      font-family: var(--sans);
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+    .host-tip .host-panel-title { margin-bottom: 6px; color: var(--gold); }
+    .host-goal .host-panel-title { margin-bottom: 6px; color: var(--blue); }
+    .host-modes-list { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+    .host-modes-list li {
+      position: relative;
+      display: grid;
+      grid-template-columns: 148px minmax(0, 1fr);
+      align-items: baseline;
+      gap: 10px;
+      padding: 9px 0 9px 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .host-modes-list li:first-child { border-top: 0; padding-top: 4px; }
+    .host-modes-list li:last-child { padding-bottom: 2px; }
+    .host-modes-list li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 50%;
+      width: 5px;
+      height: 5px;
+      margin-top: -2px;
+      border-radius: 50%;
+      background: var(--red);
+      opacity: 0.8;
+    }
+    .host-modes-list li:nth-child(2)::before { background: var(--gold); }
+    .host-modes-list li:nth-child(3)::before { background: var(--blue); }
+    .host-modes-list li:nth-child(4)::before { background: var(--green); }
+    .host-modes-list b { color: var(--text); font-size: 11px; font-weight: 700; letter-spacing: 0.02em; line-height: 1.3; }
+    .host-modes-list span { color: var(--muted); font-size: 10px; line-height: 1.35; }
+    .host-tip-text, .host-goal-text { margin: 0; color: var(--muted-strong); font-size: 11px; line-height: 1.55; }
+
     .setup-side { width: 100%; max-width: 560px; justify-self: end; gap: 10px; }
     .setup-card {
-      padding: clamp(18px, 2.2vw, 26px);
+      padding: clamp(18px, 2vw, 22px);
       border-radius: var(--r-lg);
     }
-    .setup-kicker { margin: 0 0 10px; }
+    .setup-kicker { margin: 0 0 8px; }
     .setup-card::before { width: 130px; height: 130px; top: -56px; right: -56px; opacity: 0.7; }
     .setup-field { min-width: 0; }
 
@@ -2289,7 +2344,7 @@
     #crimeTypeBlock .mode-hint { margin-bottom: 0; }
 
     /* Тип игры и сценарий */
-    .setup-group { margin: 12px 0 0; }
+    .setup-group { margin: 10px 0 0; }
     .setup-group-label { margin-bottom: 6px; font-size: 9px; letter-spacing: 0.14em; }
     .game-type-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
     .game-type-btn {
@@ -2310,22 +2365,41 @@
     .scenario-name { font-size: 10.5px; line-height: 1.25; }
     .scenario-note { font-size: 8.5px; line-height: 1.3; }
 
-    /* Сюжет и локации: один компактный блок без дублей */
-    .setup-intro { margin: 12px 0 0; padding: 11px 12px 10px 14px; border-radius: 12px; }
-    .setup-intro::before { top: 11px; bottom: 11px; width: 2px; }
-    .setup-intro-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 2px; }
-    .setup-intro-kicker { margin: 0; font-size: 8.5px; letter-spacing: 0.16em; color: var(--muted); }
-    .setup-intro-theme { color: var(--gold); font-size: 9px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; text-align: right; overflow-wrap: anywhere; }
-    .setup-intro-title { margin: 0 0 4px; gap: 6px; font-size: 15px; }
-    .setup-intro-title::before { font-size: 12px; }
-    .story-text { margin: 0 0 6px; font-size: 11px; line-height: 1.5; }
-    .location-caption { margin: 0 0 3px; font-size: 8.5px; letter-spacing: 0.14em; }
-    .location-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 10px; }
-    .location-list li { padding-left: 12px; font-size: 10px; line-height: 1.4; }
+    /* Сюжет и локации: компактный блок, текст ограничен, локации скроллятся */
+    .setup-intro { margin: 10px 0 0; padding: 9px 11px 8px 12px; border-radius: 12px; }
+    .setup-intro::before { top: 9px; bottom: 9px; width: 2px; }
+    .setup-intro-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 1px; }
+    .setup-intro-kicker { margin: 0; font-size: 8px; letter-spacing: 0.16em; color: var(--muted); }
+    .setup-intro-theme { color: var(--gold); font-size: 8.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; text-align: right; overflow-wrap: anywhere; }
+    .setup-intro-title { margin: 0 0 2px; gap: 5px; font-size: 14px; line-height: 1.15; }
+    .setup-intro-title::before { font-size: 11px; }
+    .story-text {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      overflow: hidden;
+      margin: 0 0 4px;
+      font-size: 10.5px;
+      line-height: 1.45;
+    }
+    .location-caption { margin: 0 0 2px; font-size: 8px; letter-spacing: 0.14em; }
+    .location-list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1px 10px;
+      max-height: 38px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+    }
+    .location-list::-webkit-scrollbar { width: 4px; }
+    .location-list::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.18); border-radius: 4px; }
+    .location-list li { padding-left: 11px; font-size: 9.5px; line-height: 1.35; }
+    .location-list li::before { left: 1px; }
     .story-text[hidden], .location-caption[hidden], .location-list[hidden], .setup-intro-theme[hidden] { display: none !important; }
 
     /* Сворачиваемые настройки */
-    .room-settings { margin-top: 8px; padding: 0; border-radius: 11px; overflow: hidden; }
+    .room-settings { margin-top: 6px; padding: 0; border-radius: 11px; overflow: hidden; }
     .room-settings-summary {
       position: relative;
       display: flex;
@@ -2369,15 +2443,15 @@
     }
     .room-settings-toggle input { width: 16px; height: 16px; flex: 0 0 16px; margin: 0; accent-color: #d4a84b; }
 
-    /* Кнопка запуска */
+    /* Кнопка запуска: по центру, с отступами от краёв панели */
     .setup-submit {
       position: relative;
       z-index: 1;
       display: flex;
-      width: 100%;
-      max-width: 420px;
+      width: calc(100% - 16px);
+      max-width: 400px;
       min-height: 50px;
-      margin: 14px auto 0;
+      margin: 12px auto 0;
       padding: 13px 22px;
       border-radius: 14px;
       font-size: 12.5px;
@@ -2385,7 +2459,7 @@
       box-shadow: 0 12px 30px rgba(var(--red-rgb), 0.26);
     }
     .setup-submit:hover:not(:disabled) { box-shadow: 0 16px 36px rgba(var(--red-rgb), 0.34); }
-    .setup-hint { max-width: 420px; margin: 8px auto 0; font-size: 9.5px; line-height: 1.5; }
+    .setup-hint { max-width: 400px; margin: 8px auto 0; font-size: 9.5px; line-height: 1.5; }
 
     @media (max-width: 980px) {
       .setup-screen {
@@ -2413,6 +2487,16 @@
       .lore-num { margin-bottom: 3px; font-size: 10px; }
       .lore-title { font-size: 9.5px; letter-spacing: 0.03em; line-height: 1.25; }
       .lore-text { font-size: 9px; line-height: 1.35; }
+      .host-modes { margin-top: 14px; padding: 10px 12px; }
+      .host-tip, .host-goal { margin-top: 10px; padding: 10px 12px 12px; }
+      .host-panel-title { margin-bottom: 5px; font-size: 8.5px; }
+      .host-modes-list li { grid-template-columns: 118px minmax(0, 1fr); gap: 8px; padding: 6px 0 6px 10px; }
+      .host-modes-list li:first-child { padding-top: 2px; }
+      .host-modes-list li:last-child { padding-bottom: 0; }
+      .host-modes-list b { font-size: 9.5px; }
+      .host-modes-list span { font-size: 9px; }
+      .host-tip-text, .host-goal-text { font-size: 10px; line-height: 1.45; }
+      .story-text { -webkit-line-clamp: 3; }
       .setup-card { padding: 16px 14px; border-radius: 18px; }
       .setup-kicker { margin-bottom: 8px; }
       .stepper { gap: 8px; }
@@ -2480,6 +2564,26 @@
               <p class="lore-text">Запустите таймер и следите за событиями в игре.</p>
             </article>
           </div>
+
+          <section class="host-modes" aria-labelledby="hostModesTitle">
+            <h2 class="host-panel-title" id="hostModesTitle">Режимы</h2>
+            <ul class="host-modes-list">
+              <li><b>Зачарованные</b><span>Скрытые роли и проверки</span></li>
+              <li><b>Детектив</b><span>Убийца против детектива</span></li>
+              <li><b>Выживание</b><span>Тени среди своих до рассвета</span></li>
+              <li><b>Исторический детектив</b><span>Кооператив: 24 действия</span></li>
+            </ul>
+          </section>
+
+          <aside class="host-goal" id="hostGoal" aria-label="Цель игры">
+            <h2 class="host-panel-title">Цель игры</h2>
+            <p class="host-goal-text" id="hostGoalText" aria-live="polite">Зачарованные прячутся среди своих. Рассеиватели побеждают, если хотя бы половина из них успеет снять чары до конца таймера.</p>
+          </aside>
+
+          <aside class="host-tip" id="hostTip" data-type="filler" aria-label="Совет ведущему">
+            <h2 class="host-panel-title">Совет ведущему</h2>
+            <p class="host-tip-text" id="hostTipText" aria-live="polite">Дайте игрокам минуту освоиться в ролях и напоминайте, что проверять можно только соседа рядом. Не подсказывайте, кто зачарован, — пусть спорят и ошибаются.</p>
+          </aside>
         </div>
 
         <div class="setup-side">
@@ -8000,11 +8104,28 @@ const SCENARIO_CAPLI = {"title": "Капли для сердца", "prologue": "
       return "filler";
     }
 
+    const HOST_TIPS = {
+      filler: "Дайте игрокам минуту освоиться в ролях и напоминайте, что проверять можно только соседа рядом. Не подсказывайте, кто зачарован, — пусть спорят и ошибаются.",
+      detective: "Не раскрывайте тип преступления до старта: интрига — половина игры. Напоминайте детективу, что улики важнее догадок, а свидетелям — что молчать опасно.",
+      survival: "Приглушите свет и включайте события чуть чаще, чем кажется нужным. Напоминайте: до рассвета должны дожить все выжившие, а Тени не дремлют.",
+      historical: "Читайте открытые улики вслух и записывайте, какие уже найдены. Финал открывайте, когда команда потратит достаточно действий или сама попросит."
+    };
+
+    const HOST_GOALS = {
+      filler: "Зачарованные прячутся среди своих. Рассеиватели побеждают, если хотя бы половина из них успеет снять чары до конца таймера.",
+      detective: "Детектив и свидетели ищут убийцу. Следствие побеждает, если детектив верно его обвинит; Заговор — если убийца устранит детектива или время выйдет.",
+      survival: "Тени мешают выжившим добраться до рассвета. Выжившие побеждают, если хотя бы половина из них завершит свои задания до конца таймера.",
+      historical: "Все игроки — следователи: общими действиями открывают улики и восстанавливают картину. Победа команды — когда открыт финал или хотя бы половина игроков завершила задания."
+    };
+
     function updateHostIntro(theme) {
       const introEl = document.getElementById("hostIntroText");
       const locEl = document.getElementById("hostLocationsList");
       const titleEl = document.getElementById("hostIntroTitle");
       const locCaption = document.getElementById("hostLocationsCaption");
+      const tipEl = document.getElementById("hostTip");
+      const tipTextEl = document.getElementById("hostTipText");
+      const goalTextEl = document.getElementById("hostGoalText");
       const config = themeConfig(theme);
       const themeKey = normalizeTheme(theme);
       const story = config.intro || "";
@@ -8017,8 +8138,15 @@ const SCENARIO_CAPLI = {"title": "Капли для сердца", "prologue": "
         // Не дублируем жанр, если он совпадает с названием сценария (например, «Исторический детектив»).
         labelEl.hidden = !labelText || labelText.trim().toLowerCase() === titleText.trim().toLowerCase();
       }
+      if (tipTextEl || goalTextEl) {
+        const gameType = gameTypeForTheme(theme);
+        if (tipTextEl) tipTextEl.textContent = HOST_TIPS[gameType] || HOST_TIPS.filler;
+        if (goalTextEl) goalTextEl.textContent = HOST_GOALS[gameType] || HOST_GOALS.filler;
+        if (tipEl) tipEl.dataset.type = gameType;
+      }
       if (introEl) {
         introEl.textContent = story;
+        introEl.title = story;
         introEl.hidden = !story;
       }
       // Локации: сначала именованные комнаты темы, затем комнаты сценария.
